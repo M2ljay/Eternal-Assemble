@@ -18,7 +18,11 @@ profile or asks you to paste a token.
 The panel provides:
 
 - Servers, voice channels, direct conversations and an expanded chat view.
-- A persistent call strip with the channel, microphone, deafen and leave actions.
+- A voice panel at the top of the Quick Access tab: the channel and server,
+  everyone in it with a live speaking dot and their mute and deafen state
+  (yours or a server moderator's), large Mute, Deafen and Leave buttons, and
+  each member's volume one press away. Outside a call, the Voice tab shows
+  "Not in a voice channel" with your recent server voice channels to join.
 - Participants, individual voice volume, soundboard and native screen sharing.
 - Message and incoming-call notifications, subject to your notification settings.
 - Optional Steam status synchronization and game activity, both off by default.

@@ -15,6 +15,20 @@ class User:
         self.is_live = False        # partage d'écran (Go Live)
         self.is_video = False       # caméra activée
         self.is_speaking = False
+        # Split voice flags for the Quick Access voice panel. `is_muted` and
+        # `is_deafened` stay the combined values every older view reads.
+        self.self_muted = False
+        self.server_muted = False
+        self.self_deafened = False
+        self.server_deafened = False
+
+    def apply_voice_flags(self, flags):
+        self.self_muted = flags["self_muted"]
+        self.server_muted = flags["server_muted"]
+        self.self_deafened = flags["self_deafened"]
+        self.server_deafened = flags["server_deafened"]
+        self.is_muted = self.self_muted or self.server_muted
+        self.is_deafened = self.self_deafened or self.server_deafened
 
     @classmethod
     def from_vc(self, data):
@@ -44,6 +58,10 @@ class User:
             "is_live": self.is_live,
             "is_video": self.is_video,
             "is_speaking": self.is_speaking,
+            "self_muted": self.self_muted,
+            "server_muted": self.server_muted,
+            "self_deafened": self.self_deafened,
+            "server_deafened": self.server_deafened,
         }
 
     def __str__(self) -> str:

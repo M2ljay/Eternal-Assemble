@@ -34,34 +34,6 @@ function fixture(component, state, deferred = false) {
   return {render, nodes, calls, resolve: () => resolve?.()};
 }
 
-test('voice controls only exist in a confirmed active channel', () => {
-  const f = fixture('VoiceSession', {me: {}});
-  assert.equal(f.render(), null);
-});
-
-test('voice strip keeps explicit labels and confirmed Discord state while command is pending', async () => {
-  const state = {vc: {channel_id: 'fixture', channel_name: 'A long channel name'}, me: {is_muted: false}};
-  const f = fixture('VoiceSession', state, true);
-  const buttons = f.nodes(f.render()).filter(n => n.type === 'button');
-  assert.deepEqual(buttons.map(n => n.props['aria-label']), ['voice_mute', 'voice_deafen', 'voice_leave']);
-  const command = buttons[0].props.onClick();
-  buttons[0].props.onClick();
-  assert.deepEqual(f.calls, [['toggle_mute']]);
-  assert.equal(state.me.is_muted, false);
-  assert.ok(f.nodes(f.render()).filter(n => n.type === 'button').every(n => n.props.disabled));
-  f.resolve(); await command;
-  state.me.is_muted = true;
-  assert.equal(f.nodes(f.render()).find(n => n.type === 'button').props['aria-label'], 'voice_unmute');
-});
-
-test('failed action reports error without claiming the call changed', async () => {
-  const state = {vc: {channel_id: 'fixture'}, me: {}, fail: true};
-  const f = fixture('VoiceSession', state);
-  await f.nodes(f.render()).find(n => n.type === 'button').props.onClick();
-  assert.ok(f.nodes(f.render()).some(n => n.props.role === 'alert'));
-  assert.equal(state.vc.channel_id, 'fixture');
-});
-
 test('sign-in loading, QR, scanned and CAPTCHA are separate states', () => {
   const f = fixture('DiscordSignIn', {});
   assert.ok(f.nodes(f.render()).some(n => n.type === 'startup'));

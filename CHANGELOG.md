@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Replace the call strip with a voice panel at the top of the Quick Access tab:
+  channel and server, every member with a live speaking dot, self and server
+  mute/deafen state, large Mute, Deafen and Leave buttons, and per-member volume
+  on the member row.
+- Outside a call, the Voice tab shows "Not in a voice channel" with up to three
+  recent server voice channels to join. Recent channels are stored per Discord
+  account (IDs and names only); private calls are never listed.
+- A server mute or deafen on you is explained under the buttons instead of
+  looking like your own mute.
+
 ## 1.0.3
 
 - Remove an embedded upstream Google API key by rebuilding the bundled Vencord runtime without its optional Translate plugin.

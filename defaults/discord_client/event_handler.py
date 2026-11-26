@@ -12,6 +12,40 @@ import time
 logger = logging.getLogger(__name__)
 
 
+def voice_flags(vs):
+    """Self and server mute/deafen from one Discord voice state.
+
+    The injected client's snapshots carry explicit `serverMute`/`serverDeaf`
+    next to combined `mute`/`deaf` (what older backends read). Discord's own
+    voice states carry the server flags as `mute`/`deaf` beside
+    `selfMute`/`selfDeaf`; a client injected before the split sent a combined
+    `mute` there too, so without the explicit key a mute that is also a self
+    mute counts as self only (the next snapshot, within 2 s, settles it). A
+    state with no self keys at all is the old combined snapshot: self only.
+    `suppress` (AFK or stage audience) means the server keeps the microphone
+    closed, so it counts as server mute.
+    """
+    def flag(*keys):
+        return any(bool(vs.get(k)) for k in keys)
+
+    def split(server_key, combined_key, self_keys):
+        own = flag(*self_keys)
+        if server_key in vs:
+            return own, bool(vs[server_key])
+        if any(k in vs for k in self_keys):
+            return own, bool(vs.get(combined_key)) and not own
+        return own or bool(vs.get(combined_key)), False
+
+    self_muted, server_muted = split("serverMute", "mute", ("selfMute", "self_mute"))
+    self_deafened, server_deafened = split("serverDeaf", "deaf", ("selfDeaf", "self_deaf"))
+    return {
+        "self_muted": self_muted,
+        "self_deafened": self_deafened,
+        "server_muted": server_muted or flag("suppress"),
+        "server_deafened": server_deafened,
+    }
+
+
 class EventHandler:
     def __init__(self) -> None:
         self.event_handlers = {
@@ -86,6 +120,9 @@ class EventHandler:
         self.on_own_stream_stop = None
         # Posé par Plugin : le client retarde un Go Live relancé trop tôt (#57).
         self.on_golive_wait = None
+        # Set by Plugin: a server voice channel was joined on this machine
+        # (recent channels for the Quick Access voice panel).
+        self.on_voice_joined = None
 
     def build_state_dict(self):
         return {
@@ -118,6 +155,10 @@ class EventHandler:
                 # from the current media state, not account-wide gateway events.
                 user.is_muted = self.me.is_muted
                 user.is_deafened = self.me.is_deafened
+                user.self_muted = self.me.is_muted
+                user.self_deafened = self.me.is_deafened
+                user.server_muted = getattr(self.me, "server_muted", False)
+                user.server_deafened = getattr(self.me, "server_deafened", False)
                 user.is_speaking = self.me.is_speaking
                 user.is_live = self.me.is_live
             else:
@@ -297,6 +338,8 @@ class EventHandler:
             self.vc_members = {}
             self.api._channel_name = None
             self.api._guild_name = None
+            self.me.server_muted = False
+            self.me.server_deafened = False
             # Pas de son "connect" natif chez Discord (le manifest du soundpack
             # n'en a pas — seul "disconnect" existe) : on ne joue donc qu'à la
             # VRAIE sortie d'un salon (old_id non nul), jamais au démarrage
@@ -343,13 +386,24 @@ class EventHandler:
                     if not user_id:
                         continue
                     user = User({"id": user_id, "username": "", "discriminator": None, "avatar": ""})
-                    user.is_muted = vs.get("mute", False)
-                    user.is_deafened = vs.get("deaf", False)
+                    flags = voice_flags(vs)
+                    user.apply_voice_flags(flags)
                     user.is_video = vs.get("video", False)
+                    if user_id == self.me.id:
+                        self.me.server_muted = flags["server_muted"]
+                        self.me.server_deafened = flags["server_deafened"]
                     await user.populate(self.api)
                     self.vc_members[user_id] = user
         except Exception as e:
             logger.error(f"Failed to load voice states: {e}")
+
+        if guild_id and self.on_voice_joined:
+            try:
+                await self.on_voice_joined({
+                    "channel_id": self.vc_channel_id, "guild_id": guild_id,
+                    "channel_name": self.api._channel_name, "guild_name": self.api._guild_name})
+            except Exception as e:
+                logger.warning(f"on_voice_joined hook failed: {e!r}")
 
     async def _voice_state_updates(self, data):
         for vs in data.get("voiceStates", []):
@@ -363,6 +417,12 @@ class EventHandler:
             # SelectedChannelStore.getVoiceChannelId() and emits VOICE_CHANNEL_SELECT —
             # that is the single source of truth for "in call on THIS machine".
             if user_id == self.me.id:
+                # Server mute/deafen is set by moderators on the voice state of
+                # the channel we are in; MediaEngineStore only knows self flags.
+                if self.vc_channel_id is not None and channel_id == self.vc_channel_id:
+                    flags = voice_flags(vs)
+                    self.me.server_muted = flags["server_muted"]
+                    self.me.server_deafened = flags["server_deafened"]
                 continue
 
             # On n'est dans AUCUN salon (vc_channel_id=None) : ignorer entièrement.
@@ -391,15 +451,10 @@ class EventHandler:
                 u = self.vc_members[user_id]
                 # Lecture défensive multi-casse (camelCase store / snake_case gateway)
                 # pour ne jamais rester coincé sur un faux « muet ».
-                def _flag(*keys):
-                    return any(vs.get(k) for k in keys)
-                new_mute = _flag("mute", "selfMute", "self_mute")
-                new_deaf = _flag("deaf", "selfDeaf", "self_deaf")
-                new_video = _flag("video", "selfVideo", "self_video")
+                new_video = any(vs.get(k) for k in ("video", "selfVideo", "self_video"))
                 if existed and new_video and not u.is_video:
                     self._notify_video_event(u, "camera_start")
-                u.is_muted = new_mute
-                u.is_deafened = new_deaf
+                u.apply_voice_flags(voice_flags(vs))
                 u.is_video = new_video
             elif user_id in self.vc_members:
                 del self.vc_members[user_id]

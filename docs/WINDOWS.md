@@ -36,6 +36,10 @@ These controls are provided by the Windows client. Live voice, calls and screen
 sharing still need a hands-on test; see the [verification status](../README.md#verification-status).
 
 - Voice chat: microphone, hearing others, mute and deafen
+- The Quick Access voice panel: who is in your channel, who is speaking, who
+  is muted or deafened (by themselves or by the server), Mute, Deafen and
+  Leave, per-member volume, and quick join for your last server voice channels.
+  See [Voice panel](VOICE-PANEL.md).
 - Private messages, notifications and game activity (Rich Presence)
 - Go Live with your screen and its sound, without echoing the call
 - Watching other people's streams, with a preview of your own stream in the

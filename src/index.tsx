@@ -43,7 +43,7 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
 import { ACCENT, DANGER, focusHalo, setVeilAlpha } from "./components/Styled";
-import { VoiceSession } from "./components/VoiceSession";
+import { VoicePanel } from "./components/VoicePanel";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
 // pour SliderField ne décrivent pas `bottomSeparator`.
@@ -1188,7 +1188,7 @@ const ContentBody = () => {
     <div style={{ minWidth: 0, padding: "4px 0 10px" }}>
       <UserStatusButton me={state.me} onExpand={openExpanded} />
       <NowPlayingRow />
-      {voiceAvailable && <VoiceSession />}
+      {voiceAvailable && <VoicePanel idle={topTab === "voice"} />}
       <TabRow>
         {([
           ...(voiceAvailable ? [{ id: "voice", label: t("tab_voice"), icon: <IcHeadphones /> }] : []),

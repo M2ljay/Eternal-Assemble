@@ -2313,6 +2313,10 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                         mute: vs.mute || vs.selfMute || false,
                                         deaf: vs.deaf || vs.selfDeaf || false,
                                         video: vs.selfVideo || false,
+                                        // Split flags for the voice panel; mute/deaf stay combined.
+                                        selfMute: !!vs.selfMute, selfDeaf: !!vs.selfDeaf,
+                                        serverMute: !!vs.mute, serverDeaf: !!vs.deaf,
+                                        suppress: !!vs.suppress,
                                     }));
                                     break;
                                 }
@@ -3092,11 +3096,14 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                     userId: uid, channelId: vcid,
                                     mute: !!(v.mute || v.selfMute), selfMute: !!v.selfMute,
                                     deaf: !!(v.deaf || v.selfDeaf), selfDeaf: !!v.selfDeaf,
+                                    serverMute: !!v.mute, serverDeaf: !!v.deaf,
                                     video: !!v.selfVideo, selfVideo: !!v.selfVideo,
                                     suppress: !!v.suppress
                                 });
                             }
-                            const sig = JSON.stringify(vsArr.map(s => [s.userId, s.mute, s.deaf, s.video]));
+                            // Self → server mute keeps `mute` true: the split flags are in the signature.
+                            const sig = JSON.stringify(vsArr.map(s => [s.userId, s.selfMute, s.serverMute, s.selfDeaf,
+                                s.serverDeaf, s.suppress, s.video]));
                             if (sig !== window.__sc_lastVoiceSig) {
                                 window.__sc_lastVoiceSig = sig;
                                 window.STEAMCORD_WS.send(JSON.stringify({ type: "VOICE_STATE_UPDATES", voiceStates: vsArr }));

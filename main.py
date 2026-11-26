@@ -1058,6 +1058,7 @@ class Plugin:
         cls.evt_handler.on_logged_in = cls._on_logged_in
         cls.evt_handler.on_own_stream_stop = cls._golive_ended
         cls.evt_handler.on_golive_wait = cls._golive_wait_toast
+        cls.evt_handler.on_voice_joined = cls._remember_voice_channel
         create_task(cls.apply_stream_prefs())
         create_task(cls._account_watcher())
         if not host.WINDOWS:
@@ -2838,6 +2839,36 @@ class Plugin:
     @classmethod
     async def join_vc(cls, channel_id, guild_id):
         return await cls.evt_handler.api.join_vc(channel_id, guild_id)
+
+    # ── Quick Access voice panel: recent server voice channels ──
+    # Only IDs and display names, per Discord account, next to the DM pins.
+    @classmethod
+    async def _remember_voice_channel(cls, entry):
+        from discord_client.voice_recents import remember
+        if remember(cls.evt_handler.me.id, entry):
+            await emit("voice_recents_changed", {})
+
+    @classmethod
+    async def get_recent_voice_channels(cls):
+        from discord_client.voice_recents import join_targets
+        try:
+            return {"ok": True, "channels": join_targets(cls.evt_handler.me.id, cls.evt_handler.vc_channel_id)}
+        except ValueError:
+            return {"ok": False, "channels": [], "error": "discord_account_not_ready"}
+
+    @classmethod
+    async def join_recent_voice_channel(cls, channel_id):
+        # Joins only a channel this account joined before: the guild comes from
+        # the saved entry, never from the caller.
+        from discord_client.voice_recents import find
+        try:
+            entry = find(cls.evt_handler.me.id, channel_id)
+        except ValueError:
+            entry = None
+        if entry is None:
+            return {"ok": False, "error": "voice_recent_unknown"}
+        await cls.evt_handler.api.join_vc(entry["channel_id"], entry["guild_id"])
+        return {"ok": True}
 
     @classmethod
     async def get_dm_channels(cls):
