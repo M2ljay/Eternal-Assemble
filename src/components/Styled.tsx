@@ -5,6 +5,7 @@ import { DialogButton } from "@decky/ui";
 import { useCallback, useState, type ReactNode } from "react";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown } from "./Icons";
+import { steamClassNames } from "../steamCompat";
 import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, textOn } from "../palette";
 
 const Btn = DialogButton as any;
@@ -98,11 +99,13 @@ export const setVeilAlpha = (a: number) => {
 // fond. Le réglage ne cachait donc rigoureusement rien, retour user à l'appui
 // (« on voit encore tout derrière »). Les noms de classe de Steam sont minifiés,
 // mais ces deux-là ne le sont pas.
+const hasAnyClass = (el: Element, names: string[]) => names.some(name => el.classList.contains(name));
 const backdropOf = (marker: HTMLElement): HTMLElement | null => {
   let p: HTMLElement | null = marker.parentElement;
   for (let i = 0; p && i < 14; i++, p = p.parentElement) {
-    if (p.classList.contains("ModalOverlayContent") && p.classList.contains("active")) {
-      return p.parentElement?.querySelector<HTMLElement>(".ModalOverlayBackground") || null;
+    if (hasAnyClass(p, steamClassNames("ModalOverlayContent")) && p.classList.contains("active")) {
+      const selector = steamClassNames("ModalOverlayBackground").map(name => "." + CSS.escape(name)).join(",");
+      return p.parentElement?.querySelector<HTMLElement>(selector) || null;
     }
   }
   return null;

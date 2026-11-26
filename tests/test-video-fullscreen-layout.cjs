@@ -3,7 +3,7 @@ const source=fs.readFileSync(path.join(__dirname,'../src/components/Styled.tsx')
 
 test('video dialogs remove height limits and restore borrowed Steam styles on close',()=>{
   const tasks=[];
-  const ctx={exports:{},require:()=>({}),setTimeout:fn=>tasks.push(fn)};
+  const ctx={exports:{},require:n=>n==='../steamCompat'?require('./helpers/steam-compat.cjs')({}):({}),setTimeout:fn=>tasks.push(fn)};
   vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React}}).outputText,ctx);
   function style(initial={}){
     const props=new Map(Object.entries(initial));

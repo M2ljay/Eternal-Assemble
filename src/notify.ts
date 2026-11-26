@@ -1,9 +1,9 @@
-import { notificationStore, setSyntheticPersona, guardNotificationSound, disposeNotificationSoundGuard } from "./steamCompat";
+import { notificationStore, setSyntheticPersona, guardNotificationSound, disposeNotificationSoundGuard, findSteamObject } from "./steamCompat";
 // Steamcord notifications only. Native mode uses Decky's public toaster API;
 // chat-style mode retains Steamcord's persona, click, sound and streamer behavior.
 // Never replace the shared Decky toaster or remove other plugins' notifications.
 
-import { findModuleExport, Navigation } from "@decky/ui";
+import { Navigation } from "@decky/ui";
 import { t } from "./i18n";
 import { toaster } from "@decky/api";
 
@@ -173,8 +173,8 @@ let unhookClick: (() => void) | null = null;
 export function installClickHook() {
   if (unhookClick) return;
   try {
-    const store = findModuleExport((e: any) =>
-      e && typeof e.ShowFriendChatDialog === "function" && typeof e.ShowChatRoomGroupDialog === "function");
+    const store = findSteamObject("chat-dialog-store", (e: any) =>
+      typeof e.ShowFriendChatDialog === "function" && typeof e.ShowChatRoomGroupDialog === "function");
     if (!store) {
       console.warn("[Steamcord] store de chat Steam introuvable : clic sur les notifs inactif");
       return;

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { t, errText } from "../i18n";
 import { ActionCard, DANGER, ONLINE, SteamcordModalFrame } from "./Styled";
 import { IcPhone } from "./Icons";
+import { selectDeckyPlugin } from "../steamCompat";
 
 const ModalRootAny = ModalRoot as any;
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
@@ -17,7 +18,7 @@ const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
 // est l'état interne que son propre menu utilise. Sans lui, le QAM s'ouvre sur
 // l'onglet Decky, mais sur le dernier plugin consulté.
 export function openSteamcordPanel() {
-  try { (window as any).DeckyPluginLoader?.deckyState?.setActivePlugin?.("Discord"); } catch {}
+  selectDeckyPlugin("Discord");
   try { Navigation.OpenQuickAccessMenu(QuickAccessTab.Decky); } catch (e) { console.error("[Steamcord] ouverture du QAM échouée", e); }
 }
 

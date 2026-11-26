@@ -14,11 +14,35 @@ function ownedItem(item: any): boolean {
   const key = String(item?.key || "");
   return key.startsWith("necro-menu:") || (key === "steamcord" && item?.props?.route === "/discord");
 }
-function install(s: State): boolean {
+const isMenuNode = (n: any) => n?.memoizedProps?.navID === "MainNavMenuContainer";
+function fiberOf(element: any): any {
+  if (!element || typeof element !== "object") return null;
+  const key = Object.keys(element).find(k => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
+  return key ? element[key] : null;
+}
+// Decky 3.3.1 (webpack Steam): walk down from #root. Decky 4.0 (ES-module
+// Steam) does not promise that container, so also climb up from the menu's own
+// focus-tree element. Either way no component is executed.
+function findMenuNode(): any {
   const root = document.getElementById("root");
-  if (!root) return false;
-  const node: any = findInReactTree(getReactRoot(root as any),
-    (n: any) => n?.memoizedProps?.navID === "MainNavMenuContainer");
+  if (root) {
+    try {
+      const node = findInReactTree(getReactRoot(root as any), isMenuNode);
+      if (node) return node;
+    } catch {}
+  }
+  try {
+    const w = window as any;
+    const nav = w.GamepadNavTree?.m_context?.m_controller || w.FocusNavController;
+    const trees = (nav?.m_ActiveContext || nav?.m_LastActiveContext)?.m_rgGamepadNavigationTrees;
+    const tree = Array.isArray(trees) ? trees.find((t: any) => (t?.m_ID || t?.id) === "MainNavMenuContainer") : null;
+    let fiber = fiberOf(tree?.Root?.Element || tree?.m_Root?.m_element);
+    for (let i = 0; fiber && i < 400; i++, fiber = fiber.return) if (isMenuNode(fiber)) return fiber;
+  } catch {}
+  return null;
+}
+function install(s: State): boolean {
+  const node: any = findMenuNode();
   if (!node?.return?.type || typeof node.return.type !== "function") return false;
   const parent = node.return;
   const patches: { object?: object; unpatch: () => void; hasUnpatched?: boolean }[] = [];

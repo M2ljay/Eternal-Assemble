@@ -1,6 +1,79 @@
+import * as DFL from "@decky/ui";
 import { replacePatch, callOriginal } from "@decky/ui";
 // Guarded reads of Steam's undocumented integration points. No shared object
 // replacement: callers get null/false when a Steam build lacks a capability.
+
+// Decky 3.3.1 runs on the webpack Steam client (@decky/ui 4.x); Decky 4.0 runs
+// on the ES-module client (@decky/ui 5.x), where an object Steam does not export
+// is only reachable through findVar (module scope). @decky/ui is supplied by the
+// loader at runtime, so each finder is probed, never assumed.
+const lookupWarnings = new Set<string>();
+export function warnSteamOnce(feature: string, message: string, error?: unknown): void {
+  if (lookupWarnings.has(feature)) return;
+  lookupWarnings.add(feature);
+  try { console.warn(`[Steam compat] ${feature}: ${message}`, ...(error === undefined ? [] : [error])); } catch {}
+}
+
+export function findSteamObject(feature: string, filter: (value: any) => boolean): any | null {
+  const dfl = DFL as any;
+  const safe = (value: any) => { try { return !!value && filter(value); } catch { return false; } };
+  for (const name of ["findModuleExport", "findVar"]) {
+    const finder = dfl?.[name];
+    if (typeof finder !== "function") continue;
+    try {
+      const found = finder(safe);
+      if (found) return found;
+    } catch (error) { warnSteamOnce(`${feature}/${name}`, "lookup failed", error); }
+  }
+  warnSteamOnce(feature, "not found on this Steam build; feature off");
+  return null;
+}
+
+export function focusNavController(): any | null {
+  try {
+    const w = window as any;
+    return w.GamepadNavTree?.m_context?.m_controller || w.FocusNavController || null;
+  } catch { return null; }
+}
+
+export function gamepadNavigationTrees(): any[] {
+  try {
+    const nav = focusNavController();
+    const trees = (nav?.m_ActiveContext || nav?.m_LastActiveContext)?.m_rgGamepadNavigationTrees;
+    return Array.isArray(trees) ? trees : [];
+  } catch { return []; }
+}
+
+// A plain Steam class name plus whatever the loader's class maps call it now.
+// Decky 4.0's Steam renamed most classes; the class-map key stays the same.
+export function steamClassNames(name: string): string[] {
+  const names = [name];
+  try {
+    const dfl = DFL as any;
+    const maps: any[] = Array.isArray(dfl?.classMap) ? dfl.classMap : [];
+    for (const map of maps) {
+      const value = map?.[name];
+      if (typeof value === "string") for (const part of value.split(/\s+/)) if (part && !names.includes(part)) names.push(part);
+    }
+  } catch {}
+  return names;
+}
+
+// Decky has no public API to pick the plugin the QAM shows; its own menu uses
+// this internal state. Present in 3.3.1 and 4.0, but never required.
+export function selectDeckyPlugin(name: string): boolean {
+  try {
+    const state = (window as any).DeckyPluginLoader?.deckyState;
+    if (typeof state?.setActivePlugin !== "function") return false;
+    const plugins = state.publicState?.()?.plugins ?? state._plugins;
+    if (Array.isArray(plugins) && !plugins.some((plugin: any) => plugin?.name === name)) return false;
+    state.setActivePlugin(name);
+    return true;
+  } catch (error) {
+    warnSteamOnce("decky-active-plugin", "could not select the plugin panel", error);
+    return false;
+  }
+}
 export function readSteamPersona(): number | null {
   try {
     const store = (window as any).friendStore?.m_FriendsUIFriendStore;
@@ -11,10 +84,7 @@ export function readSteamPersona(): number | null {
 
 export function getMainMenuWindow(): Window | null {
   try {
-    const nav = (window as any).FocusNavController;
-    const context = nav?.m_ActiveContext || nav?.m_LastActiveContext;
-    const trees = context?.m_rgGamepadNavigationTrees;
-    const tree = Array.isArray(trees) ? trees.find((item: any) => (item.m_ID || item.id) === "MainNavMenuContainer") : null;
+    const tree = gamepadNavigationTrees().find((item: any) => (item.m_ID || item.id) === "MainNavMenuContainer");
     return (tree?.Root?.Element || tree?.m_Root?.m_element)?.ownerDocument?.defaultView ?? null;
   } catch { return null; }
 }
