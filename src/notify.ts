@@ -57,7 +57,7 @@ function holdForStream(show: () => void) {
     if (streamerActive() || held.length === 0) return;
     const pending = held.splice(0);
     if (pending.length <= HELD_REPLAY_MAX) pending.forEach((fn) => { try { fn(); } catch {} });
-    else chatStyleNotification({ title: "Steamcord", body: t("streamer_summary", { n: pending.length }), sender: "Steamcord", dm: true });
+    else chatStyleNotification({ title: "Discord", body: t("streamer_summary", { n: pending.length }), sender: "Discord", dm: true });
   };
   window.addEventListener("necro-streamer-change", streamerListener);
 }

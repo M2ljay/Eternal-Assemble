@@ -179,13 +179,13 @@ export function SteamcordModalFrame({ children, maxWidth = 720 }:
     <div ref={chromeHideMarkerRef} style={{ display: "none" }} />
     <div style={{
       width: "100%", maxWidth, margin: "0 auto", boxSizing: "border-box",
-      borderRadius: 12, overflow: "hidden", color: "#f4f5f7",
-      background: "#11151d", border: "1px solid rgba(255,255,255,.10)",
+      borderRadius: 12, overflow: "hidden", color: "#C9D1D9",
+      background: "#000000", border: "1px solid rgba(255,255,255,.10)",
       boxShadow: "0 22px 60px rgba(0,0,0,.55)",
     }}>
       <div style={{
         display: "flex", alignItems: "center", gap: 9, padding: "12px 16px",
-        background: "#20252f", borderBottom: "1px solid rgba(255,255,255,.08)",
+        background: "#1A1D21", borderBottom: "2px solid #D7263D",
         fontSize: 16, fontWeight: 800,
       }}><FaDiscord size={27} /> Discord</div>
       {children}

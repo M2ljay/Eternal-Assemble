@@ -2036,7 +2036,7 @@ export default definePlugin(() => {
         });
       } else if (payload.kind === "plugin") {
         // Notif émise par le plugin lui-même (mise à jour disponible, erreurs) :
-        // sender = "Steamcord", donc persona factice à ce nom + logo Discord.
+        // sender = "Discord", donc persona factice à ce nom + logo Discord.
         // `dm: true` → DisplayClientNotification type 2 : l'entrée du panneau de
         // notifs Steam s'intitule alors « Message » au lieu de « Message de
         // groupe ». Ce header est un token figé PAR TYPE côté Steam
