@@ -113,3 +113,26 @@ export function joinTargets(recents: unknown, currentChannelId: string | null | 
   }
   return out;
 }
+
+// Game ↔ Chat balance (Windows): slider 0..100, centre 50 = both at 100 %.
+// Towards Chat (above 50) the game goes down, towards Game the chat goes down.
+// Same curve as the backend (defaults/volume_balance.py `levels`).
+export const BALANCE_CENTRE = 50;
+
+export function clampBalance(mix: unknown): number {
+  const n = Math.round(Number(mix));
+  return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : BALANCE_CENTRE;
+}
+
+export function balanceLevels(mix: unknown): { game: number; chat: number } {
+  const m = clampBalance(mix);
+  return { game: Math.min(100, (100 - m) * 2), chat: Math.min(100, m * 2) };
+}
+
+// Reasons the backend gives when Windows audio sessions cannot be used; any
+// other value shows the generic line.
+const BALANCE_REASONS = ["com-unavailable", "no-output"];
+export function balanceReasonKey(reason: unknown): string {
+  return BALANCE_REASONS.includes(String(reason)) ? `voice_balance_unavailable_${String(reason).replace("-", "_")}`
+    : "voice_balance_unavailable";
+}

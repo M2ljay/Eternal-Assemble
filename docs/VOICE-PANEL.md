@@ -20,6 +20,9 @@ The voice panel sits at the top of the plugin's Quick Access tab. It answers
   it. This is the same Discord setting as the slider in the Voice tab. Your own
   row has no volume: Discord does not apply a local volume to your own voice.
 
+- On Windows, a **Game ↔ Chat** slider under the buttons balances the game
+  against the call in your headset. See [Game ↔ Chat balance](VOICE-BALANCE.md).
+
 The Voice tab below the panel still has the detailed participant cards, with
 streams, cameras, stream volume, local mute and the soundboard.
 

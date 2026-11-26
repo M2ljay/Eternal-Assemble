@@ -1102,6 +1102,9 @@ class Plugin:
 
         if host.WINDOWS:
             logger.info("[host] Windows: GStreamer relay, ScreenCast portal and PipeWire helpers not started")
+            # First pass also puts back volumes a killed backend left lowered.
+            if cls._balance_task is None or cls._balance_task.done():
+                cls._balance_task = create_task(cls._voice_balance_watcher())
         else:
             await cls._start_linux_helpers()
         create_task(cls._remote_auth_watcher())
@@ -2380,6 +2383,7 @@ class Plugin:
             from time import time as _now
             cls._rpc_game = game
             cls._rpc_since = int(_now() * 1000) if game else None
+            cls._voice_balance_kick()   # game started or ended: re-evaluate the balance now
         if not cls._rpc_pref():
             return
         # #41 : on joint les exécutables vivants pour que le client puisse
@@ -4099,6 +4103,86 @@ class Plugin:
         await cls._apply_chat_mix()
         d, g = cls._chat_mix_levels(cls._chat_mix)
         return {"ok": True, "mix": cls._chat_mix, "discord": d, "game": g}
+
+    # ── Game ↔ Chat balance on Windows (Eternal-Assemble) ────────────────────
+    # The Linux Chat Mix above rides on PipeWire and stays hidden on Windows.
+    # This one changes Windows audio sessions (the Volume Mixer's per-app
+    # sliders) through Core Audio, with ctypes only: decisions and restore
+    # rules in defaults/volume_balance.py, COM calls in defaults/win_audio.py.
+    # It applies in a call while Steam runs a game, and puts every volume back
+    # when either ends, when the slider is centred, at unload, and (Decky on
+    # Windows kills the backend without _unload) from a state file next time.
+    _balance = None
+    _balance_wake = None
+    _balance_task = None
+
+    @classmethod
+    def _voice_balance(cls):
+        if cls._balance is None:
+            import volume_balance
+            import win_audio
+
+            def chat_pids():
+                if not host.WINDOWS:
+                    return []
+                import vesktop_win
+                return vesktop_win.our_pids()
+            cls._balance = volume_balance.Controller(
+                win_audio, host.settings_file("assemble-voice-balance.json"),
+                host.settings_file("assemble-voice-balance-state.json"), chat_pids=chat_pids, logger=logger)
+        return cls._balance
+
+    @classmethod
+    def _voice_balance_kick(cls):
+        if cls._balance_wake is not None:
+            cls._balance_wake.set()
+
+    @classmethod
+    async def _voice_balance_run(cls, method, *args):
+        from asyncio import get_running_loop
+        import win_audio
+        return await get_running_loop().run_in_executor(win_audio.executor(), method, *args)
+
+    @classmethod
+    async def _voice_balance_watcher(cls):
+        from asyncio import Event, wait_for, TimeoutError as _TO
+        cls._balance_wake = Event()
+        while True:
+            cls._balance_wake.clear()
+            try:
+                ctrl = cls._voice_balance()
+                interval = await cls._voice_balance_run(ctrl.tick, cls._in_call(), bool(cls._rpc_game))
+            except Exception as e:
+                logger.warning(f"[balance] {e!r}")
+                interval = 10
+            try:
+                await wait_for(cls._balance_wake.wait(), timeout=interval)
+            except _TO:
+                pass
+
+    @classmethod
+    async def get_voice_balance(cls):
+        """Game ↔ Chat balance for the voice panel: slider position, the two
+        levels, and whether Windows audio sessions can be used (`reason` if not)."""
+        if not host.WINDOWS:
+            return {"available": False, "reason": "unsupported-host", "mix": 50, "game": 100, "chat": 100}
+        try:
+            ctrl = cls._voice_balance()
+            return await cls._voice_balance_run(ctrl.status)
+        except Exception as e:
+            logger.warning(f"[balance] status: {e!r}")
+            return {"available": False, "reason": "com-unavailable", "mix": 50, "game": 100, "chat": 100}
+
+    @classmethod
+    async def set_voice_balance(cls, mix=50):
+        if not host.WINDOWS:
+            return {"ok": False, "available": False, "reason": "unsupported-host"}
+        if isinstance(mix, bool) or not isinstance(mix, (int, float)):
+            return {"ok": False}
+        ctrl = cls._voice_balance()
+        await cls._voice_balance_run(ctrl.set_mix, mix)
+        cls._voice_balance_kick()
+        return {"ok": True, **(await cls.get_voice_balance())}
 
     @classmethod
     def _load_audio_cfg(cls):
@@ -6855,6 +6939,15 @@ class Plugin:
                 cls._hid_watcher = None
         except Exception:
             pass
+        # Game ↔ Chat balance: put the volumes back, without awaiting (see the
+        # header). Decky on Windows usually kills the backend instead; then the
+        # state file restores them on the next start.
+        if host.WINDOWS and cls._balance is not None:
+            try:
+                import win_audio
+                win_audio.executor().submit(cls._balance.restore_all).result(timeout=1.5)
+            except Exception as e:
+                logger.warning(f"[unload] balance restore: {e!r}")
         # Restaurer la capture voix si un Go Live sans micro était en cours
         # (sinon la source par défaut resterait le null-sink silencieux).
         try:

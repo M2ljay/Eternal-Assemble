@@ -7,6 +7,11 @@ license, original copyright notices and community credits are retained in
 `LICENSE` and `CREDITS.md`. The Windows runtime isolation, offline packaging,
 Playhub interface and associated tests are changes by LoZazaMastro.
 
+The Windows Game ↔ Chat balance (`defaults/win_audio.py`) follows the Core Audio
+interface layouts of AppVolumeBridge (`AppVolumeBridge/Program.cs` in
+Eternal-Mix, MIT, by the same fork maintainer). No code or binary from it is
+shipped; the Python version is a reimplementation with ctypes.
+
 The plugin includes the runtime components below. The private x64 Vesktop ASAR
 has a localized arRPC process-scan error guard by LoZazaMastro; its corresponding
 modified source, patch and reproducible derivation are documented in

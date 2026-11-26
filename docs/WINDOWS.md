@@ -40,6 +40,9 @@ sharing still need a hands-on test; see the [verification status](../README.md#v
   is muted or deafened (by themselves or by the server), Mute, Deafen and
   Leave, per-member volume, and quick join for your last server voice channels.
   See [Voice panel](VOICE-PANEL.md).
+- The Game ↔ Chat balance in the voice panel: lowers the game or the call in
+  your headset, through Windows' per-application volumes. See
+  [Game ↔ Chat balance](VOICE-BALANCE.md).
 - Private messages, notifications and game activity (Rich Presence)
 - Go Live with your screen and its sound, without echoing the call
 - Watching other people's streams, with a preview of your own stream in the
@@ -48,8 +51,8 @@ sharing still need a hands-on test; see the [verification status](../README.md#v
 ## Linux-only features
 
 These depend on Linux system components and are hidden on Windows: audio
-device pickers and the game/voice balance (Windows' own sound settings
-apply), sharing game audio as a separate source, the virtual camera, the
+device pickers and Steamcord's PipeWire game/voice balance (Windows has its
+own Game ↔ Chat balance, above), sharing game audio as a separate source, the virtual camera, the
 in-game voice and POV overlays, keeping the screen awake, and the
 controller push-to-talk/mute shortcut.
 

@@ -52,6 +52,7 @@ function fixture(state, {responses = {}, deferred = false} = {}) {
       if (name.includes('useSteamcordState')) return {useSteamcordState: () => state};
       if (name.includes('i18n')) return {t: (key, vars) => vars ? key + JSON.stringify(vars) : key};
       if (name.includes('voicePanelModel')) return model;
+      if (name.includes('VoiceBalance')) return {VoiceBalance: () => null};
       if (name.startsWith('react-icons')) return new Proxy({}, {get: (_, key) => String(key)});
       throw Error(name);
     }};

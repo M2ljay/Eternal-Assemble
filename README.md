@@ -25,7 +25,8 @@ The panel provides:
 - A voice panel at the top of the Quick Access tab: the channel and server,
   everyone in it with a live speaking dot and their mute and deafen state
   (yours or a server moderator's), large Mute, Deafen and Leave buttons, and
-  each member's volume one press away. Outside a call, the Voice tab shows
+  each member's volume one press away. On Windows it also has a Game ↔ Chat
+  balance, like a PlayStation's party chat mix. Outside a call, the Voice tab shows
   "Not in a voice channel" with your recent server voice channels to join.
 - Participants, individual voice volume, soundboard and native screen sharing.
 - Message and incoming-call notifications, subject to your notification settings.
@@ -33,7 +34,8 @@ The panel provides:
 - A confirmed stop action that frees the private client's resources and keeps the
   saved login. Starting it again is separate from signing out.
 
-Windows controls use the supported Vesktop/Discord functionality. Linux-only
+Windows controls use the supported Vesktop/Discord functionality, plus
+Windows' own per-application volumes for the Game ↔ Chat balance. Linux-only
 PipeWire routing, game-audio mixing, evdev shortcuts and Linux in-game overlays
 are not presented as Windows features. The plugin does not interact with the
 user's other Discord or Vesktop installation.

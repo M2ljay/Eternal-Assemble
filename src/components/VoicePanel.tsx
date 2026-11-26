@@ -5,6 +5,7 @@ import { FaMicrophoneAlt, FaMicrophoneAltSlash, FaHeadphonesAlt, FaPhoneSlash, F
 import { useSteamcordState } from "../hooks/useSteamcordState";
 import { t } from "../i18n";
 import { deriveVoicePanel, joinTargets, memberStatus, MemberStatus, RecentVoiceChannel } from "../voicePanelModel";
+import { VoiceBalance } from "./VoiceBalance";
 
 const Button = DialogButton as any;
 const Slider = SliderField as any;
@@ -208,6 +209,7 @@ export const VoicePanel = memo(function VoicePanel({ idle }: { idle?: boolean })
     </Focusable>
     {note && <div role="status" style={{ color: CRIMSON_TEXT, fontSize: 12, marginTop: 9 }}>{t(note)}</div>}
     {error && <div role="alert" style={{ color: CRIMSON_TEXT, fontSize: 12, marginTop: 9 }}>{t(error)}</div>}
+    <VoiceBalance />
     {model.members.length > 0 && <Focusable flow-children="column">
       <ul style={{ margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         {model.members.map(m => <MemberRow key={m.id} id={m.id} name={m.name} isSelf={m.isSelf}

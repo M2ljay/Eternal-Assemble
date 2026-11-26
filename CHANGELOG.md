@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Windows: a Game ↔ Chat balance in the Quick Access voice panel, like the
+  party chat mix on a PlayStation. Centre leaves both at 100 %; towards Chat the
+  game's Windows audio session goes down, towards Game the private Discord
+  client's. Only per-application session volumes change (never the system
+  volume), only in a call while Steam runs a game, and they are put back when
+  the call or the game ends, the slider is centred, or the plugin unloads (after
+  a killed backend, on its next start). The position is kept between calls.
+  Core Audio is driven through ctypes; no new native program. See
+  `docs/VOICE-BALANCE.md`.
+
 - Merge upstream Steamcord 1.45.2 to 1.48.2 (details in
   `docs/UPSTREAM-CHANGELOG.md`): Discord server folders, threads and forums,
   multiple Discord accounts (Settings > Account), settings split into six
