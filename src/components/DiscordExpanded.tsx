@@ -17,6 +17,7 @@ import { openPersonMenu } from "./PersonMenu";
 import { useOpenChat } from "./ExpandedNav";
 import { useDmChannels } from "../hooks/useDmChannels";
 import { DmPinButton } from "./DmPinButton";
+import { CRIMSON_TEXT } from "../palette";
 
 const ModalRootAny = ModalRoot as any;
 type Recipient = { id: string; avatar: string | null; status?: string; activity?: any; custom?: any };
@@ -62,17 +63,17 @@ function Avatar({ dm }: { dm: Dm }) {
   const url = dm.type === 3 && dm.icon ? `https://cdn.discordapp.com/channel-icons/${dm.id}/${dm.icon}.webp?size=64`
     : dm.recipients?.[0]?.avatar ? `https://cdn.discordapp.com/avatars/${dm.recipients[0].id}/${dm.recipients[0].avatar}.webp?size=64` : null;
   const base = { width: 38, height: 38, borderRadius: "50%", objectFit: "cover" as const, flexShrink: 0 };
-  return url ? <img src={url} width={38} height={38} style={base} /> : <div style={{ ...base, background: "linear-gradient(135deg,#5865f2,#8b5cf6)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{name[0]?.toUpperCase()}</div>;
+  return url ? <img src={url} width={38} height={38} style={base} /> : <div style={{ ...base, background: "#2A2F36", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{name[0]?.toUpperCase()}</div>;
 }
 
 function SidebarItem({ active, icon, label, badge, onPick }: { active: boolean; icon: any; label: string; badge?: any; onPick: () => void }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onPick} onActivate={onPick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} className="sc-xv-item" style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 8, marginBottom: 5, background: active ? "rgba(88,101,242,.82)" : focused ? "rgba(255,255,255,.13)" : "transparent", fontWeight: active ? 700 : 500, ...focusHalo("#fff", focused, 1.02) }}>{icon}<span style={{ flex: 1 }}>{label}</span>{badge}</Focusable>;
+  return <Focusable noFocusRing onClick={onPick} onActivate={onPick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} className="sc-xv-item" style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 8, marginBottom: 5, background: active ? "rgba(215,38,61,.28)" : focused ? "#2A2F36" : "transparent", fontWeight: active ? 700 : 500, ...focusHalo("#fff", focused, 1.02) }}>{icon}<span style={{ flex: 1 }}>{label}</span>{badge}</Focusable>;
 }
 
 function Tile({ children, onClick, flex, active, embedded, onSecondary }: { children: any; onClick: () => void; flex?: boolean; active?: boolean; embedded?: boolean; onSecondary?: () => void }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", gap: 11, padding: "10px 12px", borderRadius: 9, background: active ? "rgba(35,165,90,.38)" : focused ? "rgba(88,101,242,.28)" : embedded ? "transparent" : "rgba(255,255,255,.045)", ...listHalo(focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", gap: 11, padding: "10px 12px", borderRadius: 9, background: active ? "rgba(111,163,127,.28)" : focused ? "#2A2F36" : embedded ? "transparent" : "#1A1D21", ...listHalo(focused) }}>{children}</Focusable>;
 }
 
 // Une conversation privée = son chat ET son appel, sur la même ligne (comme
@@ -92,7 +93,7 @@ function DmRow({ dm, onOpen }: { dm: Dm; onOpen: () => void }) {
   // MP à deux : l'activité en cours de la personne passe avant « Message privé ».
   const sub = dm.active_call ? t("xv_call") : dm.type === 3 && dm.recipients?.length ? t("members", { count: dm.recipients.length + 1 }) : (activityLine(dm.recipients?.[0]) || t("private_message"));
   return <Focusable flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ display: "flex", gap: 6, marginBottom: 5 }}>
-    <Focusable flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", paddingRight: 6, borderRadius: 9, background: "rgba(255,255,255,.045)" }}>
+    <Focusable flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", paddingRight: 6, borderRadius: 9, background: "#1A1D21" }}>
     <Tile flex embedded onClick={onOpen} onSecondary={menu}>
       <Avatar dm={dm} />
       <span style={{ minWidth: 0, flex: 1 }}>
@@ -123,10 +124,10 @@ function EventRow({ ev }: { ev: SCEvent }) {
   };
   return <Focusable flow-children="row" style={{ display: "flex", gap: 6, marginBottom: 5 }}>
     <Tile flex onClick={() => showModal(<EventDetail ev={ev} />)}>
-      {ev.image ? <img src={`https://cdn.discordapp.com/guild-events/${ev.id}/${ev.image}.png?size=128`} style={{ width: 68, height: 38, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} /> : <span style={{ width: 38, height: 38, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(88,101,242,.3)", flexShrink: 0 }}><IcBell /></span>}
+      {ev.image ? <img src={`https://cdn.discordapp.com/guild-events/${ev.id}/${ev.image}.png?size=128`} style={{ width: 68, height: 38, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} /> : <span style={{ width: 38, height: 38, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "#2A2F36", flexShrink: 0 }}><IcBell /></span>}
       <span style={{ minWidth: 0, flex: 1 }}>
         <span style={{ display: "block", fontWeight: 650, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-          {live && <span style={{ color: DANGER, fontSize: 12, fontWeight: 700 }}>● {t("event_live")} </span>}{ev.name}
+          {live && <span style={{ color: CRIMSON_TEXT, fontSize: 12, fontWeight: 700 }}>● {t("event_live")} </span>}{ev.name}
         </span>
         {meta && <span style={{ display: "block", marginTop: 2, fontSize: 11, opacity: .58, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{meta}</span>}
       </span>
@@ -267,7 +268,7 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
     <Focusable flow-children="row" onScroll={pinTop}
       // L1 = 5, R1 = 6 (GamepadButton de @decky/ui) ; même mécanisme que B dans backNav.
       onButtonDown={(e: any) => { const b = e?.detail?.button; if (b === 5) navOnce(back); else if (b === 6) navOnce(forward); }} style={{ ...FULL_BLEED, height: "80vh", display: "flex", overflow: "hidden", borderRadius: 12, background: "#202020", boxShadow: "0 22px 60px rgba(0,0,0,.55)" }}>
-      <Focusable flow-children="column" className="sc-xv-side" style={{ width: "clamp(160px, 24vw, 240px)", flexShrink: 0, padding: 14, overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", background: "#292929", borderRight: "1px solid rgba(255,255,255,.08)" } as any}>
+      <Focusable flow-children="column" className="sc-xv-side" style={{ width: "clamp(160px, 24vw, 240px)", flexShrink: 0, padding: 14, overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", background: "#1A1D21", borderRight: "1px solid #2A2F36" } as any}>
         <style>{SIDEBAR_FIT}</style>
         <div className="sc-xv-brand" style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 8px 17px", fontSize: 18, fontWeight: 800, flexShrink: 0 }}><FaDiscord size={28} /> Discord</div>
         <div style={{ fontSize: 11, letterSpacing: .8, fontWeight: 700, opacity: .48, padding: "0 10px 7px" }}>{t("xv_navigation")}</div>
@@ -286,7 +287,7 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
         </div>
       </Focusable>
       <Focusable flow-children="column" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} onScroll={pinTop} style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", padding: "clamp(12px, 2vw, 24px)" }}>
-        <div style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 12, borderBottom: "1px solid rgba(255,255,255,.09)", paddingBottom: 15, marginBottom: 14 }}><div style={{ fontSize: 23, fontWeight: 800, minWidth: 0, overflowWrap: "anywhere" }}>{head[0]}</div><div style={{ opacity: .52, fontSize: 13, flexShrink: 0 }}>{head[1]}</div>{(canBack || canForward) && <div style={{ marginLeft: "auto", opacity: .45, fontSize: 11, flexShrink: 0 }}>{canBack ? "L1 ◀" : ""}{canBack && canForward ? "  ·  " : ""}{canForward ? "▶ R1" : ""}</div>}</div>
+        <div style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 12, borderBottom: "1px solid #2A2F36", paddingBottom: 15, marginBottom: 14 }}><div style={{ fontSize: 23, fontWeight: 800, minWidth: 0, overflowWrap: "anywhere" }}>{head[0]}</div><div style={{ opacity: .52, fontSize: 13, flexShrink: 0 }}>{head[1]}</div>{(canBack || canForward) && <div style={{ marginLeft: "auto", opacity: .45, fontSize: 11, flexShrink: 0 }}>{canBack ? "L1 ◀" : ""}{canBack && canForward ? "  ·  " : ""}{canForward ? "▶ R1" : ""}</div>}</div>
         {page.kind === "chat" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><ChatView key={page.channelId} channelId={page.channelId} channelName={page.name} isDm={page.isDm} embedded /></div>
           : page.kind === "members" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><GuildMembers key={page.guildId} guildId={page.guildId} /></div>
           : mode === "friends" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><FriendsHub /></div>

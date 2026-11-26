@@ -4,7 +4,7 @@ import { useSteamcordState } from "../../hooks/useSteamcordState";
 import { FaDesktop, FaStop } from "react-icons/fa";
 import { call } from "@decky/api";
 import { t } from "../../i18n";
-import { focusHalo, ACCENT, DANGER } from "../Styled";
+import { focusHalo, ACCENT, DANGER, SURFACE, SURFACE_RAISED } from "../Styled";
 import { useQamUi } from "../../qamUi";
 
 const Btn = DialogButton as any;
@@ -81,9 +81,9 @@ export function GoLiveButton() {
         display: "flex", alignItems: "center", justifyContent: "center", gap: px(8),
         fontSize: px(13), fontWeight: 600,
         color: "#fff", borderRadius: px(6),
-        background: live ? DANGER : (focused ? "rgba(88,101,242,0.85)" : "rgba(88,101,242,0.35)"),
+        background: live ? DANGER : (focused ? SURFACE_RAISED : SURFACE),
         opacity: coolingDown ? 0.5 : 1,
-        ...focusHalo(live ? DANGER : ACCENT, focused),
+        ...focusHalo(live ? DANGER : ACCENT, focused, 1, live),
       }}
     >
       {live ? <FaStop /> : <FaDesktop />}

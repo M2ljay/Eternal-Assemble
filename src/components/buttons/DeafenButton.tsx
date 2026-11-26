@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useSteamcordState } from "../../hooks/useSteamcordState";
 import { FaHeadphonesAlt, FaSlash } from "react-icons/fa";
 import { call } from "@decky/api";
-import { focusHalo, DANGER, toolbarBtnStyle } from "../Styled";
+import { focusHalo, DANGER, SURFACE, toolbarBtnStyle } from "../Styled";
 import { useQamUi } from "../../qamUi";
 
 export function DeafenButton() {
@@ -18,8 +18,8 @@ export function DeafenButton() {
     ...toolbarBtnStyle(px),
     display: "flex", alignItems: "center", justifyContent: "center",
     borderRadius: px(6), color: "#fff",
-    background: deafened ? DANGER : "rgba(255,255,255,0.06)",
-    ...focusHalo(DANGER, focused, 1.06),
+    background: deafened ? DANGER : SURFACE,
+    ...focusHalo(DANGER, focused, 1.06, deafened),
   };
   const fh = { onFocus: () => setFocused(true), onBlur: () => setFocused(false),
                onGamepadFocus: () => setFocused(true), onGamepadBlur: () => setFocused(false) };

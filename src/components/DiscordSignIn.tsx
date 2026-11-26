@@ -16,7 +16,7 @@ export const DiscordSignIn = ({ qr_login, qr_scanned, captcha_needed }: { qr_log
       {qr_scanned ? (
         // QR scanné → Discord attend la validation sur le téléphone.
         <div style={{ textAlign: "center", padding: "12px 0" }}>
-          <div style={{ fontSize: 26, marginBottom: 8, display: "flex", gap: 8, justifyContent: "center" }}><IcSmartphone /><IcCheckCircle color="#23a55a" /></div>
+          <div style={{ fontSize: 26, marginBottom: 8, display: "flex", gap: 8, justifyContent: "center" }}><IcSmartphone /><IcCheckCircle color="#6FA37F" /></div>
           <p style={{ fontSize: 13, fontWeight: 600, margin: "0 0 4px" }}>{t("qr_scanned_title")}</p>
           <p style={{ fontSize: 11, opacity: 0.65, margin: 0, lineHeight: 1.4 }}>{t("qr_scanned_body")}</p>
         </div>

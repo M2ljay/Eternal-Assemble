@@ -30,7 +30,7 @@ export function SendBtn({ disabled, onClick, children }: { disabled?: boolean; o
         flex: "1 1 0", minWidth: 0, padding: "6px 0", fontSize: 13, minHeight: 0,
         color: "#fff", textAlign: "center", boxSizing: "border-box",
         borderRadius: 8, margin: 0, overflow: "visible",
-        background: focused ? "rgba(88,101,242,0.85)" : "rgba(255,255,255,0.08)",
+        background: focused ? "#2A2F36" : "#1A1D21",
         opacity: disabled ? 0.5 : 1,
         ...focusHalo(ACCENT, focused),
       }}
@@ -617,7 +617,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
         {/* Titre inutile en vue agrandie : l'en-tête de la vue le porte déjà. */}
         {!embedded && <div style={{
           fontSize: 18, fontWeight: 700, marginBottom: 10,
-          padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,.09)",
+          padding: "12px 0", borderBottom: "1px solid #2A2F36",
         }}>
           {isDm ? channelName : `#${channelName}`}
         </div>}
@@ -696,7 +696,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
         {replyTarget && (
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginTop: 8, padding: "4px 8px",
-            borderRadius: 6, background: "rgba(255,255,255,0.06)", fontSize: 11,
+            borderRadius: 6, background: "#1A1D21", fontSize: 11,
           }}>
             <span style={{ flex: 1, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               ↩ {t("replying_to", { name: replyTarget.author })}
@@ -757,7 +757,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
             <ScreenshotPickerButton channelId={channelId} />
             <ClipPickerButton channelId={channelId} />
           </Focusable>
-          {error && <div style={{ color: "#ff6b6b", fontSize: 11, marginTop: 4 }}>{error}</div>}
+          {error && <div style={{ color: "#EA5A68", fontSize: 11, marginTop: 4 }}>{error}</div>}
         </div>
       </Focusable>
     </>

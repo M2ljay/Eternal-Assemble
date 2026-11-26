@@ -62,12 +62,12 @@ function ProfileModal({ userId, name, openChat, closeModal }: { userId: string; 
     src={hash ? `https://cdn.discordapp.com/avatars/${id}/${hash}.webp?size=128` : "https://cdn.discordapp.com/embed/avatars/0.png"}
     width={size} height={size} style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />;
   return <ModalRootAny closeModal={closeModal} onCancel={() => closeModal?.()}>
-    {error ? <div style={{ color: "#ff7474" }}>{error}</div>
+    {error ? <div style={{ color: "#EA5A68" }}>{error}</div>
       : !p ? <div style={{ opacity: .65 }}>{t("loading")}</div>
       : <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
         {p.banner
           ? <img src={`https://cdn.discordapp.com/banners/${p.id}/${p.banner}.webp?size=600`} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 8 }} />
-          : <div style={{ height: 70, borderRadius: 8, background: p.banner_color || "linear-gradient(135deg,#5865f2,#8b5cf6)" }} />}
+          : <div style={{ height: 70, borderRadius: 8, background: p.banner_color || "#2A2F36" }} />}
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: -30, padding: "0 10px" }}>
           <span style={{ border: "4px solid #1b1f27", borderRadius: "50%", display: "flex" }}>{avatar(p.id, p.avatar)}</span>
           <span style={{ minWidth: 0, marginTop: 30 }}>

@@ -35,7 +35,7 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
   }
   render() {
     if (this.state.hasError)
-      return <div role="alert" style={{ padding: 12, color: "#ff9698", fontSize: 13, lineHeight: 1.5 }}><IcWarn /> {t("discord_reconnecting")}</div>;
+      return <div role="alert" style={{ padding: 12, color: "#EA5A68", fontSize: 13, lineHeight: 1.5 }}><IcWarn /> {t("discord_reconnecting")}</div>;
     return this.props.children;
   }
 }
@@ -146,8 +146,8 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
       fontSize: fontSize ?? px(13), minHeight: px(40), boxSizing: "border-box",
       overflow: "visible", lineHeight: 1.2,
       borderRadius: px(8),
-      color: active || focused ? "#fff" : "rgba(255,255,255,0.62)",
-      background: active ? "rgba(255,225,91,.12)" : focused ? "rgba(255,255,255,.12)" : "transparent",
+      color: active || focused ? "#fff" : "#9AA4AE",
+      background: active || focused ? "#2A2F36" : "transparent",
       fontWeight: active ? 700 : 400,
       ...halo,
       boxShadow: shadow,
@@ -188,7 +188,7 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
     style={{
       width: "100%", margin: 0, padding: `${px(8)}px 0`, fontSize: px(13), minHeight: px(40),
       boxSizing: "border-box", overflow: "visible", lineHeight: 1.2, color: "#fff",
-      background: focused ? "rgba(255,255,255,.14)" : "rgba(255,255,255,0.06)",
+      background: focused ? "#2A2F36" : "#1A1D21",
       ...focusHalo(ACCENT, focused),
     }}
   >
@@ -198,10 +198,10 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
 };
 
 const STATUSES: { id: string; color: string }[] = [
-  { id: "online", color: "#23a55a" },
-  { id: "idle", color: "#f0b232" },
-  { id: "dnd", color: "#f23f43" },
-  { id: "invisible", color: "#80848e" },
+  { id: "online", color: "#6FA37F" },
+  { id: "idle", color: "#C98B4A" },
+  { id: "dnd", color: "#D7263D" },
+  { id: "invisible", color: "#C9D1D9" },
 ];
 
 // Map Steam persona state → Discord status (Steam: 0 offline,1 online,2 busy,3 away,4 snooze,7 invisible)
@@ -475,7 +475,7 @@ const ExpandDiscordBtn = ({ onClick }: { onClick: () => void }) => {
         width: s, minWidth: s, minHeight: s, padding: 0, margin: 0, flexShrink: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
         boxSizing: "border-box", overflow: "visible", color: "#fff",
-        background: focused ? "rgba(88,101,242,0.6)" : "rgba(255,255,255,0.06)",
+        background: focused ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused),
       }}
     >
@@ -522,13 +522,13 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
           // Blanc forcé : le focus natif du DialogButton passe le texte en
           // sombre alors qu'on garde un fond foncé → pseudo illisible.
           color: "#fff",
-          borderRadius: px(10), background: focused === "name" ? "rgba(255,255,255,.12)" : "transparent",
+          borderRadius: px(10), background: focused === "name" ? "#2A2F36" : "transparent",
           ...focusHalo(ACCENT, focused === "name"),
         }}
       >
         <div style={{
           width: av, height: av, borderRadius: "50%", overflow: "hidden",
-          flexShrink: 0, background: "#5865f2",
+          flexShrink: 0, background: "#2A2F36",
         }}>
           <img
             src={me?.id && me?.avatar
@@ -562,16 +562,18 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
                 style={{
                   flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(8)}px 0`, fontSize: px(18), minHeight: px(40),
                   boxSizing: "border-box", overflow: "visible",
-                  background: selected ? s.color : "rgba(255,255,255,0.06)",
+                  // Core: the status shows as its coloured icon; the chosen one sits on a
+                  // raised gunmetal tile with a steel outline, focus is the crimson ring.
+                  background: selected ? "#2A2F36" : "#1A1D21",
                   opacity: selected ? 1 : 0.5,
-                  border: selected ? "2px solid #fff" : "2px solid transparent",
-                  boxShadow: isF ? "0 0 0 3px #fff, 0 0 10px 2px " + s.color : "none",
+                  border: selected ? "2px solid #C9D1D9" : "2px solid transparent",
+                  boxShadow: isF ? "0 0 0 2px #D7263D" : "none",
                   transform: isF ? "scale(1.12)" : "scale(1)",
                   transition: "transform .08s ease, box-shadow .08s ease, opacity .08s ease",
                   zIndex: isF ? 1 : 0,
                 }}
               >
-                <IcStatus id={s.id} color={selected ? "#fff" : s.color} />
+                <IcStatus id={s.id} color={s.color} />
               </BtnTab>
             );
           })}
@@ -666,8 +668,8 @@ const NowPlayingRow = () => {
         ) : (
           <span style={{ fontSize: 11 }}><IcController /></span>
         )}
-        <span style={{ fontSize: 11, color: "#ccc", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {t("now_playing")} <b style={{ color: "#eee" }}>{game.name}</b>
+        <span style={{ fontSize: 11, color: "#C9D1D9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {t("now_playing")} <b style={{ color: "#E6EAEE" }}>{game.name}</b>
         </span>
       </div>
     </SR>
@@ -1368,7 +1370,7 @@ const AboutSection = () => {
         <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcInfo /> {t("about")}</div>
       </SR>
       <SR>
-        <div style={{ fontSize: 11, color: "#aaa", lineHeight: 1.6 }}>
+        <div style={{ fontSize: 11, color: "#9AA4AE", lineHeight: 1.6 }}>
           <div><b style={{ color: "#fff" }}>Discord</b>{version ? ` v${version}` : ""}</div>
           <div>{t("about_by")} LoZazaMastro</div><div>{t("discord_upstream")}</div>
         </div>
@@ -1394,7 +1396,7 @@ const LogoutSection = () => {
     style: {
       margin: 0, padding: "5px 0", minHeight: 0, fontSize: 11, fontWeight: 600,
       borderRadius: 6, color: "#fff", background: bg,
-      ...focusHalo(DANGER, focused === key),
+      ...focusHalo(DANGER, focused === key, 1, true),
       ...extra,
     },
   });
@@ -1406,17 +1408,17 @@ const LogoutSection = () => {
       </SR>
       <SR>
         {!confirm ? (
-          <Btn onClick={() => setConfirm(true)} {...btn("out", "rgba(237,66,69,0.6)", { width: "100%" })}>
+          <Btn onClick={() => setConfirm(true)} {...btn("out", "rgba(215,38,61,0.6)", { width: "100%" })}>
             <IcLogout /> {t("logout_discord")}
           </Btn>
         ) : (
           <div style={{ width: "100%" }}>
             <div style={{ fontSize: 11, opacity: 0.75, marginBottom: 6, textAlign: "center", color: "#fff" }}>{t("logout_confirm")}</div>
             <div style={{ display: "flex", gap: 8 }}>
-              <Btn onClick={() => { call("logout_discord").catch(() => {}); setConfirm(false); }} {...btn("yes", "#ed4245", { flex: 1 })}>
+              <Btn onClick={() => { call("logout_discord").catch(() => {}); setConfirm(false); }} {...btn("yes", "#D7263D", { flex: 1 })}>
                 {t("logout_yes")}
               </Btn>
-              <Btn onClick={() => setConfirm(false)} {...btn("cancel", "rgba(255,255,255,0.18)", { flex: 1 })}>
+              <Btn onClick={() => setConfirm(false)} {...btn("cancel", "#2A2F36", { flex: 1 })}>
                 {t("logout_cancel")}
               </Btn>
             </div>
@@ -1579,7 +1581,7 @@ const VoiceShortcutConfig = () => {
 
           {noisy && (
             <SR>
-              <div style={{ fontSize: 11, opacity: 0.8, color: "#ffcc66", margin: "2px 0" }}>
+              <div style={{ fontSize: 11, opacity: 0.8, color: "#C98B4A", margin: "2px 0" }}>
                 <IcWarn /> {t("shortcut_noisy_button")}
               </div>
             </SR>
@@ -1593,7 +1595,7 @@ const VoiceShortcutConfig = () => {
           )}
           {unreadable.length > 0 && (
             <SR>
-              <div style={{ fontSize: 11, opacity: 0.8, color: "#ffcc66", margin: "2px 0" }}>
+              <div style={{ fontSize: 11, opacity: 0.8, color: "#C98B4A", margin: "2px 0" }}>
                 <IcWarn /> {t("shortcut_unreadable_devices").replace("{n}", String(unreadable.length))}
               </div>
             </SR>

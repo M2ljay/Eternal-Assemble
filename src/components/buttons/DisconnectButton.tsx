@@ -2,19 +2,19 @@ import { call } from "@decky/api";
 import { DialogButton } from "@decky/ui";
 import { useState } from "react";
 import { FaPhoneSlash } from "react-icons/fa";
-import { focusHalo, DANGER, toolbarBtnStyle } from "../Styled";
+import { focusHalo, DANGER, SURFACE, toolbarBtnStyle } from "../Styled";
 import { useQamUi } from "../../qamUi";
 
 export function DisconnectButton() {
   const { px } = useQamUi();
   const [focused, setFocused] = useState(false);
-  // Leave-call action: neutral background, red halo on focus (matches the other
+  // Leave-call action: gunmetal background, crimson ring on focus (matches the other
   // voice-toolbar icon buttons).
   const style = {
     ...toolbarBtnStyle(px),
     display: "flex", alignItems: "center", justifyContent: "center",
     borderRadius: px(6), color: "#fff",
-    background: "rgba(255,255,255,0.06)",
+    background: SURFACE,
     ...focusHalo(DANGER, focused, 1.06),
   };
   const fh = { onFocus: () => setFocused(true), onBlur: () => setFocused(false),

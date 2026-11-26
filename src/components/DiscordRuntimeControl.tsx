@@ -45,6 +45,6 @@ export function DiscordRuntimeControl() {
         <Button disabled={busy} onClick={() => change(false)} style={buttonStyle}>{t("discord_runtime_stop")}</Button>
       </Focusable>
     </>}
-    {error && <div role="alert" style={{ color: "#ff6b6b", fontSize: 12, marginTop: 6 }}>{t("discord_runtime_error")}</div>}
+    {error && <div role="alert" style={{ color: "#EA5A68", fontSize: 12, marginTop: 6 }}>{t("discord_runtime_error")}</div>}
   </div>;
 }

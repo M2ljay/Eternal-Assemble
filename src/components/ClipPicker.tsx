@@ -79,7 +79,7 @@ function ClipTile({ clip, busy, onClick }: { clip: Clip; busy: boolean; onClick:
         // pour que la grille garde des tuiles de même hauteur.
         <div style={{
           width: "100%", height: 90, display: "flex", alignItems: "center",
-          justifyContent: "center", background: "rgba(255,255,255,0.07)", opacity: 0.5,
+          justifyContent: "center", background: "#1A1D21", opacity: 0.5,
         }}><IcFilm /></div>
       )}
       <div style={{ padding: "4px 6px", width: "100%", boxSizing: "border-box" }}>
@@ -113,7 +113,7 @@ function PagerBtn({ label, title, disabled, onClick }: {
         minWidth: 44, padding: "2px 10px", minHeight: 0, borderRadius: 8, margin: 0,
         fontSize: 18, lineHeight: "24px", opacity: disabled ? 0.35 : 1,
         color: "#fff", overflow: "visible",
-        background: focused ? "rgba(88,101,242,0.85)" : "rgba(255,255,255,0.06)",
+        background: focused ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused),
       }}
     >{label}</Btn>
@@ -169,7 +169,7 @@ function ClipPickerModal({ channelId, closeModal }: { channelId: string; closeMo
       <div style={{ maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center", marginBottom: 10,
-          padding: "8px 12px", borderRadius: 8, background: "rgba(255,255,255,0.06)",
+          padding: "8px 12px", borderRadius: 8, background: "#1A1D21",
         }}>{t("share_clip")}</div>
 
         {clips === null && (

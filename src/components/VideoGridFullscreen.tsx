@@ -19,11 +19,11 @@ let _gridStarted = new Set<string>();
 const kindIcon = (kind?: string) =>
   kind === "screen" ? <IcMonitor /> : kind === "camera" ? <IcCameraVideo /> : kind ? <IcFilm /> : null;
 
-// Anneau « en train de parler » (même vert que le halo d'avatar du QAM) —
+// Anneau « en train de parler » (blanc, comme le halo d'avatar du QAM) —
 // combiné au halo de focus manette quand les deux sont actifs.
 const speakRing = (speaking: boolean, focused: boolean) => ({
   boxShadow: [
-    speaking ? "inset 0 0 0 3px #23a55a, 0 0 12px 2px rgba(35,165,90,0.6)" : "",
+    speaking ? "inset 0 0 0 3px #FFFFFF" : "",
     focused ? "inset 0 0 0 2px " + ACCENT : "",
   ].filter(Boolean).join(", ") || "none",
 });
@@ -38,10 +38,9 @@ function TileLabel({ user, kind }: { user: any; kind?: string }) {
     }}>
       {kindIcon(kind)}
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.username}</span>
-      {(user.is_muted || user.is_deafened) && <IcMicMuteFill color="#ed4245" size={11} />}
+      {(user.is_muted || user.is_deafened) && <IcMicMuteFill color="#D7263D" size={11} />}
       <div style={{
-        width: 7, height: 7, borderRadius: "50%", background: "#23a55a", flexShrink: 0,
-        boxShadow: "0 0 5px 1px rgba(35,165,90,0.8)",
+        width: 7, height: 7, borderRadius: "50%", background: "#FFFFFF", flexShrink: 0,
         opacity: user.is_speaking ? 1 : 0, transition: "opacity 0.08s ease-out",
       }} />
     </div>
@@ -88,7 +87,7 @@ function VideoTile({ user, kind, track }: { user: any; kind: string; track: Medi
       <div style={{
         position: "absolute", inset: 0, borderRadius: 8, pointerEvents: "none",
         boxShadow: [
-          user.is_speaking ? "inset 0 0 0 3px #23a55a" : "",
+          user.is_speaking ? "inset 0 0 0 3px #FFFFFF" : "",
           focused ? "inset 0 0 0 2px " + ACCENT : "",
         ].filter(Boolean).join(", ") || undefined,
       }} />
@@ -105,7 +104,7 @@ function AvatarTile({ user }: { user: any }) {
     <div style={{
       // Carte pleine (pas un simple voile translucide : l'avatar semblait
       // flotter dans le vide sur le fond sombre — vu sur capture).
-      position: "relative", background: "#14171c", borderRadius: 8,
+      position: "relative", background: "#1A1D21", borderRadius: 8,
       display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: 10, minHeight: 0, ...speakRing(!!user.is_speaking, false),
     }}>
@@ -117,7 +116,7 @@ function AvatarTile({ user }: { user: any }) {
         style={{
           borderRadius: "50%",
           boxShadow: user.is_speaking
-            ? "0 0 0 3px #23a55a, 0 0 12px 3px rgba(35,165,90,0.75)"
+            ? "0 0 0 3px #FFFFFF"
             : "0 0 0 3px transparent",
           transition: "box-shadow 0.08s ease-out",
         }}

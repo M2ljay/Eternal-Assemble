@@ -12,6 +12,7 @@ const Slider = SliderField as any;
 // Quick Access voice panel palette. Solid fills and rings only: no glow.
 const BLACK = "#000000";
 const CRIMSON = "#D7263D";
+const CRIMSON_TEXT = "#EA5A68"; // crimson words: #D7263D text is under 4.5:1
 const STEEL = "#C9D1D9";
 const GUNMETAL = "#1A1D21";
 const STROKE = "#3A3F46";
@@ -78,7 +79,7 @@ const MemberRow = memo(function MemberRow({ id, name, isSelf, status, speaking, 
       {name || "…"}{isSelf && <span style={{ color: STEEL, fontWeight: 500 }}> · {t("voice_you")}</span>}
     </span>
     <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 11,
-      color: problem ? CRIMSON : STEEL, minWidth: 18, justifyContent: "flex-end" }}>
+      color: problem ? CRIMSON_TEXT : STEEL, minWidth: 18, justifyContent: "flex-end" }}>
       {status === "muted" || status === "server_muted" ? <FaMicrophoneAltSlash aria-hidden="true" />
         : status === "deafened" || status === "server_deafened" ? <FaHeadphonesAlt aria-hidden="true" /> : null}
       {problem && label}
@@ -166,7 +167,7 @@ function IdleVoice() {
         </Button>;
       })}
     </Focusable>}
-    {error && <div role="alert" style={{ color: CRIMSON, fontSize: 12, marginTop: 9 }}>{t(error)}</div>}
+    {error && <div role="alert" style={{ color: CRIMSON_TEXT, fontSize: 12, marginTop: 9 }}>{t(error)}</div>}
   </section>;
 }
 
@@ -205,8 +206,8 @@ export const VoicePanel = memo(function VoicePanel({ idle }: { idle?: boolean })
       <ControlButton method="disconnect_vc" disabled={!!pending} onAct={onAct} danger
         label={t("voice_leave")} icon={FaPhoneSlash} />
     </Focusable>
-    {note && <div role="status" style={{ color: CRIMSON, fontSize: 12, marginTop: 9 }}>{t(note)}</div>}
-    {error && <div role="alert" style={{ color: CRIMSON, fontSize: 12, marginTop: 9 }}>{t(error)}</div>}
+    {note && <div role="status" style={{ color: CRIMSON_TEXT, fontSize: 12, marginTop: 9 }}>{t(note)}</div>}
+    {error && <div role="alert" style={{ color: CRIMSON_TEXT, fontSize: 12, marginTop: 9 }}>{t(error)}</div>}
     {model.members.length > 0 && <Focusable flow-children="column">
       <ul style={{ margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         {model.members.map(m => <MemberRow key={m.id} id={m.id} name={m.name} isSelf={m.isSelf}

@@ -201,7 +201,7 @@ function CaptchaSolverModal({ closeModal }: { closeModal?: () => void }) {
 
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center",
-          padding: "8px 12px", borderRadius: 8, background: "rgba(255,255,255,0.06)",
+          padding: "8px 12px", borderRadius: 8, background: "#1A1D21",
           maxWidth: 720,
         }}>{t("captcha_title")}</div>
 
@@ -229,7 +229,7 @@ function CaptchaSolverModal({ closeModal }: { closeModal?: () => void }) {
               }}
               style={{
                 display: "block", maxWidth: "92vw", maxHeight: "72vh",
-                borderRadius: 8, border: "1px solid rgba(255,255,255,0.12)",
+                borderRadius: 8, border: "1px solid #2A2F36",
                 opacity: clicking ? 0.75 : 1, transition: "opacity 120ms",
               }}
             />
@@ -248,7 +248,7 @@ function CaptchaSolverModal({ closeModal }: { closeModal?: () => void }) {
                 borderRadius: "50%",
                 border: `2px solid ${ACCENT}`,
                 boxShadow: "0 0 0 2px rgba(0,0,0,0.55), 0 0 10px rgba(0,0,0,0.5)",
-                background: "rgba(88,101,242,0.22)",
+                background: "rgba(215,38,61,0.22)",
                 transform: clicking ? "scale(0.7)" : "scale(1)",
                 transition: "transform 90ms",
               }}

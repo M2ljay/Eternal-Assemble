@@ -61,7 +61,7 @@ function Member({ m }: { m: MemberRow }) {
         : m.bot ? null
         : <Btn onClick={addFriend}>{t("member_add")}</Btn>}
     </Focusable>
-    {error && <div style={{ color: "#ff7474", fontSize: 12, margin: "3px 4px 0" }}>{error}</div>}
+    {error && <div style={{ color: "#EA5A68", fontSize: 12, margin: "3px 4px 0" }}>{error}</div>}
   </div>;
 }
 
@@ -97,7 +97,7 @@ export function GuildMembers({ guildId }: { guildId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guildId]);
 
-  if (error && !rows) return <div style={{ color: "#ff7474" }}>{error}</div>;
+  if (error && !rows) return <div style={{ color: "#EA5A68" }}>{error}</div>;
   if (!rows) return <div style={{ opacity: .65 }}>{t("loading")}</div>;
 
   return <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>

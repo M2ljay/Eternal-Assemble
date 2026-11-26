@@ -11,6 +11,14 @@
   account (IDs and names only); private calls are never listed.
 - A server mute or deafen on you is explained under the buttons instead of
   looking like your own mute.
+- Core look: the whole panel uses the Core palette (src/palette.ts): black and
+  gunmetal surfaces, steel secondary text, one crimson accent with a crimson
+  focus ring, no glows or gradients. Discord blurple and the yellow accent are
+  gone. Status: online/connected muted green, idle/away/pending muted amber,
+  do not disturb/errors/muted crimson, offline steel. Crimson words use
+  #EA5A68 for contrast; text on green or amber fills is black. Speaking is a
+  white ring, as in the voice panel. The Discord and Steam logos keep their
+  colours.
 
 ## 1.0.3
 

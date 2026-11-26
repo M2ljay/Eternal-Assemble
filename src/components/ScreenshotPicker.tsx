@@ -119,12 +119,12 @@ function ScreenshotPickerModal({ channelId, closeModal }: { channelId: string; c
       <div style={{ maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center", marginBottom: 10,
-          padding: "8px 12px", borderRadius: 8, background: "rgba(255,255,255,0.06)",
+          padding: "8px 12px", borderRadius: 8, background: "#1A1D21",
         }}>{t("select_screenshot")}</div>
 
         {shots === null && <div style={{ opacity: 0.6, fontSize: 13, textAlign: "center", padding: 12 }}>{t("loading")}</div>}
         {shots !== null && shots.length === 0 && <div style={{ opacity: 0.5, fontSize: 13, textAlign: "center", padding: 12 }}>{t("no_screenshots")}</div>}
-        {error && <div style={{ color: "#ff6b6b", fontSize: 12, textAlign: "center", marginBottom: 6 }}>{error}</div>}
+        {error && <div style={{ color: "#EA5A68", fontSize: 12, textAlign: "center", marginBottom: 6 }}>{error}</div>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: "70vh", overflowY: "auto" }}>
           {rows.map((row, i) => (

@@ -7,11 +7,12 @@ import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { useOpenChat, useOpenMembers } from "./ExpandedNav";
 import { FaUsers } from "react-icons/fa";
-import { DANGER, ONLINE, listHalo } from "./Styled";
+import { ONLINE, listHalo } from "./Styled";
 import { IcChat, IcChevronDown, IcChevronUp, IcEye, IcEyeSlash, IcRefresh, IcReorder, IcSpeaker } from "./Icons";
 import { MemberAvatars } from "./ChannelBrowser";
 import { EVENT_ACTIVE, EventDetail, SCEvent, whenLabel } from "./EventsPanel";
 import { t, errText } from "../i18n";
+import { CRIMSON_TEXT } from "../palette";
 
 type Member = { id: string; avatar: string | null };
 type TextChannel = { id: string; name: string };
@@ -25,18 +26,18 @@ const MAX_RETRIES = 10;
 function ServerIcon({ guild, open }: { guild: Guild; open: boolean }) {
   // Carré arrondi au repos, cercle une fois ouvert : même repère que le QAM.
   const common = { width: 42, height: 42, borderRadius: open ? "50%" : 12, objectFit: "cover" as const, flexShrink: 0, transition: "border-radius .12s ease" };
-  return guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.webp?size=64`} width={42} height={42} style={common} /> : <div style={{ ...common, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, background: "linear-gradient(135deg,#5865f2,#8b5cf6)" }}>{guild.name[0]?.toUpperCase()}</div>;
+  return guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.webp?size=64`} width={42} height={42} style={common} /> : <div style={{ ...common, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, background: "#2A2F36" }}>{guild.name[0]?.toUpperCase()}</div>;
 }
 
 function Row({ children, onClick, active, flex }: { children: any; onClick: () => void; active?: boolean; flex?: boolean }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : {}), display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "8px 11px", borderRadius: 9, marginBottom: 4, background: active ? "rgba(88,101,242,.45)" : focused ? "rgba(88,101,242,.24)" : "rgba(255,255,255,.045)", ...listHalo(focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : {}), display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "8px 11px", borderRadius: 9, marginBottom: 4, background: active ? "rgba(215,38,61,.28)" : focused ? "#2A2F36" : "#1A1D21", ...listHalo(focused) }}>{children}</Focusable>;
 }
 
 function ToolBtn({ onClick, disabled, on, children }: { onClick: () => void; disabled?: boolean; on?: boolean; children: any }) {
   const [focused, setFocused] = useState(false);
   const act = () => { if (!disabled) onClick(); };
-  return <Focusable noFocusRing onClick={act} onActivate={act} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, height: 40, padding: "0 12px", marginBottom: 4, borderRadius: 9, fontSize: 13, fontWeight: 600, flexShrink: 0, opacity: disabled ? .3 : 1, color: on ? "#fff" : undefined, background: on ? "rgba(88,101,242,.75)" : focused ? "rgba(88,101,242,.35)" : "rgba(255,255,255,.06)", ...listHalo(focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={act} onActivate={act} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, height: 40, padding: "0 12px", marginBottom: 4, borderRadius: 9, fontSize: 13, fontWeight: 600, flexShrink: 0, opacity: disabled ? .3 : 1, color: on ? "#fff" : undefined, background: on ? "rgba(215,38,61,.28)" : focused ? "#2A2F36" : "#1A1D21", ...listHalo(focused) }}>{children}</Focusable>;
 }
 
 const sectionTitle = (label: string, first?: boolean) => <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: .7, opacity: .5, margin: `${first ? 4 : 12}px 0 7px` }}>{label}</div>;
@@ -118,7 +119,7 @@ export function ServerHub() {
     setGuilds((prev) => prev && prev.map((g) => g.id === guild.id ? { ...g, hidden } : g));
   };
 
-  if (error && !guilds) return <div style={{ color: "#ff7474" }}>{error}</div>;
+  if (error && !guilds) return <div style={{ color: "#EA5A68" }}>{error}</div>;
   if (!guilds) return <div style={{ opacity: .65 }}>{t("loading_servers")}</div>;
 
   const hiddenCount = guilds.filter((g) => g.hidden).length;
@@ -133,7 +134,7 @@ export function ServerHub() {
       <ToolBtn on={editMode} onClick={() => setEditMode((v) => !v)}><IcReorder /> {editMode ? t("servers_edit_done") : t("servers_edit_mode")}</ToolBtn>
       <ToolBtn onClick={refresh}><IcRefresh /></ToolBtn>
     </Focusable>
-    {error && <div style={{ flexShrink: 0, color: "#ff7474", marginBottom: 6 }}>{error}</div>}
+    {error && <div style={{ flexShrink: 0, color: "#EA5A68", marginBottom: 6 }}>{error}</div>}
     {/* flex:1 + minHeight:0 : la liste est bornée à sa colonne et défile SEULE ;
         sans borne elle grandissait et c'était la vue entière qui défilait. */}
     <Focusable flow-children="column" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "3px 8px 3px 3px" }}>
@@ -146,7 +147,7 @@ export function ServerHub() {
         const row = <Row flex={editMode || showHidden} active={isOpen} onClick={toggleOpen}>
           <ServerIcon guild={guild} open={isOpen} />
           <span style={{ flex: 1, minWidth: 0, fontWeight: 750, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{guild.name}</span>
-          {liveEvents > 0 ? <span style={{ color: DANGER, fontSize: 12, fontWeight: 700 }}>● {t("event_live")}</span>
+          {liveEvents > 0 ? <span style={{ color: CRIMSON_TEXT, fontSize: 12, fontWeight: 700 }}>● {t("event_live")}</span>
             : evs.length > 0 ? <span style={{ opacity: .6, fontSize: 12 }}>{t("events")} · {evs.length}</span> : null}
           {inVoice > 0 && <span style={{ color: ONLINE, fontSize: 12, fontWeight: 700 }}><IcSpeaker /> {inVoice}</span>}
           <span style={{ opacity: .55, display: "flex" }}>{isOpen ? <IcChevronUp /> : <IcChevronDown />}</span>
@@ -160,7 +161,7 @@ export function ServerHub() {
             </>}
             <ToolBtn onClick={() => toggleHidden(guild)}>{guild.hidden ? <IcEye /> : <IcEyeSlash />}</ToolBtn>
           </Focusable> : row}
-          {isOpen && <div style={{ margin: "3px 0 9px 19px", padding: "6px 0 3px 15px", borderLeft: "2px solid rgba(88,101,242,.7)" }}>
+          {isOpen && <div style={{ margin: "3px 0 9px 19px", padding: "6px 0 3px 15px", borderLeft: "2px solid #2A2F36" }}>
             {/* Les membres du serveur, comme le panneau de droite de Discord. */}
             {openMembers && <Row onClick={() => openMembers(guild.id, guild.name)}><span style={{ width: 28, display: "flex", justifyContent: "center", opacity: .75 }}><FaUsers /></span><span style={{ flex: 1 }}>{t("xv_members")}</span><span style={{ opacity: .55 }}>›</span></Row>}
             {evs.length > 0 && sectionTitle(t("events").toUpperCase(), true)}
@@ -171,7 +172,7 @@ export function ServerHub() {
                 <Row flex onClick={() => showModal(<EventDetail ev={ev} />)}>
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={{ display: "block", fontWeight: 650, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                      {live && <span style={{ color: DANGER, fontSize: 12, fontWeight: 700 }}>● {t("event_live")} </span>}{ev.name}
+                      {live && <span style={{ color: CRIMSON_TEXT, fontSize: 12, fontWeight: 700 }}>● {t("event_live")} </span>}{ev.name}
                     </span>
                     {meta && <span style={{ display: "block", fontSize: 11, opacity: .58, marginTop: 2, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{meta}</span>}
                   </span>

@@ -18,7 +18,7 @@ type Person = Presence & { id: string; username: string; global_name?: string | 
 type Friends = { friends: Person[]; incoming: Person[]; outgoing: Person[] };
 type Filter = "online" | "all" | "pending";
 
-const STATUS_COLOR: Record<string, string> = { online: ONLINE, idle: "#f0b232", dnd: DANGER };
+const STATUS_COLOR: Record<string, string> = { online: ONLINE, idle: "#C98B4A", dnd: DANGER };
 
 // « Joue à X · détails », « Écoute Spotify · titre — artiste », sinon le statut
 // personnalisé. Exportée : la liste des MP affiche la même ligne.
@@ -39,7 +39,7 @@ export function Avatar({ person }: { person: Presence & { id: string; avatar?: s
   const dot = STATUS_COLOR[person.status || ""];
   return <span style={{ position: "relative", width: 38, height: 38, flexShrink: 0 }}>
     <img src={url} width={38} height={38} style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover" }} />
-    {dot && <span style={{ position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: "50%", background: dot, border: "2px solid #11151d" }} />}
+    {dot && <span style={{ position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: "50%", background: dot, border: "2px solid #000000" }} />}
   </span>;
 }
 
@@ -47,7 +47,7 @@ export function Avatar({ person }: { person: Presence & { id: string; avatar?: s
 // sur un conteneur de liste, ces props cassent la navigation (cf. ChatFullscreen).
 export function Btn({ onClick, children, on, grow, onSecondary }: { onClick: () => void; children: any; on?: boolean; grow?: boolean; onSecondary?: () => void }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(grow ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", justifyContent: grow ? "flex-start" : "center", gap: 8, minHeight: 44, padding: "0 12px", borderRadius: 9, fontWeight: 600, background: on ? "rgba(88,101,242,.75)" : focused ? "rgba(88,101,242,.3)" : "rgba(255,255,255,.05)", ...listHalo(focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(grow ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", justifyContent: grow ? "flex-start" : "center", gap: 8, minHeight: 44, padding: "0 12px", borderRadius: 9, fontWeight: 600, background: on ? "rgba(215,38,61,.28)" : focused ? "#2A2F36" : "#1A1D21", ...listHalo(focused) }}>{children}</Focusable>;
 }
 
 function PersonRow({ person, pending, onDone }: { person: Person; pending?: "incoming" | "outgoing"; onDone: () => void }) {
@@ -89,7 +89,7 @@ function PersonRow({ person, pending, onDone }: { person: Person; pending?: "inc
         : pending === "outgoing" ? <Btn onClick={() => answer("friend_remove")}>{t("friend_cancel")}</Btn>
         : <Btn onClick={phone}><IcPhone /> {t("call")}</Btn>}
     </Focusable>
-    {error && <div style={{ color: "#ff7474", fontSize: 12, margin: "3px 4px 0" }}>{error}</div>}
+    {error && <div style={{ color: "#EA5A68", fontSize: 12, margin: "3px 4px 0" }}>{error}</div>}
   </div>;
 }
 
@@ -129,7 +129,7 @@ export function FriendsHub() {
     }
   };
 
-  if (error && !data) return <div style={{ color: "#ff7474" }}>{error}</div>;
+  if (error && !data) return <div style={{ color: "#EA5A68" }}>{error}</div>;
   if (!data) return <div style={{ opacity: .65 }}>{t("loading")}</div>;
 
   const online = data.friends.filter((f) => f.status && f.status !== "offline");

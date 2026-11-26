@@ -157,8 +157,9 @@ const shortLink = (url: string) => {
   catch { return url.length > 38 ? url.slice(0, 37) + "…" : url; }
 };
 
-// Couleur stable par auteur (comme Discord, agréable à scanner).
-const NAME_COLORS = ["#5865f2", "#23a55a", "#f0b232", "#eb459e", "#f23f43", "#00a8fc", "#9b59b6"];
+// Stable colour per author. Core palette: white and steel alternate (no
+// Discord brand colours, and status colours keep their meaning).
+const NAME_COLORS = ["#E6EAEE", "#C9D1D9"];
 export const colorFor = (id: string) => {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
@@ -193,8 +194,8 @@ export function renderContent(text: string, mentions?: Record<string, string>, m
       out.push(
         <span key={`m${m.index}`} style={{
           borderRadius: 3, padding: "0 2px", fontWeight: 500,
-          background: self ? "rgba(240,178,50,0.28)" : "rgba(88,101,242,0.30)",
-          color: self ? "#ffe7a8" : "#c9cdfb",
+          background: self ? "rgba(215,38,61,.28)" : "rgba(201,209,217,0.16)",
+          color: self ? "#FFFFFF" : "#C9D1D9",
         }}>
           {mentions?.[tok] || MENTION_FALLBACK[m[4]]}
         </span>,
@@ -271,7 +272,7 @@ function FileRow({ file, passive }: { file: MsgFile; passive?: boolean }) {
     : "";
   const body = (
     <span style={{
-      fontSize: px(11), color: state === "fail" ? "#ffcc66" : "#cfd3dc",
+      fontSize: px(11), color: state === "fail" ? "#C98B4A" : "#C9D1D9",
       wordBreak: "break-all", lineHeight: 1.3,
     }}>
       <IcPaperclip /> {name}{size ? ` (${size})` : ""}{suffix}
@@ -288,7 +289,7 @@ function FileRow({ file, passive }: { file: MsgFile; passive?: boolean }) {
       onGamepadBlur={() => setFocused(false)}
       style={{
         display: "block", marginTop: 2, padding: `${px(2)}px ${px(4)}px`, borderRadius: 4,
-        background: focused ? "rgba(88,101,242,0.22)" : "transparent",
+        background: focused ? "#2A2F36" : "transparent",
         ...focusHalo(ACCENT, focused, 1.0),
       }}
     >
@@ -490,8 +491,8 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
     display: "block", textAlign: "left" as const, width: "100%", color: "#fff",
     marginBottom: 8, marginTop: 0, fontSize: px(14), lineHeight: 1.35, minHeight: 0,
     borderRadius: 6, padding: `${px(4)}px ${px(6)}px`, boxSizing: "border-box" as const,
-    background: focused ? "rgba(88,101,242,0.22)" : "transparent",
-    boxShadow: focused ? "0 0 0 1px rgba(88,101,242,0.7)" : "none",
+    background: focused ? "#2A2F36" : "transparent",
+    boxShadow: focused ? "inset 3px 0 0 #D7263D" : "none",
     transition: "background .08s ease, box-shadow .08s ease",
   };
 
@@ -519,7 +520,7 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
         }}
       />
       <span style={{ color: colorFor(m.author_id), fontWeight: 600 }}>{m.author}</span>
-      {m.bot && <span style={{ fontSize: 8, background: "#5865f2", color: "#fff", borderRadius: 3, padding: "0 3px", marginLeft: 4 }}>BOT</span>}
+      {m.bot && <span style={{ fontSize: 8, background: "#2A2F36", color: "#fff", borderRadius: 3, padding: "0 3px", marginLeft: 4 }}>BOT</span>}
       <span style={{ opacity: 0.4, fontSize: 9, marginLeft: 5 }}>{shortTime(m.ts)}</span>
 
       {editing ? (
@@ -540,7 +541,7 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
           jusqu'à la tentative suivante : c'est la seule trace que l'utilisateur
           (et nous, via une capture) ait de ce qui a été refusé. */}
       {actionError && (
-        <div style={{ marginTop: 3, fontSize: 10, color: "#f23f43", wordBreak: "break-word" }}>{actionError}</div>
+        <div style={{ marginTop: 3, fontSize: 10, color: "#EA5A68", wordBreak: "break-word" }}>{actionError}</div>
       )}
 
       {/* Miniatures : clic → même modale plein écran que les flux live. */}
@@ -614,7 +615,7 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
       {links.map((u, i) => {
         const label = (
           <>
-            <span><IcLink /></span><span style={{ flex: 1, textAlign: "left", color: "#00a8fc", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{shortLink(u)}</span>
+            <span><IcLink /></span><span style={{ flex: 1, textAlign: "left", color: "#C9D1D9", textDecoration: "underline", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{shortLink(u)}</span>
           </>
         );
         const linkStyle = { width: "100%", padding: "3px 8px", marginTop: 3, fontSize: 11, display: "flex", gap: 6, alignItems: "center" } as const;
@@ -675,7 +676,7 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
           {isMine && !editing && (
             <>
               <ChipBtn disabled={busy} onClick={() => setEditing(true)}>{t("edit")}</ChipBtn>
-              <ChipBtn disabled={busy} onClick={doDelete} color={confirmingDelete ? "#ed4245" : undefined}>
+              <ChipBtn disabled={busy} onClick={doDelete} color={confirmingDelete ? "#D7263D" : undefined}>
                 {confirmingDelete ? t("confirm_delete") : t("delete")}
               </ChipBtn>
             </>
@@ -751,7 +752,7 @@ function ReactionPill({ r, disabled, onClick }: { r: MsgReaction; disabled?: boo
       style={{
         ...CHIP_SIZING,
         padding: "2px 9px", fontSize: 11, lineHeight: "16px", minHeight: 0, borderRadius: 10, display: "flex", gap: 4, alignItems: "center",
-        background: r.me ? "rgba(88,101,242,0.35)" : "rgba(255,255,255,0.08)",
+        background: r.me ? "rgba(215,38,61,.28)" : "#1A1D21",
         border: r.me ? "1px solid " + ACCENT : "1px solid transparent",
         ...focusHalo(ACCENT, focused),
       }}
@@ -783,9 +784,9 @@ export function ChipBtn({ disabled, onClick, color, children }: { disabled?: boo
         // taille de rendu minimale et débordaient du bouton avec un padding
         // trop serré (retour user, capture à l'appui).
         padding: "2px 7px", fontSize: 11, lineHeight: "16px", minHeight: 0, borderRadius: 10, color: "#fff",
-        background: focused ? c : "rgba(255,255,255,0.08)",
+        background: color ? c : focused ? "#2A2F36" : "#1A1D21",
         opacity: disabled ? 0.5 : 1,
-        ...focusHalo(c, focused),
+        ...focusHalo(c, focused, 1, !!color),
       }}
     >
       {children}
@@ -806,7 +807,7 @@ function DMAvatar({ ch }: { ch: DMChannel }) {
     return <img src={r.avatar ? `https://cdn.discordapp.com/avatars/${r.id}/${r.avatar}.webp?size=64` : `https://cdn.discordapp.com/embed/avatars/0.png`} width={s} height={s} style={imgStyle} />;
   }
   return (
-    <div style={{ width: s, height: s, borderRadius: "50%", background: "#5865f2", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: px(11), color: "#fff" }}>
+    <div style={{ width: s, height: s, borderRadius: "50%", background: "#2A2F36", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: px(11), color: "#fff" }}>
       {ch.name[0]?.toUpperCase()}
     </div>
   );
@@ -1161,8 +1162,8 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
             <IcChat /> {t("open_chat")}
           </Btn>
         </Focusable>
-        {sendError && <div style={{ color: "#ff6b6b", fontSize: 10, marginTop: 4 }}>{sendError}</div>}
-        {error && <div style={{ color: "#ff6b6b", fontSize: 10, marginTop: 4 }}>{error}</div>}
+        {sendError && <div style={{ color: "#EA5A68", fontSize: 10, marginTop: 4 }}>{sendError}</div>}
+        {error && <div style={{ color: "#EA5A68", fontSize: 10, marginTop: 4 }}>{error}</div>}
         </div>
       </div>
     );
@@ -1181,7 +1182,7 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
             // défilement), rendus par la marge négative : la liste reste alignée.
             margin: "4px -3px 0", padding: 3, boxSizing: "border-box", WebkitOverflowScrolling: "touch" } as any}>
             {dms.map((ch) => (
-              <Focusable key={ch.id} flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ display: "flex", alignItems: "center", paddingRight: px(5), borderRadius: px(10), background: "rgba(255,255,255,0.05)", marginBottom: px(4) }}>
+              <Focusable key={ch.id} flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ display: "flex", alignItems: "center", paddingRight: px(5), borderRadius: px(10), background: "#1A1D21", marginBottom: px(4) }}>
                 <RowBtn flex embedded onClick={() => openChannel(ch.id, ch.name, true)}>
                   <DMAvatar ch={ch} />
                   <span style={{ flex: 1, textAlign: "left", fontSize: px(13), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ch.name}</span>
@@ -1222,7 +1223,7 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
               onClick={() => setEditMode(m => !m)}
               title={editMode ? t("servers_edit_done") : t("servers_edit_mode")}
             >
-              <span style={{ color: editMode ? "#5865f2" : undefined }}><IcReorder /></span>
+              <span style={{ color: editMode ? "#D7263D" : undefined }}><IcReorder /></span>
             </TinyIconBtn>
           </Focusable>
           <div ref={fillList.ref} style={{ maxHeight: fillList.height, overflowY: "scroll", margin: "4px -3px 0", padding: 3, boxSizing: "border-box", WebkitOverflowScrolling: "touch" } as any}>

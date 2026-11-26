@@ -395,9 +395,9 @@ function SoundTile({ sound, playing, onClick }: { sound: SoundboardSound; playin
         boxSizing: "border-box", borderRadius: px(8), overflow: "visible",
         display: "flex", flexDirection: "column", alignItems: "center", gap: px(2),
         color: "#fff", fontSize: px(10), lineHeight: 1.2,
-        background: playing ? ACCENT : "rgba(255,255,255,0.06)",
+        background: playing ? ACCENT : focused ? "#2A2F36" : "#1A1D21",
         opacity: playing ? 0.75 : 1,
-        ...focusHalo(ACCENT, focused),
+        ...focusHalo(ACCENT, focused, 1, playing),
       }}
     >
       <span style={{ fontSize: px(16) }}>{sound.emoji || "🔊"}</span>
@@ -621,9 +621,9 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
               borderRadius: "50%",
               display: "block",
               objectFit: "cover",
-              // Native-Discord-style glowing halo while speaking
+              // Speaking: white ring, no glow (as in the voice panel)
               boxShadow: speaking
-                ? "0 0 0 2px #23a55a, 0 0 10px 3px rgba(35,165,90,0.75)"
+                ? "0 0 0 2px #FFFFFF"
                 : "0 0 0 2px transparent",
               transition: "box-shadow 0.08s ease-out",
             }}
@@ -631,7 +631,7 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
           {(muted || deafened) && (
             <div style={{
               position: "absolute", bottom: -1, right: -1,
-              background: "#ed4245", borderRadius: "50%",
+              background: "#D7263D", borderRadius: "50%",
               width: px(14), height: px(14),
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: px(9), lineHeight: 1

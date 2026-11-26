@@ -28,7 +28,7 @@ export function MemberAvatars({ members }: { members: ChannelMember[] }) {
             ? `https://cdn.discordapp.com/avatars/${m.id}/${m.avatar}.webp?size=32`
             : `https://cdn.discordapp.com/embed/avatars/0.png`}
           width={av} height={av}
-          style={{ borderRadius: "50%", border: "1px solid rgba(255,255,255,0.15)", objectFit: "cover", flexShrink: 0 }}
+          style={{ borderRadius: "50%", border: "1px solid #2A2F36", objectFit: "cover", flexShrink: 0 }}
         />
       ))}
       {extra > 0 && <span style={{ fontSize: px(11), opacity: 0.5 }}>+{extra}</span>}
@@ -59,7 +59,7 @@ export function TinyIconBtn({ onClick, disabled, title, children }: { onClick: (
         display: "flex", alignItems: "center", justifyContent: "center",
         overflow: "visible", lineHeight: 1, borderRadius: px(8), color: "#fff",
         opacity: disabled ? 0.25 : 1, fontSize: px(13), flexShrink: 0,
-        background: focused ? "rgba(88,101,242,0.85)" : "rgba(255,255,255,0.06)",
+        background: focused ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused, 1.06),
       }}
     >
@@ -250,7 +250,7 @@ export function ChannelBrowser() {
           onClick={() => setEditMode(m => !m)}
           title={editMode ? t("servers_edit_done") : t("servers_edit_mode")}
         >
-          <span style={{ color: editMode ? "#5865f2" : undefined }}><IcReorder /></span>
+          <span style={{ color: editMode ? "#D7263D" : undefined }}><IcReorder /></span>
         </TinyIconBtn>
         <TinyIconBtn onClick={refresh}><IcRefresh /></TinyIconBtn>
       </Focusable>

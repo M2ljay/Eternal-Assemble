@@ -82,7 +82,7 @@ export function EventDetail({ ev, closeModal }: { ev: SCEvent; closeModal?: () =
       style={{
         padding: "6px 14px", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "#fff",
         opacity: busy ? 0.5 : 1,
-        background: focused === key ? "rgba(88,101,242,0.85)" : "rgba(88,101,242,0.32)",
+        background: focused === key ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused === key),
       }}
     >
@@ -186,12 +186,12 @@ function EventRow({ ev }: { ev: SCEvent }) {
     <Focusable flow-children="row" style={{ display: "flex", gap: px(4), marginBottom: px(3), minWidth: 0 }}>
       {focusable("open", open, {
         flex: 1, minWidth: 0, padding: `${px(5)}px ${px(7)}px`, borderRadius: px(8),
-        background: focused === "open" ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.04)",
+        background: focused === "open" ? "#2A2F36" : "#1A1D21",
       }, (
         <>
           <div style={{ display: "flex", alignItems: "baseline", gap: px(5), minWidth: 0 }}>
             {live && (
-              <span style={{ fontSize: px(9), fontWeight: 700, color: "#ed4245", flexShrink: 0 }}>
+              <span style={{ fontSize: px(9), fontWeight: 700, color: "#EA5A68", flexShrink: 0 }}>
                 ● {t("event_live")}
               </span>
             )}
@@ -207,7 +207,7 @@ function EventRow({ ev }: { ev: SCEvent }) {
         flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center",
         padding: `0 ${px(9)}px`, borderRadius: px(8), fontSize: px(11), fontWeight: 700,
         color: "#fff", opacity: busy ? 0.5 : 1,
-        background: focused === "join" ? "rgba(88,101,242,0.85)" : "rgba(88,101,242,0.32)",
+        background: focused === "join" ? "#2A2F36" : "#1A1D21",
       }, t("event_join")) : null}
     </Focusable>
   );
@@ -243,13 +243,13 @@ export function EventsPanel() {
         style={{
           display: "flex", alignItems: "center", gap: 6, padding: `${px(4)}px ${px(6)}px`,
           borderRadius: 6, fontSize: px(12), fontWeight: 600,
-          background: focused ? "rgba(88,101,242,0.22)" : "rgba(255,255,255,0.04)",
+          background: focused ? "#2A2F36" : "#1A1D21",
           ...focusHalo(ACCENT, focused, 1.0),
         }}
       >
         <span style={{ flex: 1 }}>
           {t("events")} · {events.length}
-          {live ? <span style={{ color: "#ed4245" }}> · {live} {t("event_live")}</span> : null}
+          {live ? <span style={{ color: "#EA5A68" }}> · {live} {t("event_live")}</span> : null}
         </span>
         {open ? <IcChevronUp /> : <IcChevronDown />}
       </Focusable>
