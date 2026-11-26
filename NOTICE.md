@@ -1,7 +1,8 @@
 # Third-party software
 
-Discord for Playhub is a Windows fork of **Steamcord 1.45.1**, by Necrosiak,
-from commit `65b183e39e31c253dad7cb9b42c799d67f878f2f`. Its BSD-3-Clause
+Discord for Playhub is a Windows fork of **Steamcord**, by Necrosiak, forked at
+1.45.1 (commit `65b183e39e31c253dad7cb9b42c799d67f878f2f`) and updated to
+**1.48.2** (commit `463fee2dea363d61486edeb5e94e837aa9f97e68`). Its BSD-3-Clause
 license, original copyright notices and community credits are retained in
 `LICENSE` and `CREDITS.md`. The Windows runtime isolation, offline packaging,
 Playhub interface and associated tests are changes by LoZazaMastro.

@@ -1,7 +1,7 @@
 # Discord for Playhub
 
 Discord voice and conversations in Steam Big Picture on Windows. This is a
-Playhub Windows fork of [Steamcord 1.45.1](https://github.com/Necrosiak/Steamcord),
+Playhub Windows fork of [Steamcord 1.48.2](https://github.com/Necrosiak/Steamcord),
 with its own interface and a private Vesktop client included in the package.
 
 This repository is the Windows fork maintained by LoZazaMastro. The plugin's
@@ -18,6 +18,10 @@ profile or asks you to paste a token.
 The panel provides:
 
 - Servers, voice channels, direct conversations and an expanded chat view.
+- Discord server folders, threads and forum posts (read, reply, search and
+  create), and switching between several Discord accounts saved in the
+  private client.
+- Settings grouped into Account, Status, Sound, Alerts, Video and General.
 - A voice panel at the top of the Quick Access tab: the channel and server,
   everyone in it with a live speaking dot and their mute and deafen state
   (yours or a server moderator's), large Mute, Deafen and Leave buttons, and

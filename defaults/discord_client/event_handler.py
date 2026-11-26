@@ -58,6 +58,7 @@ class EventHandler:
             "REMOTE_AUTH_TICKET": self._remote_auth_ticket,
             "STREAM_START": self._stream_start,
             "STREAM_STOP": self._stream_stop,
+            "STREAM_VIEWERS": self._stream_viewers,
             "CONNECTION_CLOSED": self._logout,
             "LOGOUT": self._logout,
             "VOICE_STATE_UPDATES": self._voice_state_updates,
@@ -125,15 +126,21 @@ class EventHandler:
         self.on_voice_joined = None
 
     def build_state_dict(self):
+        # #99 : en attente du mode Jeu, Vesktop est arrêté. `loaded` peut rester
+        # vrai d'avant la bascule en mode Bureau : on ne le présente pas.
+        waiting = getattr(self, "waiting_game_mode", False)
+        live = getattr(self, "discord_enabled", True) and not waiting
         return {
             "discord_enabled": getattr(self, "discord_enabled", True),
-            "loaded": self.loaded and getattr(self, "discord_enabled", True),
-            "logged_in": self.logged_in and getattr(self, "discord_enabled", True),
+            "loaded": self.loaded and live,
+            "logged_in": self.logged_in and live,
             "me": self.me.to_dict(),
             "vc": self._build_vc_dict(),
             "qr_login": self.remote_auth.qr_b64,
             "qr_scanned": self._qr_scanned,
             "captcha_needed": self._captcha_needed,
+            # #99 : Vesktop volontairement pas lancé en mode Bureau (option #66).
+            "waiting_game_mode": waiting,
         }
 
     def _build_vc_dict(self):
@@ -163,6 +170,8 @@ class EventHandler:
                 user.is_live = self.me.is_live
             else:
                 user.is_live = user.id in self.streaming_users
+            # #92 : regarde mon Go Live (seulement tant que je stream).
+            user.is_watching_me = bool(self.me.is_live) and user.id in getattr(self, "stream_viewers", ())
 
         return {
             "channel_id": self.vc_channel_id,
@@ -687,6 +696,7 @@ class EventHandler:
         STREAM_START pour tout partage réellement actif au tour suivant.
         """
         self.streaming_users = set()
+        self.stream_viewers = set()
         if self.me is not None:
             self.me.is_live = False
         for user in self.vc_members.values():
@@ -709,6 +719,10 @@ class EventHandler:
             member = self.vc_members.get(owner_id)
             if member:
                 self._notify_video_event(member, "stream_start")
+
+    async def _stream_viewers(self, data):
+        ids = data.get("ids") if isinstance(data, dict) else None
+        self.stream_viewers = {str(i) for i in ids[:100] if isinstance(i, (str, int))} if isinstance(ids, list) else set()
 
     async def _stream_stop(self, data):
         stream_key = data.get("streamKey", "") or ""

@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Merge upstream Steamcord 1.45.2 to 1.48.2 (details in
+  `docs/UPSTREAM-CHANGELOG.md`): Discord server folders, threads and forums,
+  multiple Discord accounts (Settings > Account), settings split into six
+  categories, Steam menu and notification hooks cleaned up on unload, Discord
+  module lookups through one compatibility registry, GeForce NOW title and
+  diagnostics fixes, video fullscreen fixes, and local-service hardening.
+- Security (upstream #108/#114 on this fork's bridge): the private bridge
+  listens on 127.0.0.1 on every host; all of its routes (socket, keyboard,
+  voice view, clips, POV feed) need the per-start key, sent as `bridge=` or
+  `k=`; CORS is limited to `/clip`, Discord origins, GET and no credentials;
+  Vesktop's debugging port no longer accepts web origins.
+- Vesktop's debugging port moves from 9223 to 39223 (upstream #95). After the
+  update the private client restarts once on its own.
+- Kept: Playhub manages updates. The upstream self-updater, its checksum
+  download and its loader restart stay disabled; the panel's reload request
+  uses this plugin's name, Discord.
+- New upstream screens use the Core palette.
+
 - Replace the call strip with a voice panel at the top of the Quick Access tab:
   channel and server, every member with a live speaking dot, self and server
   mute/deafen state, large Mute, Deafen and Leave buttons, and per-member volume

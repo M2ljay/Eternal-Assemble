@@ -54,8 +54,8 @@ def build():
     output.mkdir(exist_ok=True)
     archive = output / ("Discord_Installer-" + package["version"] + ".zip")
     manifest = {"plugin": "Discord", "version": package["version"],
-                "upstream": {"repository": "Necrosiak/Steamcord", "version": "1.45.1",
-                             "commit": "65b183e39e31c253dad7cb9b42c799d67f878f2f"}, "files": records}
+                "upstream": {"repository": "Necrosiak/Steamcord", "version": "1.48.2",
+                             "commit": "463fee2dea363d61486edeb5e94e837aa9f97e68"}, "files": records}
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as target:
         for path in files:
             # A ZIP inside this ZIP is already compressed.

@@ -24,6 +24,8 @@
   #roster.center-right { top: 50%; right: 18px; transform: translateY(-50%); align-items: flex-end; }
   #roster.bottom-left  { bottom: 18px; left: 18px; }
   #roster.bottom-right { bottom: 18px; right: 18px; align-items: flex-end; }
+  #roster.top-center    { top: 18px; left: 50%; transform: translateX(-50%); align-items: center; }
+  #roster.bottom-center { bottom: 18px; left: 50%; transform: translateX(-50%); align-items: center; }
   .row {
     display: flex; align-items: center; gap: calc(7px * var(--scale));
     background: rgba(0,0,0,0.55); border-radius: calc(16px * var(--scale));
@@ -68,10 +70,14 @@
   #pov.left   { top: 50%; left: 16px;  transform: translateY(-50%); flex-direction: column; align-items: flex-start; }
   #pov.top    { top: 16px; left: 50%;  transform: translateX(-50%); flex-direction: row; }
   #pov.bottom { bottom: 16px; left: 50%; transform: translateX(-50%); flex-direction: row; }
+  #pov.top-left { top: 16px; left: 16px; flex-direction: column; }
+  #pov.top-right { top: 16px; right: 16px; flex-direction: column; }
+  #pov.bottom-left { bottom: 16px; left: 16px; flex-direction: column; }
+  #pov.bottom-right { bottom: 16px; right: 16px; flex-direction: column; }
   /* Une tuile dans chaque coin : positionnement absolu par tuile. */
   #pov.corners { inset: 0; display: block; }
   .povtile {
-    width: calc(300px * var(--pscale)); background: #000; border-radius: 8px;
+    width: calc(300px * var(--pscale)); aspect-ratio: 16 / 9; flex-shrink: 0; background: #000; border-radius: 8px;
     overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
     border: 1px solid rgba(255,255,255,0.12);
   }
@@ -98,10 +104,16 @@
     + '<path d="M12.5 6.5a4.1 4.1 0 0 1-.45 1.86l1.1 1.1a5.57 5.57 0 0 0 .85-2.96h-1.5z"/></svg>';
 
   const DEAF_SVG = '<svg class="mute" viewBox="0 0 16 16" fill="none" stroke="#ed4245" stroke-width="1.7"><path d="M2 10V8a6 6 0 0112 0v2M2 9v4h3V9zM11 9v4h3V9zM1 1l14 14"/></svg>';
+  const WATCH_SVG = '<svg class="mute" viewBox="0 0 16 16" fill="none" stroke="#5a66f2" stroke-width="1.6"><path d="M1 8c3-5 11-5 14 0c-3 5-11 5-14 0z"/><circle cx="8" cy="8" r="2.2"/></svg>';
   const LIVE_SVG = '<svg class="mute" viewBox="0 0 16 16" fill="none" stroke="#23a55a" stroke-width="1.5"><rect x="1" y="2" width="14" height="10" rx="1"/><path d="M8 12v3M4 15h8"/></svg>';
 
   // ── ① Roster vocal ─────────────────────────────────────────────────────
   let lastVoice = null, lastEvKey = "";
+  const displayScale = (percent) => {
+    const width = window.innerWidth || 1280, height = window.innerHeight || 800;
+    const screen = Math.max(1, Math.min(6, width / 1280, height / 800));
+    return screen * Math.max(.6, Math.min(4, (Number.isFinite(percent) ? percent : 100) / 100));
+  };
   const liveEvents = (v) => {
     const ms = (v && v.event_ms) || 5000, now = Date.now();
     return ((v && v.events) || []).filter((e) => now - e.ts < ms);
@@ -110,13 +122,13 @@
     lastVoice = v;
     if (!v || !v.enabled) { roster.className = ""; roster.innerHTML = ""; return; }
     const s = v.settings || {};
-    const pos = ["top-left","top-right","center-left","center-right","bottom-left","bottom-right"].includes(s.pos) ? s.pos : "bottom-left";
+    const pos = ["top-left","top-center","top-right","center-left","center-right","bottom-left","bottom-center","bottom-right"].includes(s.pos) ? s.pos : "bottom-left";
     roster.className = "on " + pos;
     roster.style.opacity = String((typeof s.opacity === "number" ? s.opacity : 85) / 100);
-    roster.style.setProperty("--scale", String((typeof s.scale === "number" ? s.scale : 100) / 100));
+    roster.style.setProperty("--scale", String(displayScale(s.scale)));
     const rows = (v.users || []).map((u) => {
       const cls = "row" + (u.is_speaking ? " speaking" : "");
-      const mute = (u.is_deafened ? DEAF_SVG : u.is_muted ? MUTE_SVG : "") + (u.is_live ? LIVE_SVG : "");
+      const mute = (u.is_deafened ? DEAF_SVG : u.is_muted ? MUTE_SVG : "") + (u.is_live ? LIVE_SVG : "") + (u.is_watching_me ? WATCH_SVG : "");
       return '<div class="' + cls + '"><img class="avatar" src="' + (u.avatar_url || "") + '">'
         + '<span class="name">' + esc(u.username) + '</span>' + mute + '</div>';
     }).join("");
@@ -222,10 +234,17 @@
   // Place les tuiles selon le layout choisi et le nombre de POV présentes.
   const relayoutPov = () => {
     const s = povSettings || {};
-    const layout = ["right","left","top","bottom","corners"].includes(s.layout) ? s.layout : "right";
+    const layout = ["right","left","top","bottom","corners","top-left","top-right","bottom-left","bottom-right"].includes(s.layout) ? s.layout : "right";
     povBox.className = (povEnabled ? "on " : "") + layout;
     povBox.style.opacity = String((typeof s.opacity === "number" ? s.opacity : 90) / 100);
-    povBox.style.setProperty("--pscale", String((typeof s.scale === "number" ? s.scale : 100) / 100));
+    const width = window.innerWidth || 1280, height = window.innerHeight || 800;
+    const count = Math.max(1, Math.min(4, sources.size));
+    const horizontal = layout === "top" || layout === "bottom", corners = layout === "corners";
+    const columns = horizontal ? count : corners ? 2 : 1;
+    const rows = horizontal ? 1 : corners ? 2 : count;
+    const fit = Math.min((width - 32 - (columns - 1) * 8) / columns,
+                         (height - 32 - (rows - 1) * 8) / rows * 16 / 9) / (corners ? 280 : 300);
+    povBox.style.setProperty("--pscale", String(Math.max(.1, Math.min(displayScale(s.scale), fit))));
     povOrder = povOrder.filter((u) => sources.has(u));
     for (const uid of sources.keys()) if (!povOrder.includes(uid)) povOrder.push(uid);
     povBox.innerHTML = "";
@@ -236,6 +255,8 @@
       povBox.appendChild(src.tile);
     });
   };
+
+  window.addEventListener?.("resize", () => { renderVoice(lastVoice); relayoutPov(); });
 
   const applyPov = (p) => {
     povEnabled = !!(p && p.enabled);

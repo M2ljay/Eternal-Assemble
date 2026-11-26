@@ -94,7 +94,7 @@ class CdpLoopbackTests(unittest.IsolatedAsyncioTestCase):
         self.port = site._server.sockets[0].getsockname()[1]
         self.targets = [{"type": "page", "title": "Discord", "id": "A123", "url": "https://discord.com/login",
                          "webSocketDebuggerUrl": f"ws://127.0.0.1:{self.port}/devtools/page/A123"}]
-        self.host = types.SimpleNamespace(WINDOWS=True)
+        self.host = types.SimpleNamespace(WINDOWS=True, CDP_PORT=self.port)
         self.win = types.SimpleNamespace(owns_cdp=lambda: self.owned, CDP_PORT=self.port, install_dir=lambda: Path(r"C:\private"))
         # Other upstream fixtures stub tab_utils globally. This integration
         # fixture deliberately loads the real CDP implementation every time.

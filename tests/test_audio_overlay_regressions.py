@@ -17,7 +17,7 @@ def methods(names, source='main.py', klass='Plugin', **namespace):
     cls = next(x for x in tree.body if isinstance(x, ast.ClassDef) and x.name == klass)
     body = [x for x in cls.body if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef)) and x.name in names]
     assert len(body) == len(names), names - {x.name for x in body}
-    namespace.update(os=os, time=types.SimpleNamespace(time=lambda: 0), logger=Mock(),
+    namespace.update(os=os, tempfile=tempfile, time=types.SimpleNamespace(time=lambda: 0), logger=Mock(),
                      host=types.SimpleNamespace(WINDOWS=False), linux_only=lambda _: lambda fn: fn)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[ast.ClassDef(
         name=klass, bases=[], keywords=[], body=body, decorator_list=[])], type_ignores=[])), '<backend>', 'exec'), namespace)
@@ -27,9 +27,13 @@ def methods(names, source='main.py', klass='Plugin', **namespace):
 class ChatMixTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.p = methods({'_apply_chat_mix', '_apply_chat_mix_locked', '_chat_mix_levels',
-                          'get_chat_mix', 'set_chat_mix_enabled'})
+                          'get_chat_mix', 'set_chat_mix_enabled', '_mix_app_key',
+                          '_load_mix_apps', '_save_mix_apps'})
         self.p._chat_mix, self.p._chat_mix_enabled = 75, True
         self.p._mix_touched, self.p._chat_mix_lock = {}, None
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.p._mix_apps, self.p._MIX_APPS_CFG = None, os.path.join(self.tmp.name, 'chatmix-apps.json')
         self.p._in_call = Mock(return_value=True)
         self.p._chat_mix_game_mode = Mock(return_value=True)
         self.p._real_output_sink = AsyncMock(return_value='speakers')
@@ -103,9 +107,63 @@ class ChatMixTests(unittest.IsolatedAsyncioTestCase):
             await self.p._apply_chat_mix()
         self.assertFalse(self.writes)
 
+    async def test_reopened_app_is_not_reduced_again_and_is_restored_after_the_call(self):
+        # #96: WirePlumber gives an application's next stream the volume we set
+        # on its previous one. That must not become a new, lower baseline.
+        self.inputs = [self.stream(1, 'edge', [100, 100])]
+        await self.p._apply_chat_mix()                       # mix 75 -> game at 50 %
+        self.assertEqual(self.inputs[0]['volume']['0']['value_percent'], '50%')
+        for idx in (2, 3, 4):                                # Edge closed, reopened 3 times
+            self.inputs = [self.stream(idx, 'edge', [50, 50])]
+            await self.p._apply_chat_mix()
+            self.assertEqual([v['value_percent'] for v in self.inputs[0]['volume'].values()], ['50%', '50%'])
+        self.p._in_call.return_value = False                 # call ends: back to 100 %
+        await self.p._apply_chat_mix()
+        self.assertEqual([v['value_percent'] for v in self.inputs[0]['volume'].values()], ['100%', '100%'])
+        self.assertFalse(self.p._mix_apps)
+
+    async def test_inherited_volume_is_restored_after_a_restart_when_the_call_is_over(self):
+        self.inputs = [self.stream(1, 'edge', [100, 100])]
+        await self.p._apply_chat_mix()
+        self.p._mix_apps, self.p._mix_touched = None, {}     # plugin restarted
+        self.p._in_call.return_value = False
+        self.inputs = [self.stream(5, 'edge', [50, 50])]     # Edge reopened later
+        await self.p._apply_chat_mix()
+        self.assertEqual([v['value_percent'] for v in self.inputs[0]['volume'].values()], ['100%', '100%'])
+
+    async def test_a_user_chosen_volume_is_not_mistaken_for_ours(self):
+        self.inputs = [self.stream(1, 'edge', [100, 100])]
+        await self.p._apply_chat_mix()
+        self.inputs = [self.stream(2, 'edge', [30, 30])]     # user set 30 % meanwhile
+        self.p._in_call.return_value = False
+        self.writes.clear()
+        await self.p._apply_chat_mix()
+        self.assertFalse(self.writes)
+
     async def test_volume_calls_are_serialized(self):
         await asyncio.gather(*(self.p._apply_chat_mix() for _ in range(3)))
         self.assertEqual(len(self.writes), 1)
+
+    async def test_interface_events_are_not_attenuated_or_given_another_steam_baseline(self):
+        self.inputs = [self.stream(1, 'steam', [100, 100])]
+        await self.p._apply_chat_mix()
+        ui = self.stream(2, 'steam', [50, 50])
+        ui['properties']['media.role'] = 'event'
+        self.inputs = [ui]
+        self.writes.clear()
+        await self.p._apply_chat_mix()
+        self.assertFalse(self.writes)
+        self.assertEqual(ui['volume']['0']['value_percent'], '50%')
+
+    async def test_owned_stream_becoming_an_interface_event_is_restored_once(self):
+        await self.p._apply_chat_mix()
+        self.inputs[0]['properties']['media.role'] = 'event'
+        self.writes.clear()
+        await self.p._apply_chat_mix()
+        self.assertEqual(self.inputs[0]['volume']['0']['value_percent'], '60%')
+        self.writes.clear()
+        await self.p._apply_chat_mix()
+        self.assertFalse(self.writes)
 
     async def test_disable_rejects_ambiguous_string(self):
         self.assertEqual(await self.p.set_chat_mix_enabled('false'), {'ok': False})
@@ -181,10 +239,33 @@ class OverlayTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(user[flag], flag)
 
 
+    def test_viewers_of_my_stream_are_flagged_only_while_i_stream(self):
+        # #92 : l'overlay vocal montre qui regarde mon Go Live.
+        handler = methods({'_build_vc_dict', '_stream_viewers'}, source='defaults/discord_client/event_handler.py',
+                          klass='EventHandler')()
+        handler.me = types.SimpleNamespace(id='self', is_muted=False, is_deafened=False, is_speaking=False, is_live=True)
+        members = {}
+        for uid in ('self', 'a', 'b'):
+            m = types.SimpleNamespace(id=uid, is_muted=False, is_deafened=False, is_video=False)
+            m.to_dict = (lambda m: lambda: vars(m))(m)
+            members[uid] = m
+        handler.vc_channel_id, handler.vc_members, handler.streaming_users = 'c', members, set()
+        handler.api = types.SimpleNamespace(_channel_name='voice', _guild_name='server')
+        asyncio.run(handler._stream_viewers({'ids': ['a', 42, None]}))
+        self.assertEqual(handler.stream_viewers, {'a', '42'})
+        users = {u['id']: u for u in handler._build_vc_dict()['users']}
+        self.assertTrue(users['a']['is_watching_me'])
+        self.assertFalse(users['b']['is_watching_me'])
+        handler.me.is_live = False
+        self.assertFalse({u['id']: u for u in handler._build_vc_dict()['users']}['a']['is_watching_me'])
+        asyncio.run(handler._stream_viewers({'ids': 'junk'}))
+        self.assertEqual(handler.stream_viewers, set())
+
 class OverlayCairoTests(unittest.TestCase):
     def test_centered_cairo_roster_tracks_participant_count_and_both_badges(self):
-        renderer = methods({'on_draw'}, source='defaults/game_overlay/overlay.py', klass='RosterArea',
-                           cairo=Mock(), PangoCairo=Mock())()
+        import math
+        renderer = methods({'on_draw', '_display_scale'}, source='defaults/game_overlay/overlay.py', klass='RosterArea',
+                           cairo=Mock(), PangoCairo=Mock(), math=math)()
         tree = ast.parse((ROOT / 'defaults/game_overlay/overlay.py').read_text(encoding="utf-8"))
         actual = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'RosterArea')
         for n in actual.body:
@@ -211,6 +292,17 @@ class OverlayCairoTests(unittest.TestCase):
                 self.assertAlmostEqual((rows[0][2] + rows[-1][2] + row_h) / 2, 400)
                 self.assertEqual(renderer._draw_badge.call_count, count * 2)
                 cr.paint_with_alpha.assert_called_once_with(.6)
+        # #103 : haut / bas au centre, rangées centrées horizontalement.
+        for pos, top in (('top-center', True), ('bottom-center', False)):
+            renderer._rounded.reset_mock()
+            renderer.voice = {'enabled': True, 'settings': {'pos': pos},
+                              'users': [{'username': 'self'}] * 2}
+            renderer.on_draw(None, Mock())
+            rows = [call.args for call in renderer._rounded.call_args_list]
+            self.assertEqual(len(rows), 2)
+            for row in rows:
+                self.assertAlmostEqual(row[1] + row[3] / 2, 640)
+            self.assertEqual(rows[0][2] < 400, top)
 
 
 class AudioSettingsTests(unittest.TestCase):

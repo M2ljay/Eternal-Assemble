@@ -21,6 +21,7 @@ class User:
         self.server_muted = False
         self.self_deafened = False
         self.server_deafened = False
+        self.is_watching_me = False  # #92 : regarde mon Go Live
 
     def apply_voice_flags(self, flags):
         self.self_muted = flags["self_muted"]
@@ -62,6 +63,7 @@ class User:
             "server_muted": self.server_muted,
             "self_deafened": self.self_deafened,
             "server_deafened": self.server_deafened,
+            "is_watching_me": self.is_watching_me,
         }
 
     def __str__(self) -> str:
@@ -190,6 +192,19 @@ class StoreAccess:
     async def close_dm(self, channel_id):
         return await self._store_access_request("$close_dm", channel_id=channel_id)
 
+    # Comptes multiples (#111) : sélecteur natif de Discord, aucun jeton échangé.
+    async def accounts_list(self):
+        return await self._store_access_request("$accounts_list")
+
+    async def accounts_switch(self, user_id):
+        return await self._store_access_request("$accounts_switch", user_id=user_id)
+
+    async def accounts_remove(self, user_id):
+        return await self._store_access_request("$accounts_remove", user_id=user_id)
+
+    async def accounts_add(self, action):
+        return await self._store_access_request(f"$accounts_add_{action}")
+
     async def friend_block(self, user_id):
         return await self._store_access_request("$friend_block", user_id=user_id)
 
@@ -213,6 +228,12 @@ class StoreAccess:
 
     async def get_text_channels(self):
         return await self._store_access_request("$get_text_channels")
+
+    async def get_threads(self, channel_id, offset=0, name="", tags=None):
+        return await self._store_access_request("$get_threads", id=channel_id, offset=offset, name=name, tags=tags or [])
+
+    async def create_thread(self, channel_id, name, content="", tags=None):
+        return await self._store_access_request("$create_thread", id=channel_id, name=name, content=content, tags=tags or [])
 
     async def get_events(self):
         return await self._store_access_request("$events")

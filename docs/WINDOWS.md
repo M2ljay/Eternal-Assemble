@@ -1,6 +1,6 @@
 # Discord for Playhub on Windows
 
-This is Playhub's Windows fork of Steamcord 1.45.1, maintained by LoZazaMastro.
+This is Playhub's Windows fork of Steamcord 1.48.2, maintained by LoZazaMastro.
 The plugin and its installation folder are named **Discord**. Windows x64
 with Steam Big Picture is the packaged target. See the [current README](../README.md)
 for the fork's features and verification status.

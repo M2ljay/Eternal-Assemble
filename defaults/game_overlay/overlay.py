@@ -199,6 +199,10 @@ def build_window():
             print("[overlay] input passthrough failed:", e, flush=True)
         print("[overlay] mapped xid=%s atom=%s passthrough=%s"
               % (hex(xid), ok, passthrough), flush=True)
+        # #92: centred positions looked ~50 px high on a Deck. Log what GTK
+        # reports so a report shows whether the window matches the screen.
+        print("[overlay] screen %dx%d window %dx%d" % (sw, sh, win.get_allocated_width(),
+                                                      win.get_allocated_height()), flush=True)
 
     win.connect("map", on_map)
     win.connect("destroy", Gtk.main_quit)
@@ -243,6 +247,14 @@ def run_webkit(state_dir, state_path):
 # CSS (26 px d'avatar, 13 px de texte, rayon 16 px…), mises à l'échelle par le
 # réglage « taille » du menu QAM.
 class RosterArea(Gtk.DrawingArea):
+    @staticmethod
+    def _display_scale(width, height, percent):
+        # Référence Steam Deck : conserver une taille relative lisible sur une
+        # TV 4K, sans modifier le pourcentage enregistré par le joueur (#110).
+        percent = percent if isinstance(percent, (int, float)) and math.isfinite(percent) else 100
+        screen = max(1.0, min(6.0, min(width / 1280.0, height / 800.0)))
+        return screen * max(0.6, min(4.0, percent / 100.0))
+
     AVATAR = 26.0
     PAD_V = 3.0
     PAD_IN = 4.0       # côté avatar
@@ -337,13 +349,17 @@ class RosterArea(Gtk.DrawingArea):
         self.queue_draw()
 
     def set_pov_frame(self, uid, data, width, height):
-        if not self.pov.get("enabled") or width < 1 or height < 1 or width > 1920 or height > 1080:
+        # Un partage vertical peut dépasser 1080 en hauteur (640×1424 dans
+        # #102). Même budget que le 1080p, quelle que soit l'orientation.
+        if (not self.pov.get("enabled") or width < 1 or height < 1
+                or max(width, height) > 1920 or width * height > 1920 * 1080):
             if self.pov.get("enabled") and not self._pov_first_reject_logged:
                 print("[overlay] POV frame rejected: dimensions=%dx%d" % (width, height), flush=True)
                 self._pov_first_reject_logged = True
             return False
         stride = len(data) // height
-        if stride * height != len(data) or stride < width * 4 or stride % 4:
+        if (stride * height != len(data) or stride < width * 4 or stride % 4
+                or len(data) > 1920 * 1080 * 4):
             if not self._pov_first_reject_logged:
                 print("[overlay] POV frame rejected: invalid stride", flush=True)
                 self._pov_first_reject_logged = True
@@ -465,11 +481,12 @@ class RosterArea(Gtk.DrawingArea):
 
         st = v.get("settings") or {}
         pos = st.get("pos") if st.get("pos") in (
-            "top-left", "top-right", "center-left", "center-right", "bottom-left", "bottom-right") else "bottom-left"
+            "top-left", "top-center", "top-right", "center-left", "center-right",
+            "bottom-left", "bottom-center", "bottom-right") else "bottom-left"
         opacity = st.get("opacity")
         opacity = (opacity if isinstance(opacity, (int, float)) else 85) / 100.0
         scale = st.get("scale")
-        scale = (scale if isinstance(scale, (int, float)) else 100) / 100.0
+        scale = self._display_scale(self.get_allocated_width(), self.get_allocated_height(), scale)
 
         av = self.AVATAR * scale
         pad_v = self.PAD_V * scale
@@ -481,6 +498,8 @@ class RosterArea(Gtk.DrawingArea):
         gap_row = self.GAP_ROW * scale
         row_h = av + 2 * pad_v
         right = pos.endswith("right")
+        # Haut / bas au centre (#103) : rangées centrées, nom à droite de l'avatar.
+        centered = pos.endswith("-center")
 
         W = self.get_allocated_width()
         H = self.get_allocated_height()
@@ -492,7 +511,7 @@ class RosterArea(Gtk.DrawingArea):
             lay = self._layout(cr, u.get("username") or "", self.FONT_PX * scale,
                                self.NAME_MAX * scale)
             tw, th = lay.get_pixel_size()
-            badges = (["deaf" if u.get("is_deafened") else "mute"] if muted else []) + (["live"] if u.get("is_live") else [])
+            badges = (["deaf" if u.get("is_deafened") else "mute"] if muted else []) + (["live"] if u.get("is_live") else []) + (["watch"] if u.get("is_watching_me") else [])
             w = pad_in + av + gap + tw + len(badges) * (gap + mute_sz) + pad_out
             rows.append({"u": u, "lay": lay, "tw": tw, "th": th, "w": w, "badges": badges})
 
@@ -520,7 +539,7 @@ class RosterArea(Gtk.DrawingArea):
 
         def draw_events(y):
             for e in ev_rows:
-                x = (W - self.MARGIN - e["w"]) if right else self.MARGIN
+                x = (W - e["w"]) / 2 if centered else (W - self.MARGIN - e["w"]) if right else self.MARGIN
                 cr.set_source_rgba(0, 0, 0, 0.45)
                 self._rounded(cr, x, y, e["w"], ev_h, 12 * scale)
                 cr.fill()
@@ -540,7 +559,7 @@ class RosterArea(Gtk.DrawingArea):
             y = draw_events(y)
         for r in rows:
             u = r["u"]
-            x = (W - self.MARGIN - r["w"]) if right else self.MARGIN
+            x = (W - r["w"]) / 2 if centered else (W - self.MARGIN - r["w"]) if right else self.MARGIN
 
             cr.set_source_rgba(0, 0, 0, 0.55)
             self._rounded(cr, x, y, r["w"], row_h, radius)
@@ -581,10 +600,19 @@ class RosterArea(Gtk.DrawingArea):
             self._draw_mute(cr, x, y, size)
             return
         cr.save()
+        # #92: the username layout leaves Cairo's current point at the text;
+        # without a fresh path, arc() drew a line from the name to the icon.
+        cr.new_path()
         cr.translate(x, y)
         cr.scale(size / 16, size / 16)
         cr.set_line_width(1.6)
-        if kind == "live":
+        if kind == "watch":
+            # #92 : œil — cette personne regarde mon Go Live.
+            cr.set_source_rgb(0.35, 0.40, 0.95)
+            cr.move_to(1, 8); cr.curve_to(4, 3, 12, 3, 15, 8)
+            cr.curve_to(12, 13, 4, 13, 1, 8)
+            cr.new_sub_path(); cr.arc(8, 8, 2.2, 0, 6.28318)
+        elif kind == "live":
             cr.set_source_rgb(0.14, 0.65, 0.35)
             cr.rectangle(1, 2, 14, 10)
             cr.move_to(8, 12); cr.line_to(8, 15)
@@ -602,26 +630,34 @@ class RosterArea(Gtk.DrawingArea):
             return
         st = self.pov.get("settings") or {}
         layout = st.get("layout")
-        if layout not in ("right", "left", "top", "bottom", "corners"):
+        if layout not in ("right", "left", "top", "bottom", "corners",
+                          "top-left", "top-right", "bottom-left", "bottom-right"):
             layout = "right"
         raw_scale = st.get("scale")
-        scale = max(0.5, min(1.8, (raw_scale if isinstance(raw_scale,
-                    (int, float)) else 100) / 100.0))
+        scale = self._display_scale(self.get_allocated_width(), self.get_allocated_height(), raw_scale)
         opacity = max(0.0, min(1.0, (st.get("opacity") if isinstance(st.get("opacity"),
                     (int, float)) else 90) / 100.0))
         width, height = self.get_allocated_width(), self.get_allocated_height()
         frames = list(self.pov_frames.items())[:4]
         count, gap, margin = len(frames), 8.0, 16.0
         tile_w = 280.0 * scale
+        tile_w = min(tile_w, width - margin * 2)
         if layout in ("top", "bottom"):
             tile_w = min(tile_w, (width - margin * 2 - gap * (count - 1)) / count)
-        elif layout in ("right", "left"):
+        elif layout in ("right", "left", "top-left", "top-right", "bottom-left", "bottom-right"):
             tile_w = min(tile_w, (height - margin * 2 - gap * (count - 1)) / count * 16 / 9)
+        elif layout == "corners":
+            tile_w = min(tile_w, (width - margin * 2 - gap) / 2,
+                         (height - margin * 2 - gap) / 2 * 16 / 9)
         tile_w = max(48.0, tile_w)
         tile_h = tile_w * 9 / 16
         cr.push_group()
         for index, (uid, (_, surface, video_w, video_h, _)) in enumerate(frames):
-            if layout == "right":
+            if layout in ("top-left", "top-right", "bottom-left", "bottom-right"):
+                x = margin if layout.endswith("left") else width - margin - tile_w
+                y = (margin + index * (tile_h + gap) if layout.startswith("top") else
+                     height - margin - count * tile_h - (count - 1) * gap + index * (tile_h + gap))
+            elif layout == "right":
                 x = width - margin - tile_w
                 y = (height - count * tile_h - (count - 1) * gap) / 2 + index * (tile_h + gap)
             elif layout == "left":
@@ -648,14 +684,19 @@ class RosterArea(Gtk.DrawingArea):
             cr.restore()
             username = next((u.get("username") for u in (self.voice.get("users") or [])
                              if str(u.get("id")) == uid), None)
-            if username:
-                label = self._layout(cr, username, 11 * min(scale, 1.2), tile_w - 16)
+            # #112 : plus de bandeau noir sous le pseudo, il masquait le bas
+            # de l'image sur les petites tuiles. Une ombre suffit à le lire ;
+            # le pseudo peut aussi être masqué.
+            if username and st.get("show_names", True) is not False:
+                label = self._layout(cr, username, 11 * scale, tile_w - 16)
                 _, label_h = label.get_pixel_size()
-                cr.set_source_rgba(0, 0, 0, 0.7)
-                cr.rectangle(x, y + tile_h - label_h - 9, tile_w, label_h + 9)
-                cr.fill()
-                cr.set_source_rgba(1, 1, 1, 0.94)
-                cr.move_to(x + 7, y + tile_h - label_h - 5)
+                tx, ty = x + 7, y + tile_h - label_h - 5
+                cr.set_source_rgba(0, 0, 0, 0.85)
+                for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1.5)):
+                    cr.move_to(tx + dx, ty + dy)
+                    PangoCairo.show_layout(cr, label)
+                cr.set_source_rgba(1, 1, 1, 0.96)
+                cr.move_to(tx, ty)
                 PangoCairo.show_layout(cr, label)
         cr.pop_group_to_source()
         cr.paint_with_alpha(opacity)

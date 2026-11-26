@@ -1,5 +1,212 @@
 # Changelog
 
+## 1.48.2 — 2026-11-26
+
+### Fixes
+
+- Adding a Discord account waits for the new account to finish logging in instead of accepting the previous session (#111).
+- Fullscreen video fills the viewport and temporarily hides external POV tiles while a foreground video view is open (#105). QAM and expanded views share the same visibility state.
+- Chat Mix also reacts when an existing game audio stream changes, reducing the delay before its volume is restored to the selected mix (#107).
+- Steam menu integration uses tracked Decky patches, removes duplicate entries and reports unavailable menu integration in settings. Notification hooks and pending callbacks are cleaned up when Steamcord unloads (#119).
+- Steam and Discord compatibility probes are centralized for menu, notification and video-view integration, with additional support diagnostics (#119).
+
+### Security
+
+- Local POV, keyboard, video-view and clip routes require the session key. Clip identifiers are random, clip CORS is restricted to Discord origins without credentials, and overlay state containing the key is written with private permissions (#114).
+- The updater requires the official built release archive and a valid SHA-256 checksum. Missing or malformed checksums no longer allow installation (#114).
+- Build workflows pin action revisions and verify the downloaded Decky CLI checksum (#114).
+
+### Documentation
+
+- Steam Machine is listed alongside Steam Deck in the documentation and plugin metadata (#118).
+
+### Validation and remaining limits
+
+- Local build passed; 98 JavaScript tests passed; 197 Python tests passed and 2 were skipped.
+- Fullscreen layout and Chat Mix were checked in isolated Linux tests. A real Discord-call test and validation of this lot on a Windows machine remain pending. These changes need user testing on both platforms.
+- The broader maintainability work in #119 remains open.
+
+## 1.48.1 — 2026-11-24
+
+### New
+
+- POV video tiles: a **Show names** switch hides the name on each tile ([#112](https://github.com/Necrosiak/Steamcord/issues/112)).
+- Stay awake now also covers automatic sleep, and works while you share your own screen as well as while you watch someone else's ([#115](https://github.com/Necrosiak/Steamcord/issues/115)).
+
+### Fixes
+
+- Chat Mix: a new game audio stream is lowered as soon as it appears, instead of playing at full volume for up to 4 seconds, which caused short volume spikes ([#107](https://github.com/Necrosiak/Steamcord/issues/107)).
+- The POV button stays on from one call to the next and after a restart ([#113](https://github.com/Necrosiak/Steamcord/issues/113)).
+- POV tiles no longer have a black bar under the name; the name keeps a shadow so it stays readable ([#112](https://github.com/Necrosiak/Steamcord/issues/112)).
+
+### Security
+
+Hardening of Steamcord's local services ([#114](https://github.com/Necrosiak/Steamcord/issues/114)):
+
+- The local WebSockets only accept the client Steamcord injects into Discord, with a key drawn at each start. A web page open in a browser on the same machine can no longer connect to them.
+- Vesktop's debugging interface no longer accepts connections from web pages.
+- The screen-capture portal only serves Steamcord's own Vesktop, no longer any Electron app or process with "discord" in its name.
+- Updates: each release now ships a SHA-256 checksum and a GitHub build provenance attestation. The updater checks the checksum before installing, refuses archives with unsafe paths or links, and puts the previous files back if an update fails halfway.
+
+## 1.48.0 — 2026-11-24
+
+### New
+
+- Switch between Discord accounts. Settings → Account lists the accounts saved on the device, with Switch and Remove for each one. **Add an account** shows a QR code to scan with the Discord app on your phone, right in Game Mode ([#111](https://github.com/Necrosiak/Steamcord/issues/111)).
+
+## 1.47.0 — 2026-11-23
+
+### Changes
+
+- Tidier settings. The single long settings page is now split into six categories: Account, Status, Sound, Alerts, Video and General. Steamcord remembers the last one you opened, in the Quick Access panel and in the expanded view alike. The drop-downs for the view shown when the panel opens now say what they set.
+
+**Full changelog:** [v1.46.1...v1.47.0](https://github.com/Necrosiak/Steamcord/compare/v1.46.1...v1.47.0)
+
+## 1.46.1 — 2026-11-22
+
+### Fixes
+
+- GeForce NOW detection reads localised window titles that put a few lowercase words between the game name and GeForce NOW, such as the Polish "<game> w usłudze GeForce NOW". Capitalised words of a game name are never removed (#88).
+
+### Thanks
+
+Thanks to [@j2v454sj](https://github.com/j2v454sj) for the diagnostics that made this fix possible.
+
+## 1.46.0 — 2026-11-21
+
+### New
+
+- Choose cameras, screen shares, or the previous screen-first behaviour in the video overlay. Its positions now include each corner. Settings are shared by the Quick Access panel and expanded view (#103).
+
+### Fixes
+
+- Voice and video overlays scale with the screen resolution, including 4K. Manual size controls now reach 400%, with video tiles kept within the screen (#110).
+- Portrait streams appear in the Cairo overlay instead of being rejected above 1080 pixels in height (#102).
+- A new Go Live audio return no longer inherits an old reduced volume from WirePlumber. Only the new internal bridge is reset; game and headset volume settings stay unchanged (#107).
+- Chat Mix leaves streams marked as interface events or notifications alone (#106).
+- The Desktop Mode option recognises desktops other than KDE, including GNOME and Sway (#104).
+- Fullscreen video and the video grid use the whole viewport, with the title over the image (#105).
+
+### Security
+
+- Local WebSocket and WebRTC helpers listen on 127.0.0.1. Vesktop's debugging launch arguments explicitly request loopback (#108).
+
+### Known issues
+
+- The reproduced audio and rendering cases pass isolated tests. Confirmation in real Discord calls is still needed, particularly for intermittent volume changes and missing Steam UI sound after suspend (#106, #107).
+- GeForce NOW detection (#88) and a shortcut in Steam's native Quick Access tabs (#109) are not changed in this release.
+
+### Thanks
+
+Thanks to [@Matchaccia](https://github.com/Matchaccia), [@numeraltrace](https://github.com/numeraltrace) and [@smijaa](https://github.com/smijaa) for their reports and testing.
+
+**Full changelog:** [v1.45.9...v1.46.0](https://github.com/Necrosiak/Steamcord/compare/v1.45.9...v1.46.0)
+
+## 1.45.9 — 2026-11-17
+
+### New
+
+- Voice overlay: new Top center and Bottom center positions ([#103](https://github.com/Necrosiak/Steamcord/issues/103)).
+- Voice overlay: while you're streaming (Go Live), an eye appears next to the people watching your stream ([#92](https://github.com/Necrosiak/Steamcord/issues/92)).
+
+**Full changelog:** [v1.45.8...v1.45.9](https://github.com/Necrosiak/Steamcord/compare/v1.45.8...v1.45.9)
+
+## 1.45.8 — 2026-11-17
+
+### Fixes
+
+- An update installed automatically now actually loads. Steamcord wrote the new files but could not reload itself, so the previous version kept running until the next reboot, while the panel and the diagnostics already showed the new version number. After a Steam restart, the new panel then ran on top of the old backend, which can break features such as the overlays. The panel now asks Decky to reload Steamcord as soon as it notices, including when it was updated from an earlier version ([#88](https://github.com/Necrosiak/Steamcord/issues/88), [#102](https://github.com/Necrosiak/Steamcord/issues/102)).
+- The diagnostics report the version that is actually running, and the installed version when the two differ.
+
+**Full changelog:** [v1.45.7...v1.45.8](https://github.com/Necrosiak/Steamcord/compare/v1.45.7...v1.45.8)
+
+## 1.45.7 — 2026-11-16
+
+### Improvements
+
+- The game detection diagnostics now show the format of GeForce NOW window titles Steamcord doesn't recognise yet, with every letter and digit masked: only the GeForce NOW name, punctuation and short joining words stay visible, never the game's name. This tells which title format to read next ([#88](https://github.com/Necrosiak/Steamcord/issues/88)).
+
+**Full changelog:** [v1.45.6...v1.45.7](https://github.com/Necrosiak/Steamcord/compare/v1.45.6...v1.45.7)
+
+## 1.45.6 — 2026-11-15
+
+### Fixes
+
+- GeForce NOW game detection now works in Game Mode. Gamescope runs more than one X display, and the GeForce NOW app opens its windows on a different one from Steam's, so Steamcord never saw them. It now looks at all of them. A hidden technical window of the app is no longer mistaken for a game name ([#88](https://github.com/Necrosiak/Steamcord/issues/88)).
+
+### Improvements
+
+- While you reorder or browse hidden servers, servers that belong to a Discord folder stay indented under a line in the folder's color, so you can still tell which folder they are in ([#101](https://github.com/Necrosiak/Steamcord/issues/101)).
+
+### Thanks
+
+Thanks to [@j2v454sj](https://github.com/j2v454sj) for the diagnostics report and to [@Torun-S](https://github.com/Torun-S) for the suggestion.
+
+**Full changelog:** [v1.45.5...v1.45.6](https://github.com/Necrosiak/Steamcord/compare/v1.45.5...v1.45.6)
+
+## 1.45.5 — 2026-11-14
+
+### Fixes
+
+- Steamcord no longer stays stuck on "Initializing" when "Don't run Vesktop in Desktop Mode" is on and the device is in Desktop Mode. The panel now says Discord is waiting for Game Mode, with a button to start it right away, which turns that option off ([#99](https://github.com/Necrosiak/Steamcord/issues/99)).
+- No more "Unclosed client session" errors piling up in the log. Steamcord left a connection open each time it tried to reach Vesktop while Vesktop was stopped (dozens every few minutes in Desktop Mode), and once more each time Discord restarted.
+
+**Full changelog:** [v1.45.4...v1.45.5](https://github.com/Necrosiak/Steamcord/compare/v1.45.4...v1.45.5)
+
+## 1.45.4 — 2026-11-14
+
+### New
+
+- Server folders: the server lists (Quick Access voice and text tabs, expanded view) show your Discord folders as collapsible rows, closed by default, with a preview of their servers like in Discord. Folders you open stay open. A folder with only one visible server shows that server directly. While you reorder servers or browse hidden ones, the list stays flat ([#101](https://github.com/Necrosiak/Steamcord/issues/101)).
+- Threads: active threads appear under their text channel, and the threads button next to each channel lists all of them, archived ones included. A thread opens like any channel: read, reply, live updates ([#100](https://github.com/Necrosiak/Steamcord/issues/100)).
+- Forums: forum channels appear in the channel list and open onto their posts, most recently active first, with their tags and a "Show more" button for large forums ([#100](https://github.com/Necrosiak/Steamcord/issues/100)).
+- Search threads and forum posts by title, and filter forum posts by tag ([#100](https://github.com/Necrosiak/Steamcord/issues/100)).
+- Create a thread in a text channel, with an optional first message, or a forum post with its message and tags. The button only appears where you are allowed to post; forums that require a tag ask for one ([#100](https://github.com/Necrosiak/Steamcord/issues/100)).
+
+### Fixes
+
+- Errors coming from Steamcord's backend are shown with their actual reason instead of "Python Exception". This also brings back the automatic retry of the server lists while Discord is still starting or reconnecting, which never triggered because the reason was hidden.
+
+### Thanks
+
+Thanks to [@Torun-S](https://github.com/Torun-S) for both suggestions ([#100](https://github.com/Necrosiak/Steamcord/issues/100), [#101](https://github.com/Necrosiak/Steamcord/issues/101)).
+
+**Full changelog:** [v1.45.3...v1.45.4](https://github.com/Necrosiak/Steamcord/compare/v1.45.3...v1.45.4)
+
+## 1.45.3 — 2026-11-13
+
+### Fixes
+
+- Chat Mix no longer lowers an application further each time it reopens. WirePlumber gives an application's new audio stream the volume Steamcord had set on the previous one, and Steamcord took it as the normal volume and lowered it again (100 → 50 → 25 → 12 → 6 %). Steamcord now remembers each application's own volume, even across restarts, and restores it once the call ends; a volume you set yourself is left alone ([#96](https://github.com/Necrosiak/Steamcord/issues/96)).
+- The voice overlay switch shows the right state when Steamcord turns the remembered overlay on at the start of a call ([#92](https://github.com/Necrosiak/Steamcord/issues/92)).
+- No more stray red line from your name to the deafened icon in the voice overlay ([#92](https://github.com/Necrosiak/Steamcord/issues/92)).
+- The expanded view is no longer cut off at the bottom when opened over Steam's menus in Game Mode: its height now follows the space left under Steam's top bar ([#98](https://github.com/Necrosiak/Steamcord/issues/98)).
+- The loading icon shown while Steamcord starts is no longer cropped ([#98](https://github.com/Necrosiak/Steamcord/issues/98)).
+
+### Improved
+
+- The warning shown when Steam's game recording runs during a screen share now also mentions an image split into copies, the other symptom it causes ([#91](https://github.com/Necrosiak/Steamcord/issues/91), thanks to [@BeanieBoy981](https://github.com/BeanieBoy981) for testing).
+- The voice overlay log now records the screen and window size it uses, to look into centred positions that sit too high ([#92](https://github.com/Necrosiak/Steamcord/issues/92)).
+
+### Thanks
+
+Thanks to [@arsaban](https://github.com/arsaban) ([#96](https://github.com/Necrosiak/Steamcord/issues/96)) and [@nawavon](https://github.com/nawavon) ([#92](https://github.com/Necrosiak/Steamcord/issues/92), [#98](https://github.com/Necrosiak/Steamcord/issues/98)) for their detailed reports.
+
+**Full changelog:** [v1.45.2...v1.45.3](https://github.com/Necrosiak/Steamcord/compare/v1.45.2...v1.45.3)
+
+## 1.45.2 — 2026-11-12
+
+### Fixes
+
+- Steamcord no longer blocks other plugins' sign-in windows. Vesktop's debugging port moves from 9223 to 39223, away from the 9222–9224 range that other Decky plugins use for their own browser windows; Unifideck's Microsoft sign-in works again while Steamcord runs. After the update, Vesktop restarts once on its own ([#95](https://github.com/Necrosiak/Steamcord/issues/95)).
+- On Linux, Steamcord now checks that this port belongs to Vesktop before connecting, as it already did on Windows. If another program uses it, Steamcord leaves it alone and logs which program it is.
+
+### Thanks
+
+Thanks to [@humzakh](https://github.com/humzakh) for the detailed report and the tested workaround ([#95](https://github.com/Necrosiak/Steamcord/issues/95)).
+
+**Full changelog:** [v1.45.1...v1.45.2](https://github.com/Necrosiak/Steamcord/compare/v1.45.1...v1.45.2)
+
 ## 1.45.1 — 2026-11-10
 
 ### Fixes

@@ -6,6 +6,8 @@ function fixture(){
  const timers=new Map(),intervals=new Map(),sockets=[],ready=[],pagehide=[],delays=[];let id=0;
  const foreign=()=>{}, dispatcher={_interceptors:[foreign],addInterceptor(fn){this._interceptors.push(fn)}};
  const window={__sc_bridgeUrl:()=> 'ws://127.0.0.1:55000/socket',STEAMCORD_IS_VESKTOP:true,
+ // Upstream 1.48 resolves Discord modules through window.__scCompat (#119).
+ __scCompat:{props:()=>({setEchoCancellation(){}}),store:()=>({getEchoCancellation:()=>true})},__sc_describeError:e=>String(e),
  setTimeout(fn,delay){timers.set(++id,{fn,delay});return id},clearTimeout(key){timers.delete(key)},
  setInterval(fn,delay){intervals.set(++id,{fn,delay});return id},clearInterval(key){intervals.delete(key)},
  addEventListener(type,fn){if(type==='pagehide')pagehide.push(fn)}};

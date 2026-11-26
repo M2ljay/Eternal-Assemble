@@ -27,7 +27,10 @@ def client_bootstrap(host_name, port):
     selected = endpoint_port(port, host_name == "windows")
     return ("window.STEAMCORD_HOST = " + json.dumps(host_name) + ";\n"
             "window.STEAMCORD_BRIDGE_PORT = " + str(selected) + ";\n"
-            "window.STEAMCORD_BRIDGE_TOKEN = " + json.dumps(TOKEN) + ";\n")
+            "window.STEAMCORD_BRIDGE_TOKEN = " + json.dumps(TOKEN) + ";\n"
+            # Upstream 1.48 (#114) names the same per-start key STEAMCORD_WS_KEY
+            # (the screen-capture relay on 65124 reads it as `k=`).
+            "window.STEAMCORD_WS_KEY = " + json.dumps(TOKEN) + ";\n")
 
 
 class BridgeServer:
@@ -44,7 +47,8 @@ class BridgeServer:
         self.runner = AppRunner(application, access_log=None, shutdown_timeout=1)
         try:
             await asyncio.wait_for(self.runner.setup(), 3)
-            address = "127.0.0.1" if windows else "0.0.0.0"
+            # Loopback on both hosts (upstream #108/#114).
+            address = "127.0.0.1"
             self.site = TCPSite(self.runner, address, 0 if windows else LEGACY_PORT)
             await asyncio.wait_for(self.site.start(), 3)
             addresses = self.runner.addresses
@@ -83,8 +87,12 @@ class BridgeServer:
 
 
 def authorized_token(request):
-    supplied = request.query.get("bridge", "")
-    return isinstance(supplied, str) and secrets.compare_digest(supplied, TOKEN)
+    """The per-start key, sent as `bridge=` (Assemble) or `k=` (upstream #114)."""
+    for name in ("bridge", "k"):
+        supplied = request.query.get(name, "")
+        if isinstance(supplied, str) and supplied and secrets.compare_digest(supplied, TOKEN):
+            return True
+    return False
 
 
 def authorized(request):

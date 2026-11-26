@@ -57,7 +57,7 @@ LEGACY_VENCORD_FILES = {
     "vencordDesktopRenderer.css": "f2dc03726e81af8ef67b017f6e441432580c088758a4dcd8c78b07686f650254"
 }
 RELEASE_URL = "https://github.com/Vencord/Vesktop/releases/download/v{version}/{asset}"
-CDP_PORT = 9223  # same debugging port as the Linux unit
+CDP_PORT = host.CDP_PORT  # same debugging port as the Linux unit (#95)
 _STEAM_EPOCH = 76561197960265728
 
 # Windows process creation flags.
@@ -366,8 +366,11 @@ def _command(account, extra_flags=()):
     _seed_vencord(profile)
     return [
         str(exe()),
-        f"--remote-debugging-port={CDP_PORT}",
         "--remote-debugging-address=127.0.0.1",
+        f"--remote-debugging-port={CDP_PORT}",
+        # #114 : plus de --remote-allow-origins=*. Le plugin se connecte depuis
+        # Python (aiohttp, sans en-tête Origin), que Chromium accepte toujours ;
+        # une page web, elle, envoie son Origin et se voit désormais refusée.
         # Chromium's own profile, and with it the single-instance lock: without
         # it, a Vesktop the user already runs would swallow our launch.
         f"--user-data-dir={profile / 'chromium'}",

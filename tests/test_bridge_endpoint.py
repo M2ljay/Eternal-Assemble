@@ -16,6 +16,15 @@ import local_bridge
 
 
 class EndpointTests(unittest.TestCase):
+    def test_one_key_under_either_query_name(self):
+        # Upstream 1.48 (#114) sends the per-start key as `k=`; Assemble as `bridge=`.
+        req = lambda q: types.SimpleNamespace(query=q)
+        self.assertTrue(local_bridge.authorized_token(req({"bridge": local_bridge.TOKEN})))
+        self.assertTrue(local_bridge.authorized_token(req({"k": local_bridge.TOKEN})))
+        for q in ({}, {"k": ""}, {"bridge": ""}, {"k": "wrong"}, {"bridge": local_bridge.TOKEN[:-1]}):
+            self.assertFalse(local_bridge.authorized_token(req(q)))
+        self.assertIn("window.STEAMCORD_WS_KEY = ", local_bridge.client_bootstrap("windows", 55000))
+
     def test_windows_never_falls_back_to_reserved_fixed_port(self):
         for port in (None, 0, -1, 65536, True, "55000", 1.5):
             with self.assertRaises(RuntimeError):
@@ -115,14 +124,15 @@ class LoopbackTests(unittest.IsolatedAsyncioTestCase):
         runner.cleanup.assert_awaited_once()
         self.assertIsNone(bridge.port)
 
-    async def test_linux_keeps_its_existing_binding_and_port(self):
-        runner = types.SimpleNamespace(setup=AsyncMock(), cleanup=AsyncMock(), addresses=[("0.0.0.0", 65123)])
+    async def test_linux_keeps_its_port_on_loopback(self):
+        # Upstream 1.46 (#108): the Linux listener moved from 0.0.0.0 to loopback.
+        runner = types.SimpleNamespace(setup=AsyncMock(), cleanup=AsyncMock(), addresses=[("127.0.0.1", 65123)])
         site = types.SimpleNamespace(start=AsyncMock(), stop=AsyncMock())
         bridge = local_bridge.BridgeServer()
         with patch.object(local_bridge, "AppRunner", return_value=runner), patch.object(local_bridge, "TCPSite", return_value=site) as factory:
             try:
                 self.assertEqual(await bridge.start(object(), False), 65123)
-                factory.assert_called_once_with(runner, "0.0.0.0", 65123)
+                factory.assert_called_once_with(runner, "127.0.0.1", 65123)
             finally:
                 await bridge.close()
 

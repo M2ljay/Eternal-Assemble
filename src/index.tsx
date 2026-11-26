@@ -1,3 +1,5 @@
+import { readSteamPersona, getMainMenuWindow, resizeDiscordView, steamIntegrationStatus } from "./steamCompat";
+import { steamMenuStatus } from "./steamMenu";
 import { HostFeature, initHost, useHost, supports } from "./host";
 import {
   definePlugin,
@@ -20,7 +22,7 @@ import {
 import { Component, Suspense, useState, useEffect, useRef } from "react";
 import { FaDiscord } from "react-icons/fa";
 import {
-  IcBell, IcChat, IcController, IcFolder, IcGear, IcGithub,
+  IcBell, IcCameraVideo, IcChat, IcController, IcFolder, IcGear, IcGithub,
   IcHeadphones, IcInfo, IcJoystick, IcLogout, IcMic,
   IcRefresh, IcSpeaker, IcStatus, IcUser, IcWarn,
 } from "./components/Icons";
@@ -41,8 +43,8 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 }
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
-import { notify, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, DANGER, focusHalo, setVeilAlpha } from "./components/Styled";
+import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
+import { ACCENT, DANGER, Notice, focusHalo, setVeilAlpha } from "./components/Styled";
 import { VoicePanel } from "./components/VoicePanel";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
@@ -53,7 +55,7 @@ import { QamUiRoot, useQamUi } from "./qamUi";
 import { BackNavRoot, useBackHandler } from "./backNav";
 import { startVideoVisibility, stopVideoVisibility } from "./videoVisibility";
 import { initVideoRelay } from "./videoRelay";
-import { initKeepAwake, releaseKeepAwake, setKeepAwakeEnabled } from "./keepAwake";
+import { initKeepAwake, releaseKeepAwake, setKeepAwakeEnabled, setKeepAwakeReason } from "./keepAwake";
 import { DiscordExpandedModal } from "./components/DiscordExpanded";
 import { ChatFullscreenModal } from "./components/ChatFullscreen";
 import { openIncomingCall } from "./components/IncomingCall";
@@ -61,6 +63,7 @@ import { EventsPanel } from "./components/EventsPanel";
 import { DiscordSignIn } from "./components/DiscordSignIn";
 import { DiscordStartup } from "./components/DiscordStartup";
 import { connectionProgress } from "./connectionDeadline";
+import { AccountsSection } from "./components/Accounts";
 import {
   useSteamcordState,
   isLoaded,
@@ -90,7 +93,7 @@ import { DMBrowser } from "./components/DMBrowser";
 import { ServerHub } from "./components/ServerHub";
 import { useOpenChat } from "./components/ExpandedNav";
 import { TextChat } from "./components/TextChat";
-import { DiscordRuntimeControl } from "./components/DiscordRuntimeControl";
+import { DiscordRuntimeControl, WaitingGameMode } from "./components/DiscordRuntimeControl";
 import { ProxySection } from "./components/ProxySettings";
 import { t, errText } from "./i18n";
 import {
@@ -404,13 +407,7 @@ const setAutoSync = (v: boolean) => {
 
 // Lit le persona Steam local effectif (EPersonaState). Voir readSteam d'origine :
 // le vrai store est m_FriendsUIFriendStore (les anciens chemins renvoyaient undefined).
-const readSteamPersona = (): number | null => {
-  try {
-    const uifs: any = (window as any).friendStore?.m_FriendsUIFriendStore;
-    const st = uifs?.m_eUserPersonaState ?? uifs?.GetPersonaStatePreference?.();
-    return typeof st === "number" ? st : null;
-  } catch { return null; }
-};
+
 
 let currentDiscordStatus = "online";
 const statusListeners = new Set<(s: string) => void>();
@@ -971,7 +968,10 @@ const DiagnosticsSetting = ({ action, label, description }: { action: string; la
   return <>
     <SR><DialogButton disabled={busy} onClick={async () => {
       setBusy(true);
-      try { setReport(JSON.stringify(await call(action), null, 2)); }
+      try {
+        const backend: any = await call(action);
+        setReport(JSON.stringify({ ...backend, steam_integrations: steamIntegrationStatus(), steam_menu: steamMenuStatus() }, null, 2));
+      }
       catch (e) { setReport(errText(e)); }
       finally { setBusy(false); }
     }}>{label}</DialogButton></SR>
@@ -1025,12 +1025,7 @@ const ExpandedCallSlot = () => {
 
 // Window of Steam's main menu (Steam button / Alt+Tab), found through its
 // gamepad navigation tree: same technique as useQuickAccessVisible for the QAM.
-const getMainMenuWindow = (): Window | null => {
-  const nav: any = (window as any).FocusNavController;
-  const ctx = nav?.m_ActiveContext || nav?.m_LastActiveContext;
-  const tree = ctx?.m_rgGamepadNavigationTrees?.find((t: any) => (t.m_ID || t.id) === "MainNavMenuContainer");
-  return (tree?.Root?.Element || tree?.m_Root?.m_element)?.ownerDocument?.defaultView ?? null;
-};
+
 
 // Opens the expanded view from anywhere (QAM panel, Steam main menu).
 // Not exported: the rollup entry (exports: "default") only allows the default export.
@@ -1177,6 +1172,9 @@ const ContentBody = () => {
 
   if (state?.discord_enabled === false) {
     return <SP><DiscordRuntimeControl /></SP>;
+  }
+  if (state?.waiting_game_mode) {
+    return <SP><WaitingGameMode /></SP>;
   }
   if (!state?.loaded) {
     if (state?.qr_login || state?.qr_scanned || state?.captcha_needed)
@@ -1628,6 +1626,7 @@ const OpenViewConfig = () => {
   ];
   return (
     <>
+      <SR><div style={{ fontSize: 12, opacity: 0.85, margin: "6px 0 2px" }}>{t("open_lbl_tab")}</div></SR>
       <SR>
         <Dropdown
           rgOptions={topOpts as any}
@@ -1635,6 +1634,7 @@ const OpenViewConfig = () => {
           onChange={(o: any) => { setOpenTop(o.data); setTop(o.data); }}
         />
       </SR>
+      <SR><div style={{ fontSize: 12, opacity: 0.85, margin: "6px 0 2px" }}>{t("open_lbl_list")}</div></SR>
       <SR>
         <Dropdown
           rgOptions={srcOpts as any}
@@ -1647,6 +1647,7 @@ const OpenViewConfig = () => {
           {t("config_open_on_desc")}
         </div>
       </SR>
+      <SR><div style={{ fontSize: 12, opacity: 0.85, margin: "6px 0 2px" }}>{t("open_lbl_icon")}</div></SR>
       <SR>
         <Dropdown
           rgOptions={bigOpts as any}
@@ -1837,7 +1838,12 @@ const SETTINGS_GAPS = `.sc-settings > *${CTL} + *${CTL},
 // le panneau d'accès rapide reste disponible quand elle est retirée.
 const MenuEntryToggle = () => {
   const [on, setOn] = useState(menuEntryEnabled);
-  return (
+  const [integration, setIntegration] = useState(steamMenuStatus);
+  useEffect(() => {
+    const timer = setInterval(() => setIntegration(steamMenuStatus()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <>
     <SR>
       <ToggleField
         label={t("menu_entry")}
@@ -1847,81 +1853,111 @@ const MenuEntryToggle = () => {
         bottomSeparator="none"
       />
     </SR>
-  );
+    {on && integration === "unavailable" && <SR><Notice tone="warn">{t("menu_unavailable")}</Notice></SR>}
+  </>;
 };
 
-const ConfigPanel = () => {
-  return (
-    <div className="sc-settings">
-      <style>{SETTINGS_GAPS}</style>
+// Réglages rangés par catégorie (demande utilisateur du 22/11 : une seule
+// longue page était une « usine à gaz »). Même panneau dans le QAM et dans la
+// vue agrandie ; la dernière catégorie ouverte est retenue.
+type CfgCat = "account" | "status" | "sound" | "notifs" | "video" | "general";
+const CFG_CAT_KEY = "steamcord_cfg_cat";
+const CFG_CATS: CfgCat[] = ["account", "status", "sound", "notifs", "video", "general"];
+const readCfgCat = (): CfgCat => {
+  try { const v = localStorage.getItem(CFG_CAT_KEY) as CfgCat; if (CFG_CATS.includes(v)) return v; } catch {}
+  return "account";
+};
+const CfgHead = ({ icon, children }: any) => (
+  <SR><div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{icon} {children}</div></SR>
+);
+const CfgCatContent = ({ cat }: { cat: CfgCat }) => {
+  switch (cat) {
+    case "account": return <>
       <SR><DiscordRuntimeControl /></SR>
       <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcController /> {t("config_status")}</div>
-      </SR>
+      <CfgHead icon={<IcUser />}>{t("config_display_name")}</CfgHead>
+      <DisplayNameConfig />
+      <hr />
+      <CfgHead icon={<IcUser />}>{t("accounts_title")}</CfgHead>
+      <AccountsSection />
+      <LogoutSection />
+    </>;
+    case "status": return <>
+      <CfgHead icon={<IcController />}>{t("config_status")}</CfgHead>
       <StatusAutoToggle />
       <RpcToggle />
       <RpcDetectToggle />
       <RpcOverrideField />
       <SR><div style={{fontSize: 11, opacity: 0.65}}>{t("rpc_gfn_native_desc")}</div></SR>
       <DiagnosticsSetting action="get_game_diagnostics" label={t("game_diagnostics")} description={t("game_diagnostics_desc")} />
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcUser /> {t("config_display_name")}</div>
-      </SR>
-      <DisplayNameConfig />
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcChat /> {t("config_open_on")}</div>
-      </SR>
-      <OpenViewConfig />
-      <MenuEntryToggle />
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcGear /> {t("proxy_section")}</div>
-      </SR>
-      <ProxySection />
-      <HostFeature name="controller_shortcut">
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcJoystick /> {t("config_shortcut")}</div>
-      </SR>
-      <VoiceShortcutConfig />
-      </HostFeature>
+    </>;
+    case "sound": return <>
       <HostFeature name="audio_routing">
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcHeadphones /> {t("config_audio")}</div>
-      </SR>
-      <VoiceDesktopModeSetting />
-      <ScreenCamSetting />
-      <AudioDevicesConfig />
+        <CfgHead icon={<IcHeadphones />}>{t("config_audio")}</CfgHead>
+        <VoiceDesktopModeSetting />
+        <AudioDevicesConfig />
+        <hr />
       </HostFeature>
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcMic /> {t("config_mic")}</div>
-      </SR>
+      <CfgHead icon={<IcMic />}>{t("config_mic")}</CfgHead>
       <MicProcessingConfig />
-      <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcBell /> {t("config_notifs")}</div>
-      </SR>
+      <HostFeature name="controller_shortcut">
+        <hr />
+        <CfgHead icon={<IcJoystick />}>{t("config_shortcut")}</CfgHead>
+        <VoiceShortcutConfig />
+      </HostFeature>
+    </>;
+    case "notifs": return <>
+      <CfgHead icon={<IcBell />}>{t("config_notifs")}</CfgHead>
       <NotifStyleToggle />
       <NotifModeSetting ctx="in_game" />
       <NotifModeSetting ctx="idle" />
       <NotifSoundSetting />
       <StreamerModeSetting />
+    </>;
+    case "video": return <>
+      <CfgHead icon={<IcCameraVideo />}>{t("cfg_cat_video_title")}</CfgHead>
       <StreamQualitySetting />
-      <DiagnosticsSetting action="get_video_diagnostics" label={t("video_diagnostics")} description={t("video_diagnostics_desc")} />
+      <HostFeature name="audio_routing"><ScreenCamSetting /></HostFeature>
       <HostFeature name="keep_awake"><KeepAwakeSetting /></HostFeature>
+      <DiagnosticsSetting action="get_video_diagnostics" label={t("video_diagnostics")} description={t("video_diagnostics_desc")} />
+    </>;
+    default: return <>
+      <CfgHead icon={<IcChat />}>{t("config_open_on")}</CfgHead>
+      <OpenViewConfig />
+      <MenuEntryToggle />
       <hr />
-      <SR>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcRefresh /> {t("config_updates")}</div>
-      </SR>
+      <CfgHead icon={<IcGear />}>{t("proxy_section")}</CfgHead>
+      <ProxySection />
+      <hr />
+      <CfgHead icon={<IcRefresh />}>{t("config_updates")}</CfgHead>
       <UpdaterSection />
       <hr />
       <AboutSection />
-      <LogoutSection />
+    </>;
+  }
+};
+
+const ConfigPanel = () => {
+  const [cat, setCatState] = useState<CfgCat>(readCfgCat);
+  const [focus, setFocus] = useState<string | null>(null);
+  const setCat = (c: CfgCat) => { setCatState(c); try { localStorage.setItem(CFG_CAT_KEY, c); } catch {} };
+  const icons: Record<CfgCat, any> = {
+    account: <IcUser />, status: <IcController />, sound: <IcHeadphones />,
+    notifs: <IcBell />, video: <IcCameraVideo />, general: <IcGear />,
+  };
+  const btn = (c: CfgCat) => (
+    <TabBtn key={c} active={cat === c} focused={focus === c} fontSize={12}
+      onClick={() => setCat(c)} onFocus={() => setFocus(c)}
+      onBlur={() => setFocus((f) => (f === c ? null : f))}>
+      {icons[c]} {t("cfg_cat_" + c)}
+    </TabBtn>
+  );
+  return (
+    <div className="sc-settings">
+      <style>{SETTINGS_GAPS}</style>
+      <TabRow>{CFG_CATS.slice(0, 3).map(btn)}</TabRow>
+      <TabRow>{CFG_CATS.slice(3).map(btn)}</TabRow>
+      <CfgCatContent key={cat} cat={cat} />
     </div>
   );
 };
@@ -2094,6 +2130,30 @@ export default definePlugin(() => {
   };
   addEventListener("webrtc", webrtcEventListener);
 
+  // #88 #102 : une mise à jour automatique est écrite sur le disque, mais le
+  // backend ne peut pas se recharger (le loader est à root) : l'ancien code
+  // tournait jusqu'au prochain démarrage, sous le nouveau numéro de version et
+  // avec ce panneau-ci déjà neuf. Le loader, lui, peut recharger le plugin ; on
+  // le lui demande une seule fois par version, pour ne jamais boucler.
+  const reloadOnce = (key: string, why: unknown) => {
+    const w = window as any;
+    if (w.__scReloadTried === key) return;
+    w.__scReloadTried = key;
+    console.log("[Steamcord] backend older than the installed files — asking the loader to reload", why);
+    w.DeckyBackend?.call?.("loader/reload_plugin", "Discord")?.catch?.(() => {});
+  };
+  const reloadIfPending = () => {
+    call<[], { pending?: boolean; installed?: string }>("get_reload_pending").then((r) => {
+      if (r?.pending) reloadOnce(String(r.installed), r);
+    }).catch((e) => {
+      // Un backend d'avant 1.45.8 n'a pas cette méthode : c'est justement
+      // l'ancien code qui tourne sous ce panneau neuf.
+      if (/get_reload_pending/.test(String((e as any)?.pythonTraceback ?? "") + String(e))) reloadOnce("legacy", e);
+    });
+  };
+  reloadIfPending();
+  addEventListener("reload_pending", reloadIfPending);
+
   // Réception vidéo (voir le Go Live/cam des autres dans leur bloc).
   initVideoRelay();
   startVideoVisibility();
@@ -2109,7 +2169,10 @@ export default definePlugin(() => {
   installClickHook();
 
   // Mode streamer : notre Go Live est une source de live (voir notify.ts).
-  const onStateForStreamer = (st: any) => setLiveSource("steamcord-golive", !!st?.me?.is_live);
+  const onStateForStreamer = (st: any) => {
+    setLiveSource("steamcord-golive", !!st?.me?.is_live);
+    setKeepAwakeReason("share", !!st?.me?.is_live);
+  };
   addEventListener("state", onStateForStreamer);
   call("get_state").then(onStateForStreamer).catch(() => {});
 
@@ -2166,14 +2229,7 @@ export default definePlugin(() => {
           lastDisplayIsExternal = settings.bDisplayIsExternal;
           try {
             const bounds: any = await call("get_screen_bounds");
-            window.DISCORD_TAB.HEIGHT = bounds.height;
-            window.DISCORD_TAB.WIDTH = bounds.width;
-            window.DISCORD_TAB.m_browserView.SetBounds(
-              0,
-              0,
-              bounds.width,
-              bounds.height
-            );
+            resizeDiscordView(bounds.width, bounds.height);
           } catch {}
         }
       }
@@ -2190,6 +2246,7 @@ export default definePlugin(() => {
     content: <Suspense fallback={<div style={{ padding: 8 }}>{t("loading")}</div>}><ContentErrorBoundary><Content /></ContentErrorBoundary></Suspense>,
     icon: <FaDiscord />,
     onDismount() {
+      disposeNotifications();
       hostActive = false;
       stopVideoVisibility();
       unpatchMenu();
@@ -2198,6 +2255,7 @@ export default definePlugin(() => {
       stopStatusSync();
       releaseKeepAwake();
       removeEventListener("webrtc", webrtcEventListener);
+      removeEventListener("reload_pending", reloadIfPending);
       try {
         appLifetimeUnregister();
         settingsChangeUnregister();

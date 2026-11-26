@@ -31,7 +31,20 @@ sys.path.append(DECKY_PLUGIN_DIR)
 
 # Linux (Gaming Mode) or Windows (Big Picture with the official Decky build).
 import host
+import secrets as _secrets
 import local_bridge
+
+# #114 : clé tirée à chaque démarrage du backend. Seul le client injecté dans
+# Discord la connaît : une page web ouverte dans un navigateur de la même
+# machine ne peut plus se brancher sur nos WebSockets locaux (contrôle de
+# Discord, capture d'écran sur 65124). Assemble: one secret per backend start,
+# shared with the private bridge (local_bridge.TOKEN), so the injected client
+# carries a single key whether it names it `bridge=` or `k=`.
+LOCAL_KEY = local_bridge.TOKEN
+
+
+def local_key_ok(request):
+    return local_bridge.authorized_token(request)
 
 
 def linux_only(unavailable):
@@ -73,6 +86,11 @@ if not _upath.exists():
 _uspec = _ilu.spec_from_file_location("sc_updater", str(_upath))
 updater = _ilu.module_from_spec(_uspec)
 _uspec.loader.exec_module(updater)
+# Version du code réellement chargé. package.json peut être plus récent : la
+# mise à jour automatique écrit les fichiers mais ne peut pas recharger ce
+# backend (le loader est à root). Le numéro lu sur le disque annonçait alors la
+# nouvelle version pendant que l'ancien code tournait (#88, #102).
+RUNNING_VERSION = updater.get_current_version()
 
 # vesktop.py a le MÊME problème que updater.py : le deploy synchronise defaults/
 # mais PAS la copie racine → `import vesktop` chargeait une version figée au
@@ -138,10 +156,12 @@ def _log_tool_report():
 
 
 def _desktop_session():
-    """Session Bureau (KWin) en cours ? Même signal que get_share_env."""
+    """Session Bureau, y compris GNOME, Sway et les WM sans KWin (#104)."""
+    if host.WINDOWS:
+        return False
     try:
         import vesktop
-        return vesktop.proc_running(comm="kwin_wayland|kwin_x11")
+        return vesktop.desktop_session()
     except Exception:
         return False
 
@@ -156,12 +176,22 @@ async def _initialize_discord():
     import vesktop
     # #66 : « Ne pas lancer Vesktop en mode Bureau » → on attend le retour en
     # mode Jeu au lieu de lancer (ceux qui ont un autre Discord sur le bureau).
+    # #99 : cette attente était muette — le QAM affichait « Initialisation… »
+    # sans fin, et l'interrupteur n'est visible qu'une fois Discord chargé. Sur
+    # une distribution sans mode Jeu (EndeavourOS…), impossible d'en sortir
+    # sans éditer le fichier de réglages. L'état `waiting_game_mode` permet au
+    # QAM de l'expliquer et de proposer de couper l'option.
     waited = False
-    while Plugin._vesktop_desktop_off() and _desktop_session():
-        if not waited:
-            logger.info("[desktop-off] mode Bureau : Vesktop pas lancé avant le retour en mode Jeu")
-            waited = True
-        await sleep(5)
+    try:
+        while Plugin._vesktop_desktop_off() and _desktop_session():
+            if not waited:
+                logger.info("[desktop-off] mode Bureau : Vesktop pas lancé avant le retour en mode Jeu")
+                waited = True
+                Plugin._set_waiting_game_mode(True)
+            await sleep(5)
+    finally:
+        if waited:
+            Plugin._set_waiting_game_mode(False)
     if not host.WINDOWS:
         _log_tool_report()
     # defaults/ d'abord : même piège que discord_client/tab_utils — la copie
@@ -262,7 +292,7 @@ async def watchdog(tab: Tab):
         # "Cannot write to closing transport" case seen when Vesktop dies but the
         # socket lingers in a closing state). And probing the CDP endpoint
         # (vesktop.is_up) n'attrape PAS un restart RAPIDE de Vesktop : le nouveau
-        # process ré-expose :9223 avant la sonde suivante → is_up() reste True
+        # process ré-expose le port CDP avant la sonde suivante → is_up() reste True
         # alors que NOTRE onglet est mort → jamais ré-injecté → QAM bloqué sur
         # « Initialisation… » (vécu 19/07 après un systemctl restart). On sonde
         # donc l'ONGLET lui-même : un evaluate trivial avec timeout — s'il ne
@@ -311,6 +341,13 @@ async def watchdog(tab: Tab):
         Plugin.evt_handler.reset_stream_state()
     except Exception as e:
         logger.warning(f"reset_stream_state: {e!r}")
+    # L'onglet mort est remplacé par initialize() : refermer sa session aiohttp,
+    # sinon elle part au ramasse-miettes et aiohttp journalise « Unclosed client
+    # session » à chaque relance de Discord (mesuré le 14/11).
+    try:
+        await wait_for(tab.close_websocket(), 5)
+    except Exception:
+        pass
 
     while True:
         try:
@@ -737,9 +774,10 @@ class Plugin:
     cors = aiohttp_cors.setup(
         server,
         defaults={
-            "*": aiohttp_cors.ResourceOptions(
-                expose_headers="*", allow_headers="*", allow_credentials=True
-            )
+            origin: aiohttp_cors.ResourceOptions(
+                expose_headers=("Content-Type", "Content-Length", "Content-Range"),
+                allow_headers=("Range",), allow_methods=("GET",), allow_credentials=False
+            ) for origin in ("https://discord.com", "https://canary.discord.com", "https://ptb.discord.com")
         },
     )
     evt_handler = EventHandler()
@@ -773,6 +811,13 @@ class Plugin:
     _chat_mix_enabled = True
     _chat_mix_lock = None
     _mix_touched = {}          # sink-inputs dont on a changé le volume
+    # #96 : par APPLICATION, le volume qu'on a appliqué et celui d'origine.
+    # WirePlumber mémorise le dernier volume d'une application et le redonne à
+    # son PROCHAIN flux : sans cette mémoire, Steamcord prenait ce volume déjà
+    # réduit pour une nouvelle référence et le réduisait encore (100→50→25→12→6 %
+    # pour Edge chez arsaban), et rien ne le remettait après l'appel.
+    _mix_apps = None           # {clé appli: {"applied", "original", "restore"}}
+    _MIX_APPS_CFG = host.settings_file("steamcord-chatmix-apps.json")
 
 
     @classmethod
@@ -850,6 +895,7 @@ class Plugin:
             "GST_VAAPI_ALL_DRIVERS": "1",
             "LIBVA_DRIVER_NAME": "radeonsi",
             "GST_PLUGIN_PATH": gst_plugins_dir + os.pathsep + os.environ.get("GST_PLUGIN_PATH", ""),
+            "STEAMCORD_WS_KEY": LOCAL_KEY,
         }
         # Réutilisé par le feeder webcam virtuelle (gst_camera.py).
         cls._gst_env = gst_env
@@ -908,8 +954,10 @@ class Plugin:
             ]
         )
         cls.evt_handler.on_pov_chunk = cls._on_pov_chunk
-        for r in list(cls.server.router.routes())[:-1]:
-            cls.cors.add(r)
+        # #114 : only /clip is fetched cross-origin (by the Discord page).
+        for r in list(cls.server.router.routes()):
+            if r.resource.canonical == "/clip":
+                cls.cors.add(r)
 
 
         await cls._bridge.start(cls.server, host.WINDOWS)
@@ -958,8 +1006,12 @@ class Plugin:
         cls._main_task = owner
         cls._bridge_failed = False
         cls.server = Application()
+        # #114 : Discord origins only, GET, no credentials.
         cls.cors = aiohttp_cors.setup(cls.server, defaults={
-            "*": aiohttp_cors.ResourceOptions(expose_headers="*", allow_headers="*", allow_credentials=True)
+            origin: aiohttp_cors.ResourceOptions(
+                expose_headers=("Content-Type", "Content-Length", "Content-Range"),
+                allow_headers=("Range",), allow_methods=("GET",), allow_credentials=False
+            ) for origin in ("https://discord.com", "https://canary.discord.com", "https://ptb.discord.com")
         })
         cls._bridge = local_bridge.BridgeServer()
         try:
@@ -1064,6 +1116,7 @@ class Plugin:
         if not host.WINDOWS:
             create_task(cls._audio_keepalive())
             create_task(cls._audio_routing_watcher())
+            create_task(cls._chat_mix_event_watcher())
             create_task(cls._screen_diag())
             create_task(cls._ga_boot_cleanup())
             # Lecteur clavier/souris du raccourci vocal — no-op tant qu'aucun binding
@@ -1248,13 +1301,13 @@ class Plugin:
                 # ne prendra effet qu'au prochain démarrage de Steam. On le dit.
                 logger.info(
                     f"[updater] {info['latest']} written to disk; loader restart "
-                    "refused (plugin is not root) — active at next Steam start"
+                    "refused (plugin is not root) — the panel asks the loader to reload"
                 )
-                await cls._toast(
-                    "Steamcord",
-                    f"Update {info['latest']} installed — it becomes active the "
-                    "next time Steam starts.",
-                )
+                # Le panneau, lui, peut demander ce rechargement au loader : il
+                # le fait dès qu'il est chargé (get_reload_pending), ou tout de
+                # suite s'il l'est déjà.
+                await emit("reload_pending", {"version": info["latest"]})
+                await cls._toast("Steamcord", f"Update {info['latest']} installed — reloading…")
                 return
             # Les DEUX chemins ont échoué. Le toast disait « Update failed: <errno> »
             # et s'arrêtait là : l'utilisateur n'avait aucun moyen de savoir que la
@@ -1283,6 +1336,14 @@ class Plugin:
         return updater.get_current_version()
 
     @classmethod
+    async def get_reload_pending(cls):
+        """Fichiers d'une autre version que le code chargé : le panneau demande
+        au loader (root) de recharger le plugin, ce que ce backend ne peut pas."""
+        installed = updater.get_current_version()
+        return {"running": RUNNING_VERSION, "installed": installed,
+                "pending": installed != "0.0.0" and installed != RUNNING_VERSION}
+
+    @classmethod
     async def apply_update(cls, url):
         res = await updater.apply(url)
         # Écrire les fichiers ne suffit pas, encore faut-il RECHARGER — et on ne
@@ -1303,8 +1364,8 @@ class Plugin:
 
     @classmethod
     async def _openkb(cls, request):
-        if host.WINDOWS and not local_bridge.authorized_token(request):
-            return Response(status=403)
+        if not local_key_ok(request):
+            return Response(status=403, text="forbidden")
         await cls.shared_js_tab.ensure_open()
         await setOSK(cls.shared_js_tab, True)
         logger.info("Setting discord visibility to true")
@@ -1331,6 +1392,8 @@ class Plugin:
 
     @classmethod
     async def _voice_render(cls, request):
+        if not local_key_ok(request):
+            return Response(status=403, text="forbidden")
         if host.WINDOWS:
             return Response(text="OK")
         # Chromium freezes WebRTC in the occluded (hidden) BrowserView, so the voice
@@ -1342,41 +1405,38 @@ class Plugin:
                 logger.warning("voice_render: SharedJSContext toujours absent "
                                "après 10s — BrowserView non dé-occultée")
                 return Response(text="OK")
-            await cls.shared_js_tab.ensure_open()
-            await cls.shared_js_tab.evaluate("""
-                try {
-                    window.DISCORD_TAB.m_browserView.SetBounds(0, 0, 1, 1);
-                    window.DISCORD_TAB.m_browserView.SetVisible(true);
-                } catch (e) {}
-            """)
+            from tab_utils.steam_view import set_voice_view
+            cls._steam_view_supported = await set_voice_view(cls.shared_js_tab, True)
         except Exception as e:
             logger.warning(f"voice_render failed: {e}")
         return Response(text="OK")
 
     @classmethod
     async def _voice_hide(cls, request):
+        if not local_key_ok(request):
+            return Response(status=403, text="forbidden")
         if host.WINDOWS:
             return Response(text="OK")
         try:
             if cls.shared_js_tab is None:
                 return Response(text="OK")
-            await cls.shared_js_tab.ensure_open()
-            await cls.shared_js_tab.evaluate("""
-                try {
-                    window.DISCORD_TAB.m_browserView.SetVisible(false);
-                    window.DISCORD_TAB.m_browserView.SetBounds(0, 0, window.DISCORD_TAB.WIDTH, window.DISCORD_TAB.HEIGHT);
-                } catch (e) {}
-            """)
+            from tab_utils.steam_view import set_voice_view
+            cls._steam_view_supported = await set_voice_view(cls.shared_js_tab, False)
         except Exception as e:
             logger.warning(f"voice_hide failed: {e}")
         return Response(text="OK")
 
     @classmethod
     async def _websocket_handler(cls, request):
-        if host.WINDOWS and not local_bridge.authorized(request):
-            return Response(status=403)
+        # Windows also requires a Discord page Origin (local_bridge.authorized).
+        if not local_key_ok(request) or (host.WINDOWS and not local_bridge.authorized(request)):
+            logger.warning("[ws] connexion refusée : clé locale absente ou fausse")
+            from aiohttp.web import Response as _Resp
+            return _Resp(status=403)
         logger.info("Received websocket connection!")
-        ws = WebSocketResponse(max_msg_size=8 * 1024 * 1024)
+        # #114 : plus de taille illimitée. 64 Mio couvrent largement les plus
+        # gros messages du client (captures et fragments vidéo en base64).
+        ws = WebSocketResponse(max_msg_size=64 * 1024 * 1024)
         await ws.prepare(request)
         # Re-pousser le Rich Presence (issue #11) au client fraîchement (re)connecté
         # — petit délai le temps que son écouteur de messages et les stores Flux
@@ -1967,7 +2027,7 @@ class Plugin:
         try:
             for stop in (cls.stop_game_audio, cls.stop_voice_overlay, cls.stop_pov_overlay):
                 try:
-                    await wait_for(stop(remember=False) if stop == cls.stop_voice_overlay else stop(), 5)
+                    await wait_for(stop(remember=False) if stop in (cls.stop_voice_overlay, cls.stop_pov_overlay) else stop(), 5)
                 except Exception:
                     logger.warning("[runtime] media cleanup failed; stopping Discord anyway")
             import vesktop
@@ -2268,6 +2328,9 @@ class Plugin:
                 **({"title_kinds": {k: v for k, v in status["title_kinds"].items()
                                     if k in {"game", "branding", "page", "invalid", "unknown"} and isinstance(v, int)}}
                    if isinstance(status.get("title_kinds"), dict) else {}),
+                # Masked format of unknown titles (#88): no letters or digits of the title.
+                **({"unknown_shapes": [x[:150] for x in status["unknown_shapes"][:3] if isinstance(x, str)]}
+                   if isinstance(status.get("unknown_shapes"), list) and status["unknown_shapes"] else {}),
             },
             "session": (await cls.get_share_env()).get("env"),
         })
@@ -2287,7 +2350,7 @@ class Plugin:
                 report["reason"] = "disabled"
             else:
                 try:
-                    env = None
+                    env, gamescope = None, False
                     if not host.WINDOWS:
                         import vesktop
                         env = dict(vesktop._user_env())
@@ -2295,7 +2358,8 @@ class Plugin:
                             env.update(await vesktop._show_env())
                         else:
                             env.update(vesktop._steam_display_env())
-                    report = await to_thread(detect_geforce_game, game, env)
+                            gamescope = True
+                    report = await to_thread(detect_geforce_game, game, env, gamescope)
                 except Exception:
                     report = {"game": None, "reason": "unavailable", "source": None}
         # A Steam game or preference may have changed while querying X11.
@@ -2399,18 +2463,18 @@ class Plugin:
     PW_WEDGE_ALERT_AFTER = 3
     _pw_wedge_misses = 0
 
+    _clip_tokens = {}
     _clip_index = {}
     # Copies mp4 temporaires, effacées au déchargement du plugin.
     _clip_tmp = set()
 
     @classmethod
     async def list_videos(cls):
-        from hashlib import sha1
         out = []
         cls._clip_index = {}
         # Clips Steam d'abord : c'est ce que les gens viennent d'enregistrer.
         for d, appid, size, mtime in _steam_clips():
-            tok = sha1(d.encode("utf-8", "replace")).hexdigest()[:16]
+            tok = cls._clip_tokens.setdefault(d, _secrets.token_urlsafe(24))
             cls._clip_index[tok] = d
             out.append({"token": tok, "name": os.path.basename(d), "size": size,
                         "mtime": int(mtime), "kind": "steam", "appid": appid,
@@ -2421,7 +2485,7 @@ class Plugin:
                         # sera assemblé puis compressé, pas refusé.
                         "will_convert": True})
         for full, name, size, mtime in _list_videos():
-            tok = sha1(full.encode("utf-8", "replace")).hexdigest()[:16]
+            tok = cls._clip_tokens.setdefault(full, _secrets.token_urlsafe(24))
             cls._clip_index[tok] = full
             out.append({"token": tok, "name": name, "size": size,
                         "mtime": int(mtime), "kind": "file", "appid": "",
@@ -2482,7 +2546,9 @@ class Plugin:
 
     @classmethod
     async def _serve_clip(cls, request):
-        from aiohttp.web import FileResponse, Response
+        if not local_key_ok(request):
+            return Response(status=403, text="forbidden")
+        from aiohttp.web import FileResponse
         tok = request.query.get("t", "")
         path = cls._clip_index.get(tok)
         if not path or not os.path.isfile(path):
@@ -2897,6 +2963,26 @@ class Plugin:
     async def get_friends(cls):
         return await cls.evt_handler.api.get_friends()
 
+    # ── Comptes multiples (#111) ──
+    @classmethod
+    async def get_accounts(cls):
+        return await cls.evt_handler.api.accounts_list()
+
+    @classmethod
+    async def switch_account(cls, user_id):
+        return await cls.evt_handler.api.accounts_switch(str(user_id))
+
+    @classmethod
+    async def remove_account(cls, user_id):
+        return await cls.evt_handler.api.accounts_remove(str(user_id))
+
+    @classmethod
+    async def add_account(cls, action):
+        # open → fenêtre native « Ajouter un compte » ; poll → QR/état ; close.
+        if action not in ("open", "poll", "close"):
+            raise ValueError("bad_action")
+        return await cls.evt_handler.api.accounts_add(action)
+
     @classmethod
     async def open_dm(cls, user_id):
         """Conversation privée avec un utilisateur, créée si besoin."""
@@ -2961,6 +3047,33 @@ class Plugin:
         # Mêmes prefs ordre/masquage que l'onglet vocal (les MP ne sont pas
         # concernés — liste séparée, get_dm_channels).
         return cls._apply_guild_prefs(guilds, include_hidden)
+
+    @staticmethod
+    def _thread_tags(tags):
+        if not isinstance(tags, (list, tuple)):
+            return []
+        return [str(t) for t in tags if str(t).isdigit()][:10]
+
+    @classmethod
+    async def get_threads(cls, channel_id, offset=0, name="", tags=None):
+        # Fils d'un salon texte ou publications d'un forum (#100), par pages
+        # (`offset` = `next` de la page précédente), filtrables par titre et
+        # par tags. Lecture et envoi passent ensuite par get_messages /
+        # send_message avec l'id du fil.
+        try:
+            offset = max(0, int(offset or 0))
+        except (TypeError, ValueError):
+            offset = 0
+        name = str(name or "").strip()[:100]
+        return await cls.evt_handler.api.get_threads(str(channel_id), offset, name, cls._thread_tags(tags))
+
+    @classmethod
+    async def create_thread(cls, channel_id, name, content="", tags=None):
+        # Nouveau fil ou nouvelle publication de forum. Les règles (titre,
+        # message obligatoire en forum, tag imposé, droits) sont vérifiées
+        # côté client Discord, qui connaît le salon.
+        return await cls.evt_handler.api.create_thread(
+            str(channel_id), str(name or "").strip(), str(content or "").strip(), cls._thread_tags(tags))
 
     # ── Événements programmés (demande user 06/09) ───────────────────────────
     # Lecture + participation, rien d'autre : pas de création ni de modification.
@@ -3100,8 +3213,10 @@ class Plugin:
     @classmethod
     def _diagnostic_system(cls):
         import platform
-        data = {"host": host.NAME, "kernel": platform.release(),
-                "steamcord_version": updater.get_current_version()}
+        data = {"host": host.NAME, "kernel": platform.release(), "steamcord_version": RUNNING_VERSION}
+        installed = updater.get_current_version()
+        if installed != RUNNING_VERSION:
+            data["installed_version"] = installed
         if host.WINDOWS:
             release, version, _, _ = platform.win32_ver()
             data["windows"] = {"release": release, "version": version or platform.version()}
@@ -3117,7 +3232,8 @@ class Plugin:
     async def get_video_diagnostics(cls):
         report = await cls.evt_handler.api._store_access_request("$get_video_diagnostics")
         data = cls._diagnostic_system()
-        data.update(video=report, session=(await cls.get_share_env()).get("env"))
+        integrations = await cls.evt_handler.api._store_access_request("$get_integration_diagnostics")
+        data.update(video=report, integrations=integrations, steam_view=getattr(cls, "_steam_view_supported", None), session=(await cls.get_share_env()).get("env"))
         logger.info("[video-diagnostic] %s", dumps(data))
         return data
 
@@ -3291,6 +3407,8 @@ class Plugin:
     # (même mécanisme que l'aperçu QAM retiré en septembre) → le partage fige.
     # On ne peut pas l'empêcher depuis Steamcord : on prévient, une fois par
     # partage, et seulement quand les deux tournent EN MÊME TEMPS.
+    # #91 (BeanieBoy981, 07/11) : même cause, autre symptôme — l'image partagée
+    # découpée en quatre copies ; corrigé chez lui en coupant l'enregistrement.
     _steam_rec_warned = False
 
     @staticmethod
@@ -3325,15 +3443,17 @@ class Plugin:
             return
         cls._steam_rec_warned = True
         logger.warning("[screendiag] enregistrement de jeu Steam actif pendant le partage "
-                       "d'écran → deux lecteurs sur le node gamescope, le partage peut figer (#69)")
+                       "d'écran → deux lecteurs sur le node gamescope, le partage peut figer "
+                       "ou être découpé en copies (#69, #91)")
         # Conseil SANS couper l'enregistrement en pleine partie : le faire a
         # planté Steam le 06/10 (« Driver deadlock in hardware accelerated
         # desktop capture » → fatal assert, 1 coupure sur 3). D'où l'abandon de
         # la pause automatique testée le même jour.
         await cls._toast("Steamcord",
                          "Steam's game recording started before your screen share, which can "
-                         "freeze it. Next time, start the share before the recording, or turn "
-                         "off background recording before launching the game.")
+                         "freeze it or split the image into copies. Next time, start the share "
+                         "before the recording, or turn off background recording before "
+                         "launching the game.")
 
     # Nombre de tours de screendiag (15 s chacun) pendant lesquels un
     # consommateur fantôme doit persister avant qu'on redémarre Vesktop.
@@ -3727,11 +3847,60 @@ class Plugin:
                 elif cls._golive_bridge_mods:
                     await cls._golive_route_game(True)
                 # Nouveau flux (jeu lancé, appel rejoint) : il arrive à 100 %.
-                if cls._chat_mix != 50 or cls._mix_touched:
+                if cls._chat_mix_wanted():
                     await cls._apply_chat_mix()
             except Exception:
                 pass
             await sleep(4)
+
+    @classmethod
+    def _chat_mix_wanted(cls):
+        return cls._chat_mix != 50 or bool(cls._mix_touched) or bool(cls._load_mix_apps())
+
+    @classmethod
+    async def _chat_mix_event_watcher(cls):
+        """Applique Chat Mix dès qu'un flux apparaît (#107).
+
+        Le sondage de _audio_routing_watcher passe toutes les 4 s : un nouveau
+        flux du jeu (son, réouverture de la sortie) jouait jusque-là à 100 %
+        avant d'être baissé, d'où un pic de volume bref. `pactl subscribe`
+        signale les créations et changements. Un flux déjà présent peut changer
+        de volume ou de sortie sans être recréé. Nos propres changements sont
+        sans effet supplémentaire : _apply_chat_mix ne réécrit pas sa cible."""
+        from asyncio import create_subprocess_exec, wait_for, TimeoutError as _TO
+        from asyncio.subprocess import PIPE as _PIPE
+        import vesktop
+        while True:
+            if not cls._chat_mix_wanted():
+                await sleep(4)
+                continue
+            proc = None
+            try:
+                proc = await create_subprocess_exec(
+                    "pactl", "subscribe", stdout=_PIPE, stderr=DEVNULL,
+                    env=dict(vesktop._user_env(), LC_ALL="C", LANG="C"))
+                while cls._chat_mix_wanted():
+                    try:
+                        line = await wait_for(proc.stdout.readline(), timeout=5)
+                    except _TO:
+                        continue
+                    if not line:
+                        break
+                    if b" on sink-input #" in line and (b"'new'" in line or b"'change'" in line):
+                        await cls._apply_chat_mix()
+            except Exception as e:
+                logger.warning(f"[chatmix] écoute PipeWire: {e!r}")
+            finally:
+                if proc and proc.returncode is None:
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        await proc.wait()
+                    except Exception:
+                        pass
+            await sleep(2)
 
     # ── Équilibre Jeu ↔ Discord (ce que l'on entend) ─────────────────────────
     # Suggestion Reddit (r/steammachine, 29/09) : le curseur « chat / jeu » de la
@@ -3784,6 +3953,36 @@ class Plugin:
         except Exception:
             return False
 
+    @staticmethod
+    def _mix_app_key(props):
+        """Same application across its streams (not the PID, which changes)."""
+        return str(props.get("application.process.binary") or props.get("application.name") or "")
+
+    @classmethod
+    def _load_mix_apps(cls):
+        if cls._mix_apps is None:
+            from json import load
+            try:
+                with open(cls._MIX_APPS_CFG, encoding="utf-8") as f:
+                    data = load(f)
+                cls._mix_apps = {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, dict)
+                                 and all(isinstance(v.get(x), list) for x in ("applied", "original", "restore"))} \
+                    if isinstance(data, dict) else {}
+            except Exception:
+                cls._mix_apps = {}
+        return cls._mix_apps
+
+    @classmethod
+    def _save_mix_apps(cls):
+        from json import dump
+        try:
+            os.makedirs(os.path.dirname(cls._MIX_APPS_CFG), exist_ok=True)
+            with open(cls._MIX_APPS_CFG + ".tmp", "w", encoding="utf-8") as f:
+                dump(cls._mix_apps or {}, f)
+            os.replace(cls._MIX_APPS_CFG + ".tmp", cls._MIX_APPS_CFG)
+        except Exception as e:
+            logger.warning(f"[chatmix] save {cls._MIX_APPS_CFG}: {e!r}")
+
     @classmethod
     async def _apply_chat_mix_locked(cls):
         from json import loads
@@ -3791,7 +3990,9 @@ class Plugin:
         # changed, and only if their volume still matches our last write.
         active = cls._chat_mix_enabled and cls._chat_mix_game_mode() and cls._in_call()
         m = cls._chat_mix if active else 50
-        if m == 50 and not cls._mix_touched:
+        apps = cls._load_mix_apps()
+        apps_before = repr(apps)
+        if m == 50 and not cls._mix_touched and not apps:
             return
         try:
             inputs = loads(await cls._pactl("list", "sink-inputs", want_json=True) or "[]")
@@ -3820,14 +4021,37 @@ class Plugin:
                 if saved and saved["identity"] != identity:
                     cls._mix_touched.pop(idx, None)
                     saved = None
-                if m == 50 or str(si.get("sink")) != real_idx:
+                # Les sons d'interface/notification ne sont pas du son de jeu
+                # (#106). Steam réutilise « steam » pour plusieurs flux : ne
+                # pas leur appliquer une base héritée d'un jeu ou du navigateur.
+                if props.get("media.role") in ("event", "notification"):
                     if saved:
                         if volumes == saved["applied"]:
                             await cls._pactl("set-sink-input-volume", idx, *saved["restore"])
                         cls._mix_touched.pop(idx, None)
                     continue
+                key = cls._mix_app_key(props)
+                # A new stream that starts at the volume we set for this
+                # application inherited it from WirePlumber (#96): its real
+                # baseline is the one we remembered, not the reduced volume.
+                inherited = apps.get(key) if key and saved is None else None
+                if inherited and volumes != inherited["applied"]:
+                    inherited = None
+                if m == 50 or str(si.get("sink")) != real_idx:
+                    if saved:
+                        if volumes == saved["applied"]:
+                            await cls._pactl("set-sink-input-volume", idx, *saved["restore"])
+                        cls._mix_touched.pop(idx, None)
+                        apps.pop(key, None)
+                    elif inherited and m == 50:
+                        await cls._pactl("set-sink-input-volume", idx, *inherited["restore"])
+                        apps.pop(key, None)
+                    continue
                 # An external mixer changed this stream: keep its new baseline.
-                if saved is None or volumes != saved["applied"]:
+                if inherited:
+                    saved = {"identity": identity, "original": list(inherited["original"]),
+                             "restore": list(inherited["restore"])}
+                elif saved is None or volumes != saved["applied"]:
                     saved = {"identity": identity, "original": volumes,
                              "restore": [str(v.get("value")) if isinstance(v.get("value"), int) else str(v.get("value_percent", "100%"))
                                          for v in (si.get("volume") or {}).values()]}
@@ -3839,8 +4063,13 @@ class Plugin:
                     await cls._pactl("set-sink-input-volume", idx, *target)
                 saved["applied"] = target
                 cls._mix_touched[idx] = saved
+                if key:
+                    apps[key] = {"applied": target, "original": saved["original"],
+                                 "restore": saved["restore"]}
         except Exception as e:
             logger.warning(f"[chatmix] {e!r}")
+        if repr(apps) != apps_before:
+            cls._save_mix_apps()
 
     @classmethod
     @linux_only({"ok": False})
@@ -4590,6 +4819,7 @@ class Plugin:
                 if not out.isdigit():
                     raise Exception(f"null-sink: {out!r}")
                 mods.append(out)
+                await cls._pactl("set-sink-volume", "steamcord_share_sink", "100%")
                 out = (await cls._pactl(
                     "load-module", "module-remap-source",
                     "master=steamcord_share_sink.monitor",
@@ -4632,6 +4862,7 @@ class Plugin:
                         f"sink_input_properties=media.name={cls._BRIDGE_TAG}")).strip()
                     if out.isdigit():
                         mods.append(out)
+                        await cls._golive_bridge_unity(out)
                 else:
                     logger.warning(f"[golive] sortie réelle introuvable ({real!r}) — "
                                    "le jeu n'est pas isolé, risque d'écho")
@@ -4651,6 +4882,7 @@ class Plugin:
                 # seule source de vérité.
             except Exception as e:
                 logger.warning(f"[golive] pont audio KO: {e!r}")
+                cls._golive_bridge_mods = mods
                 await cls._golive_share_bridge(False)
             return
 
@@ -4751,6 +4983,23 @@ class Plugin:
     _golive_bridge_real_sink = None
     # Marque posée sur nos propres flux pour que le routage ne les déplace jamais.
     _BRIDGE_TAG = "steamcord-bridge"
+
+    @classmethod
+    async def _golive_bridge_unity(cls, module_id):
+        """Un nouveau retour interne ne doit pas hériter d'un ancien Chat Mix.
+
+        WirePlumber restaure les volumes même après déchargement du loopback.
+        Initialiser uniquement les deux flux de CE module fraîchement créé,
+        jamais les flux du jeu, le casque ou une autre application (#107).
+        Le Chat Mix actif pourra ensuite appliquer son gain normalement.
+        """
+        from json import loads
+        for kind, command in (("sink-inputs", "set-sink-input-volume"),
+                              ("source-outputs", "set-source-output-volume")):
+            streams = loads(await cls._pactl("list", kind, want_json=True) or "[]")
+            for stream in streams:
+                if str(stream.get("owner_module", "")) == str(module_id):
+                    await cls._pactl(command, str(stream["index"]), "100%")
 
     @classmethod
     async def _golive_route_game(cls, into_share):
@@ -5579,7 +5828,7 @@ class Plugin:
             return {"env": "windows"}
         try:
             import vesktop
-            if vesktop.proc_running(comm="kwin_wayland|kwin_x11"):
+            if _desktop_session():
                 return {"env": "desktop"}
             if vesktop.proc_running(comm="gamescope|gamescope-wl"):
                 return {"env": "gamescope"}
@@ -5644,6 +5893,11 @@ class Plugin:
             logger.warning(f"save {cls._VOICE_ENV_CFG} failed: {e!r}")
             return str(e)
         return None
+
+    @classmethod
+    def _set_waiting_game_mode(cls, waiting):
+        cls.evt_handler.waiting_game_mode = bool(waiting)
+        cls.evt_handler.state_changed_event.set()
 
     @classmethod
     async def set_vesktop_desktop_off(cls, off=False):
@@ -5963,6 +6217,30 @@ class Plugin:
 
     # ── Relais vidéo inverse (voir le Go Live/cam des autres dans le QAM) ──
     @classmethod
+    async def set_video_foreground(cls, visible):
+        """Temporarily hide the external POV while a call/video surface is visible.
+
+        This changes presentation only: saved preferences and capture keep running.
+        A renewable lease restores the overlay if the frontend disappears.
+        """
+        import asyncio
+        if not isinstance(visible, bool) or host.WINDOWS:
+            return False
+        handle = getattr(cls, "_video_foreground_timer", None)
+        if handle:
+            handle.cancel()
+        cls._video_foreground = visible
+        cls._video_foreground_timer = None
+        if visible:
+            def expire():
+                cls._video_foreground = False
+                cls._video_foreground_timer = None
+                cls._write_overlay_state()
+            cls._video_foreground_timer = asyncio.get_running_loop().call_later(35, expire)
+        cls._write_overlay_state()
+        return True
+
+    @classmethod
     async def set_video_visibility(cls, user_ids, enabled):
         if not isinstance(user_ids, list) or not isinstance(enabled, bool):
             return False
@@ -6001,6 +6279,7 @@ class Plugin:
     _overlay_settings = None
     _overlay_caps_cache = None
     _voice_restore_channel = None
+    _pov_restore_channel = None
     _voice_ov_on = False
     _pov_ov_on = False
     _pov_users = set()          # users actuellement relayés (client MediaRecorder)
@@ -6009,7 +6288,7 @@ class Plugin:
     _pov_media_seen = set()      # diagnostic one-shot, jamais de user ID dans les logs
 
     POV_MAX = 4
-    POV_FEED_URL = "ws://127.0.0.1:65123/pov_feed"
+    POV_FEED_URL = f"ws://127.0.0.1:65123/pov_feed?k={LOCAL_KEY}"
 
     @classmethod
     def _overlay_dir(cls):
@@ -6070,8 +6349,9 @@ class Plugin:
         vc_channel = (state.get("vc") or {}).get("channel_id")
         if not vc_channel:
             cls._voice_restore_channel = None
+            cls._pov_restore_channel = None
             if cls._voice_ov_on or cls._pov_ov_on:
-                await cls.stop_pov_overlay()
+                await cls.stop_pov_overlay(remember=False)
                 await cls.stop_voice_overlay(remember=False)
             return
         if (not cls._voice_ov_on
@@ -6079,6 +6359,13 @@ class Plugin:
                 and cls._voice_restore_channel != vc_channel):
             cls._voice_restore_channel = vc_channel
             await cls.start_voice_overlay()
+        # #113 : le bouton POV reste activé d'un appel à l'autre et après un
+        # redémarrage, comme l'overlay vocal.
+        if (not cls._pov_ov_on
+                and cls._load_overlay_settings().get("pov", {}).get("enabled", False)
+                and cls._pov_restore_channel != vc_channel):
+            cls._pov_restore_channel = vc_channel
+            await cls.start_pov_overlay()
         if cls._overlay_running():
             cls._write_overlay_state(state)
             if cls._pov_ov_on:
@@ -6103,8 +6390,10 @@ class Plugin:
         cls._overlay_settings["voice"] = {
             "pos": "bottom-left", "opacity": 85, "scale": 100, "enabled": False,
             **(voice if isinstance(voice, dict) else {})}
-        cls._overlay_settings.setdefault(
-            "pov", {"layout": "right", "opacity": 90, "scale": 100})
+        pov = cls._overlay_settings.get("pov")
+        cls._overlay_settings["pov"] = {
+            "layout": "right", "opacity": 90, "scale": 100, "show_names": True,
+            **(pov if isinstance(pov, dict) else {})}
         return cls._overlay_settings
 
     @classmethod
@@ -6169,20 +6458,26 @@ class Plugin:
                     "is_muted": bool((st.get("me") or {}).get("is_muted") if u.get("id") == (st.get("me") or {}).get("id") else u.get("is_muted")),
                     "is_deafened": bool((st.get("me") or {}).get("is_deafened") if u.get("id") == (st.get("me") or {}).get("id") else u.get("is_deafened")),
                     "is_live": bool(u.get("is_live")),
+                    "is_watching_me": bool(u.get("is_watching_me")),
                 })
             s = cls._load_overlay_settings()
             payload = {
                 "voice": {"enabled": cls._voice_ov_on, "settings": s.get("voice"), "users": users,
                           "events": cls._ov_track_members(users, vc.get("channel_id")),
                           "event_ms": cls.OV_EVENT_MS},
-                "pov": {"enabled": cls._pov_ov_on, "settings": s.get("pov"), "feed": cls.POV_FEED_URL},
+                "pov": {"enabled": cls._pov_ov_on and not getattr(cls, "_video_foreground", False), "settings": s.get("pov"), "feed": cls.POV_FEED_URL},
             }
             d = cls._overlay_dir()
             os.makedirs(d, exist_ok=True)
-            tmp = os.path.join(d, ".voice_state.tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
-                _json.dump(payload, f)
-            os.replace(tmp, os.path.join(d, "voice_state.json"))
+            # The feed URL carries the session key: never leave it world-readable.
+            fd, tmp = tempfile.mkstemp(prefix=".voice_state-", dir=d)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    _json.dump(payload, f)
+                os.replace(tmp, os.path.join(d, "voice_state.json"))
+            finally:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
         except Exception as e:
             logger.debug(f"[overlay] write state failed: {e!r}")
 
@@ -6300,6 +6595,8 @@ class Plugin:
             logger.info("[overlay] POV refused: backend %s has no video decoder"
                         % caps.get("backend"))
             return {"ok": False, "reason": "pov_unsupported"}
+        cls._load_overlay_settings().setdefault("pov", {})["enabled"] = True
+        cls._save_overlay_settings()
         cls._pov_ov_on = True
         ok = await cls._ensure_overlay_window()
         if not ok:
@@ -6316,7 +6613,10 @@ class Plugin:
 
     @classmethod
     @linux_only({"ok": True})
-    async def stop_pov_overlay(cls):
+    async def stop_pov_overlay(cls, remember=True):
+        if remember:
+            cls._load_overlay_settings().setdefault("pov", {})["enabled"] = False
+            cls._save_overlay_settings()
         cls._pov_ov_on = False
         for uid in list(cls._pov_users):
             try:
@@ -6335,8 +6635,14 @@ class Plugin:
     @linux_only({"ok": False})
     async def set_pov_overlay_settings(cls, settings):
         cur = cls._load_overlay_settings()
+        previous_source = cur.get("pov", {}).get("source", "auto")
+        if "source" in (settings or {}) and settings["source"] not in ("auto", "screen", "camera"):
+            return {"ok": False}
         cur["pov"] = {**cur.get("pov", {}), **(settings or {})}
         cls._save_overlay_settings()
+        if cls._pov_ov_on and previous_source != cur["pov"].get("source", "auto"):
+            await cls.stop_pov_overlay(remember=False)
+            return {**await cls.start_pov_overlay(), "settings": cur["pov"]}
         if cls._overlay_running():
             cls._write_overlay_state()
         return {"ok": True, "settings": cur["pov"]}
@@ -6367,9 +6673,13 @@ class Plugin:
             st = state or cls.evt_handler.build_state_dict()
             me = (st.get("me") or {}).get("id")
             vc = st.get("vc") or {}
+            source = cls._load_overlay_settings().get("pov", {}).get("source", "auto")
             want = []
             for u in vc.get("users") or []:
-                if u.get("id") != me and (u.get("is_live") or u.get("is_video")):
+                eligible = (u.get("is_video") if source == "camera" else
+                            u.get("is_live") if source == "screen" else
+                            u.get("is_live") or u.get("is_video"))
+                if u.get("id") != me and eligible:
                     want.append(u["id"])
                 if len(want) >= cls.POV_MAX:
                     break
@@ -6379,7 +6689,7 @@ class Plugin:
             for uid in want - cls._pov_users:
                 caps = await cls._overlay_caps()
                 await cls.evt_handler.send_client({"type": "$POV_START", "userId": uid,
-                                                   "format": caps.get("pov_format", "mp4")})
+                                                   "format": caps.get("pov_format", "mp4"), "source": source})
             for uid in cls._pov_users - want:
                 await cls.evt_handler.send_client({"type": "$POV_STOP", "userId": uid})
                 cls._pov_init.pop(uid, None)
@@ -6430,10 +6740,14 @@ class Plugin:
         """WS binaire consommé par la fenêtre overlay (MSE ou GStreamer).
         À la connexion, on envoie d'abord l'init caché de chaque user actif
         pour que les fragments média qui suivent soient décodables."""
+        if not local_key_ok(request):
+            return Response(status=403, text="forbidden")
         if host.WINDOWS:
             return Response(status=403)
         from asyncio import Queue
-        ws = WebSocketResponse(max_msg_size=0)
+        # #114 : plus de taille illimitée. 64 Mio couvrent largement les plus
+        # gros messages du client (captures et fragments vidéo en base64).
+        ws = WebSocketResponse(max_msg_size=64 * 1024 * 1024)
         await ws.prepare(request)
         q = Queue()
         for uid in list(cls._pov_users):
@@ -6481,6 +6795,11 @@ class Plugin:
         #   se libère, et on rend la main immédiatement.
         from time import monotonic as _mono
         _t0 = _mono()
+        foreground_timer = getattr(cls, "_video_foreground_timer", None)
+        if foreground_timer:
+            foreground_timer.cancel()
+        cls._video_foreground_timer = None
+        cls._video_foreground = False
 
         # ⚠️ Budget TOTAL : le loader SIGKILL à 5 s. Des garde-fous mis bout à
         # bout (1+1+1+2+2+2) le dépassaient — mesuré : toujours 5,1 s. D'où des
