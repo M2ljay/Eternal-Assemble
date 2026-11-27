@@ -43,7 +43,9 @@ sharing still need a hands-on test; see the [verification status](../README.md#v
 - The Game ↔ Chat balance in the voice panel: lowers the game or the call in
   your headset, through Windows' per-application volumes. See
   [Game ↔ Chat balance](VOICE-BALANCE.md).
-- Private messages, notifications and game activity (Rich Presence)
+- Private messages, notifications and game activity (Rich Presence), with
+  retro games from The Collector shown by title and console. See
+  [Retro games from The Collector](ROM-PRESENCE.md).
 - Go Live with your screen and its sound, without echoing the call
 - Watching other people's streams, with a preview of your own stream in the
   Quick Access Menu and the expanded view

@@ -2139,6 +2139,10 @@ class Plugin:
     # chaque reconnexion.
     _rpc_game = None
     _rpc_since = None
+    # Steam app id of _rpc_game, and The Collector's record for it when the
+    # frontend had one (docs/ROM-PRESENCE.md). Both None for older frontends.
+    _rpc_appid = None
+    _rpc_rom_hint = None
     # Préférence « afficher le jeu en cours sur Discord » (QAM → Config).
     # Persistée en JSON comme steamcord-input.json ; None = pas encore chargée.
     _RPC_CFG = host.settings_file("steamcord-rpc.json")
@@ -2157,6 +2161,9 @@ class Plugin:
     # interrupteur pour couper la détection et un champ pour imposer un titre.
     _rpc_detect = None
     _rpc_override = None
+    # Retro games launched by The Collector: show the ROM, its console and its
+    # cover instead of the shortcut name. On by default; inert without it.
+    _rpc_collector = None
 
     @classmethod
     def _rpc_cfg(cls):
@@ -2174,6 +2181,8 @@ class Plugin:
             cls._rpc_detect = bool(cfg.get("detect_launcher_games", True))
         if cls._rpc_override is None:
             cls._rpc_override = str(cfg.get("override", "") or "")
+        if cls._rpc_collector is None:
+            cls._rpc_collector = bool(cfg.get("collector_games", True))
         return cfg
 
     @classmethod
@@ -2186,7 +2195,8 @@ class Plugin:
             with open(cls._RPC_CFG, "w", encoding="utf-8") as f:
                 dump({"enabled": cls._rpc_pref(),
                       "detect_launcher_games": cls._rpc_detect_pref(),
-                      "override": cls._rpc_override_pref()}, f)
+                      "override": cls._rpc_override_pref(),
+                      "collector_games": cls._rpc_collector_pref()}, f)
         except Exception as e:
             logger.warning(f"save rpc cfg failed: {e!r}")
 
@@ -2203,6 +2213,23 @@ class Plugin:
         return cls._rpc_override
 
     @classmethod
+    def _rpc_collector_pref(cls):
+        if cls._rpc_collector is None:
+            cls._rpc_cfg()
+        return cls._rpc_collector
+
+    @classmethod
+    async def get_rpc_collector(cls):
+        return cls._rpc_collector_pref()
+
+    @classmethod
+    async def set_rpc_collector(cls, enabled):
+        cls._rpc_collector = bool(enabled)
+        cls._rpc_cfg_save()
+        await cls.set_rpc(cls._rpc_game, cls._rpc_appid, cls._rpc_rom_hint)
+        return True
+
+    @classmethod
     async def get_rpc_detect(cls):
         return cls._rpc_detect_pref()
 
@@ -2210,7 +2237,7 @@ class Plugin:
     async def set_rpc_detect(cls, enabled):
         cls._rpc_detect = bool(enabled)
         cls._rpc_cfg_save()
-        await cls.set_rpc(cls._rpc_game)
+        await cls.set_rpc(cls._rpc_game, cls._rpc_appid, cls._rpc_rom_hint)
         return True
 
     @classmethod
@@ -2221,7 +2248,7 @@ class Plugin:
     async def set_rpc_override(cls, name):
         cls._rpc_override = str(name or "").strip()
         cls._rpc_cfg_save()
-        await cls.set_rpc(cls._rpc_game)
+        await cls.set_rpc(cls._rpc_game, cls._rpc_appid, cls._rpc_rom_hint)
         return True
 
     @classmethod
@@ -2316,6 +2343,9 @@ class Plugin:
             "activity_enabled": bool(cls._rpc_pref()),
             "launcher_detection_enabled": bool(cls._rpc_detect_pref()),
             "manual_title_set": bool(cls._rpc_override_pref()),
+            # Booleans only: never the ROM title or console.
+            "collector_games_enabled": bool(cls._rpc_collector_pref()),
+            "collector_game_matched": bool(payload.get("rom")),
             "steam_application": ("geforce_now" if is_geforce_launcher(payload.get("game"))
                                   else "other" if payload.get("game") else "none"),
             "geforce_now": {
@@ -2372,18 +2402,63 @@ class Plugin:
             detect, override = cls._rpc_detect_pref(), cls._rpc_override_pref()
             report = {"game": None, "reason": "not_gfn", "source": None}
         cls._rpc_cloud_status = report
-        return {"type": "$rpc", "game": game, "started_at": cls._rpc_since if game else None,
-                "procs": _running_executables() if game and detect and not override and not is_geforce_launcher(game) else [],
-                "detect": detect, "override": override, "cloud_game": report.get("game")}
+        try:
+            rom = cls._rpc_rom_payload(game)
+        except Exception:
+            rom = None
+        started = cls._rpc_since if game else None
+        if rom and rom.get("started_at"):
+            # The Collector saw the launch: its start survives our own reloads.
+            started = rom["started_at"]
+        return {"type": "$rpc", "game": game, "started_at": started,
+                "procs": _running_executables() if game and detect and not override and not rom and not is_geforce_launcher(game) else [],
+                "detect": detect, "override": override, "cloud_game": report.get("game"), "rom": rom}
 
     @classmethod
-    async def set_rpc(cls, game):
-        logger.info("Setting RPC")
-        if game != cls._rpc_game:
+    def _rpc_rom_payload(cls, game):
+        """The Collector's ROM for the running Steam app, or None.
+
+        The frontend's copy (window.__eternalNowPlaying) wins; the shared file
+        is the fallback, and only for a record no older than this Steam session
+        of the app. Either way the record must name the running app id.
+        """
+        if not game or not cls._rpc_appid or not cls._rpc_collector_pref():
+            return None
+        hint = cls._rpc_rom_hint
+        if hint and hint.get("app_id") == cls._rpc_appid:
+            return {k: hint[k] for k in ("name", "platform", "cover_url", "started_at")}
+        from discord_client import rom_presence
+        from time import time as _now
+        not_before = cls._rpc_since - 10 * 60 * 1000 if cls._rpc_since else None
+        return rom_presence.read_shared_record(
+            rom_presence.shared_file_path(), cls._rpc_appid, int(_now() * 1000), not_before)
+
+    @staticmethod
+    def _rpc_clean_hint(appid, rom):
+        """Validate the frontend's copy of The Collector's record."""
+        if not appid or not rom:
+            return None
+        try:
+            from discord_client import rom_presence
             from time import time as _now
+            clean = rom_presence.clean_record(rom, appid, int(_now() * 1000))
+        except Exception:
+            return None
+        return dict(clean, app_id=appid) if clean else None
+
+    @classmethod
+    async def set_rpc(cls, game, appid=None, rom=None):
+        logger.info("Setting RPC")
+        # Older frontends send the name only: no app id, so no ROM record.
+        appid = appid if isinstance(appid, int) and not isinstance(appid, bool) and appid > 0 and game else None
+        if game != cls._rpc_game or appid != cls._rpc_appid:
+            from time import time as _now
+            if game != cls._rpc_game:
+                cls._voice_balance_kick()   # game started or ended: re-evaluate the balance now
             cls._rpc_game = game
+            cls._rpc_appid = appid
             cls._rpc_since = int(_now() * 1000) if game else None
-            cls._voice_balance_kick()   # game started or ended: re-evaluate the balance now
+        cls._rpc_rom_hint = cls._rpc_clean_hint(appid, rom)
         if not cls._rpc_pref():
             return
         # #41 : on joint les exécutables vivants pour que le client puisse

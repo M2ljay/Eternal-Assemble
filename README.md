@@ -31,6 +31,8 @@ The panel provides:
 - Participants, individual voice volume, soundboard and native screen sharing.
 - Message and incoming-call notifications, subject to your notification settings.
 - Optional Steam status synchronization and game activity, both off by default.
+  Retro games started by The Collector show as the ROM and its console
+  (`docs/ROM-PRESENCE.md`).
 - A confirmed stop action that frees the private client's resources and keeps the
   saved login. Starting it again is separate from signing out.
 

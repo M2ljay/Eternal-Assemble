@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Rich Presence for retro games started by The Collector: Discord shows the
+  ROM's title, its console and the time played instead of the Steam shortcut,
+  with the cover when Discord knows the game. Only public metadata images are
+  sent, never a RomM address. Settings > Discord status > "Show retro games from
+  The Collector" (on by default); without The Collector nothing changes. See
+  `docs/ROM-PRESENCE.md`.
+
 - Windows: a Game ↔ Chat balance in the Quick Access voice panel, like the
   party chat mix on a PlayStation. Centre leaves both at 100 %; towards Chat the
   game's Windows audio session goes down, towards Game the private Discord

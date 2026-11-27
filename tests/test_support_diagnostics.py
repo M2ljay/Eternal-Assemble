@@ -18,6 +18,7 @@ class SupportDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         self.p._rpc_pref = Mock(return_value=True)
         self.p._rpc_detect_pref = Mock(return_value=True)
         self.p._rpc_override_pref = Mock(return_value='private manual title')
+        self.p._rpc_collector_pref = Mock(return_value=True)
         self.p._rpc_payload = AsyncMock(return_value={'game': 'GeForce NOW', 'procs': ['private.exe']})
         self.p.get_cloud_game_status = AsyncMock(return_value={
             'game': 'private game', 'reason': 'detected', 'source': 'x11-title'})
@@ -73,6 +74,7 @@ class SupportDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             report = await self.p.get_game_diagnostics()
         self.assertEqual(report['steam_application'], 'geforce_now')
         self.assertTrue(report['manual_title_set'])
+        self.assertEqual((report['collector_games_enabled'], report['collector_game_matched']), (True, False))
         self.assertEqual(report['geforce_now'], {
             'reason': 'detected', 'source': 'x11-title', 'game_detected': True})
         self.assertNotIn('private', json.dumps(report))
@@ -82,7 +84,8 @@ class SupportDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         self.p.get_cloud_game_status.return_value = {
             'game': None, 'reason': 'private error', 'source': 'private path'}
         for game, expected in [('private game', 'other'), (None, 'none')]:
-            self.p._rpc_payload.return_value = {'game': game}
+            # A Collector ROM record is reported as a boolean, never its title or console.
+            self.p._rpc_payload.return_value = {'game': game, 'rom': {'name': 'private rom', 'platform': 'private console'}}
             with patch.dict('sys.modules', {'discord_client.cloud_game': self.cloud}):
                 report = await self.p.get_game_diagnostics()
             self.assertEqual(report['steam_application'], expected)

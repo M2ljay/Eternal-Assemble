@@ -96,6 +96,7 @@ import { TextChat } from "./components/TextChat";
 import { DiscordRuntimeControl, WaitingGameMode } from "./components/DiscordRuntimeControl";
 import { ProxySection } from "./components/ProxySettings";
 import { t, errText } from "./i18n";
+import { readRomPresence, onRomPresenceChange } from "./romPresence";
 import {
   call,
   addEventListener,
@@ -714,6 +715,27 @@ const RpcToggle = () => {
         description={t("rpc_show_game_desc")}
         checked={on}
         onChange={(v: boolean) => { setOn(v); setRpcEnabledCache(v); call("set_rpc_enabled", v).catch(() => {}); }}
+        bottomSeparator="none"
+      />
+    </SR>
+  );
+};
+
+// Retro games launched by The Collector: its ROM, console and cover replace the
+// shortcut name (docs/ROM-PRESENCE.md). Inert when The Collector is missing.
+const RpcCollectorToggle = () => {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    call<[], boolean>("get_rpc_collector").then((v) => setOn(!!v)).catch(() => setOn(false));
+  }, []);
+  if (on === null) return null;
+  return (
+    <SR>
+      <ToggleField
+        label={t("rpc_collector")}
+        description={t("rpc_collector_desc")}
+        checked={on}
+        onChange={(v: boolean) => { setOn(v); call("set_rpc_collector", v).catch(() => {}); }}
         bottomSeparator="none"
       />
     </SR>
@@ -1887,6 +1909,7 @@ const CfgCatContent = ({ cat }: { cat: CfgCat }) => {
       <StatusAutoToggle />
       <RpcToggle />
       <RpcDetectToggle />
+      <RpcCollectorToggle />
       <RpcOverrideField />
       <SR><div style={{fontSize: 11, opacity: 0.65}}>{t("rpc_gfn_native_desc")}</div></SR>
       <DiagnosticsSetting action="get_game_diagnostics" label={t("game_diagnostics")} description={t("game_diagnostics_desc")} />
@@ -2211,13 +2234,19 @@ export default definePlugin(() => {
   routerHook.addRoute("/discord", DiscordRouteOpener);
 
   const setPlaying = () => {
-    const app = Router.MainRunningApp;
+    const app: any = Router.MainRunningApp;
+    const appid = typeof app?.appid === "number" ? app.appid : null;
     // .catch : pendant une re-init Vesktop (bascule Bureau↔gamemode) le backend
     // rejette (discord_reconnecting) → sans catch, rejet non géré dans le QAM.
-    call("set_rpc", app !== undefined ? app?.display_name : null).catch(() => {});
+    // The app id and The Collector's record for it (null when absent) let a
+    // retro game show as the ROM rather than the shortcut.
+    call("set_rpc", app !== undefined ? app?.display_name : null, appid, readRomPresence(appid)).catch(() => {});
     // Rafraîchit la ligne « En jeu » d'un QAM éventuellement ouvert.
     gameListeners.forEach((f) => { try { f(); } catch {} });
   };
+
+  // The Collector publishes its record just after Steam reports the launch.
+  const stopRomPresence = onRomPresenceChange(() => setPlaying());
 
   let lastDisplayIsExternal = false;
   (async () => {
@@ -2253,6 +2282,7 @@ export default definePlugin(() => {
       routerHook.removeRoute("/discord");
       uninstallClickHook();
       stopStatusSync();
+      stopRomPresence();
       releaseKeepAwake();
       removeEventListener("webrtc", webrtcEventListener);
       removeEventListener("reload_pending", reloadIfPending);

@@ -130,6 +130,30 @@ window.rpcExecTail = (s) => String(s || "")
     .slice(-2)
     .join("/");
 
+// Retro games from The Collector (docs/ROM-PRESENCE.md). The backend sends the
+// ROM it launched, already checked: title, console, and a cover URL only when
+// it is on a public metadata CDN. Discord shows an outside image only through
+// an application's external assets, so the cover is asked for only when the
+// title matched a Discord application; otherwise the activity is text only.
+window.rpcRomText = (s) => (typeof s === "string" && s.trim() && s.length <= 128 && !/[\x00-\x1f\x7f]/.test(s)) ? s.trim() : null;
+window.rpcRomExtras = async (rom, appId) => {
+    const extras = {};
+    const platform = window.rpcRomText(rom?.platform);
+    if (platform) extras.details = platform;
+    const cover = typeof rom?.cover_url === "string" && rom.cover_url.length <= 512 && rom.cover_url.startsWith("https://") ? rom.cover_url : null;
+    if (cover && appId && appId !== "0") {
+        try {
+            const fetchAssetIds = globalThis.Vencord?.Webpack?.Common?.ApplicationAssetUtils?.fetchAssetIds;
+            const ids = typeof fetchAssetIds === "function" ? await fetchAssetIds(appId, [cover]) : null;
+            const asset = Array.isArray(ids) ? ids[0] : null;
+            if (typeof asset === "string" && asset) {
+                extras.assets = platform ? { large_image: asset, large_text: platform } : { large_image: asset };
+            }
+        } catch (_) { /* no image: the title and console still show */ }
+    }
+    return extras;
+};
+
 // ── Dossiers de serveurs (#101) ──────────────────────────────────────────────
 // SortedGuildStore.getGuildFolders() renvoie l'arborescence de la barre de
 // gauche de Discord. Un serveur hors dossier y figure aussi, mais SANS folderId :
@@ -1967,7 +1991,9 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                     // qui marchait déjà ne peut changer de cible.
                                     try {
                                         const cloudName = window.rpcCloudName(data);
-                                        let appId = "0", rpcName = String(data.override || "").trim() || cloudName || data.game;
+                                        // The Collector's ROM replaces the shortcut name (a manual title still wins).
+                                        const romName = data.game && data.rom ? window.rpcRomText(data.rom.name) : null;
+                                        let appId = "0", rpcName = String(data.override || "").trim() || cloudName || romName || data.game;
                                         // Lanceurs connus : eux-mêmes détectables par Discord, donc
                                         // « Heroic » résout parfaitement... et masque le jeu. On ne
                                         // consulte les processus QUE pour eux, ou quand le nom n'a
@@ -2044,7 +2070,7 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                                     window.__sc_rpcExecs = execs;
                                                     window.__sc_rpcPaths = paths;
                                                 }
-                                                const raw = String(data.game);
+                                                const raw = romName || String(data.game);
                                                 appId = window.__sc_rpcAppIds.get(raw.toLowerCase())
                                                     || window.__sc_rpcAppIdsNorm?.get(window.rpcNormName(raw))
                                                     || window.__sc_rpcAppIdsLoose?.get(window.rpcNormNameLoose(raw))
@@ -2074,7 +2100,8 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                                         || "0";
                                                 }
                                                 const isLauncher = SC_LAUNCHERS.has(window.rpcNormNameLoose(raw));
-                                                if (!forced && !cloudName && data.detect !== false && (isLauncher || appId === "0")) {
+                                                // A Collector ROM runs in an emulator: its process names the emulator, not the game.
+                                                if (!forced && !cloudName && !romName && data.detect !== false && (isLauncher || appId === "0")) {
                                                     const titleKey = window.rpcNormNameLoose(raw);
                                                     for (const rawProc of (data.procs || [])) {
                                                         // Sous Wine, argv[0] est un chemin Windows complet
@@ -2118,7 +2145,8 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                         // lancé DEPUIS un lanceur (Steam ne nous en dit rien, #41).
                                         // On ne redispatche que si le résultat a VRAIMENT changé,
                                         // sinon on enverrait la même activité toutes les 20 s.
-                                        const sig = data.game ? appId + "|" + rpcName : "";
+                                        const romSig = romName ? "|" + (data.rom.platform || "") + "|" + (data.rom.cover_url || "") : "";
+                                        const sig = data.game ? appId + "|" + rpcName + romSig : "";
                                         if (sig === window.__sc_lastRpcSig) return;
                                         window.__sc_lastRpcSig = sig;   // passé ici = la signature A changé
                                         // #41 : `started_at` du backend suit le titre STEAM, qui reste
@@ -2128,24 +2156,29 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                         // Quand c'est NOUS qui avons substitué le jeu, c'est le
                                         // changement de signature qui fait foi. Sinon on garde la date
                                         // du backend, qui elle survit à une reconnexion du client.
-                                        const substituted = rpcName !== data.game;
+                                        // A Collector ROM keeps the backend's start: The Collector saw the launch.
+                                        const substituted = !romName && rpcName !== data.game;
                                         if (substituted) window.__sc_rpcStartedAt = Date.now();
                                         const startAt = substituted
                                             ? (window.__sc_rpcStartedAt || Date.now())
                                             : data.started_at;
+                                        const romExtras = data.game && romName ? await window.rpcRomExtras(data.rom, appId) : {};
+                                        // A newer $rpc arrived while the cover was resolved: it wins.
+                                        if (sig !== window.__sc_lastRpcSig) return;
                                         const activity = data.game ? {
                                             application_id: appId,
                                             name: rpcName,
                                             type: 0, // Playing
                                             flags: 1, // INSTANCE
                                             timestamps: startAt ? { start: startAt } : undefined,
+                                            ...romExtras,
                                         } : null;
                                         FluxDispatcher.dispatch({
                                             type: "LOCAL_ACTIVITY_UPDATE",
                                             socketId: "steamcord-rpc",
                                             activity,
                                         });
-                                        console.log("[Steamcord] RPC → " + (data.game ? "Playing " + rpcName + " (app " + appId + ")" + (rpcName !== data.game ? " [processus ; Steam disait " + data.game + "]" : "") : "effacé"));
+                                        console.log("[Steamcord] RPC → " + (data.game ? "Playing " + rpcName + " (app " + appId + ")" + (romName ? " [The Collector]" : rpcName !== data.game ? " [processus ; Steam disait " + data.game + "]" : "") : "effacé"));
                                     } catch (e) {
                                         console.error("[Steamcord] RPC échec:", e);
                                     }
