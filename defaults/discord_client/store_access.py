@@ -232,6 +232,10 @@ class StoreAccess:
     async def get_threads(self, channel_id, offset=0, name="", tags=None):
         return await self._store_access_request("$get_threads", id=channel_id, offset=offset, name=name, tags=tags or [])
 
+    async def club_locate(self, guild_ids, guild_names):
+        # Play Retro Games Club: store reads in the Discord page, no request.
+        return await self._store_access_request("$club_locate", guild_ids=guild_ids, guild_names=guild_names)
+
     async def create_thread(self, channel_id, name, content="", tags=None):
         return await self._store_access_request("$create_thread", id=channel_id, name=name, content=content, tags=tags or [])
 

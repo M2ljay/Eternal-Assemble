@@ -117,6 +117,12 @@ const focusMessageRow = (list: HTMLElement | null, id: string) => {
     row.scrollIntoView?.({ block: "center" });
   }, 700);
 };
+// "/completed event: …" -> "/completed". Not a command: "/ shrug", "//", a path "/a/b".
+export const slashCommandOf = (text: string): string | null => {
+  const m = /^\/([\p{L}\p{N}_-]{1,32})(?:\s|$)/u.exec(text.trim());
+  return m ? "/" + m[1] : null;
+};
+
 // Pages d'historique remontées au plus pour retrouver le message notifié
 // (30 messages chacune) ; au-delà on reste sur les plus récents.
 const FOCUS_MAX_OLDER_PAGES = 5;
@@ -140,8 +146,8 @@ const isFsNearBottom = (list: HTMLElement | null) => !list || -list.scrollTop < 
 // Le chat lui-même, sans fenêtre : rendu tel quel dans le bloc de droite de la
 // vue agrandie (`embedded`), ou enveloppé par ChatFullscreenModal ailleurs.
 // Toute la logique (direct, brouillons, ancrage #21) vit ici, une seule fois.
-export function ChatView({ channelId, channelName, isDm, onClosed, embedded, focusMessageId }:
-  { channelId: string; channelName: string; isDm: boolean; onClosed?: () => void; embedded?: boolean; focusMessageId?: string }) {
+export function ChatView({ channelId, channelName, isDm, onClosed, embedded, focusMessageId, initialFocus }:
+  { channelId: string; channelName: string; isDm: boolean; onClosed?: () => void; embedded?: boolean; focusMessageId?: string; initialFocus?: "composer" }) {
   const myId = useSteamcordState()?.me?.id;
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -154,6 +160,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
   const [replyTarget, setReplyTarget] = useState<{ id: string; author: string } | null>(null);
   // Message à sélectionner à l'ouverture (clic sur une notification).
   const pendingFocusRef = useRef<string | null>(focusMessageId || null);
+  const slashWarnedRef = useRef<string | null>(null);
   const focusOlderPagesRef = useRef(0);
 
   // Suit-on encore le flux ? Faux dès que l'utilisateur SÉLECTIONNE un message
@@ -317,9 +324,15 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
           // Sinon l'effet plus bas le cherche, au besoin dans l'historique.
           if (pendingFocusRef.current === fresh[fresh.length - 1].id) pendingFocusRef.current = null;
           setFocusedInitial((already) => {
-            if (!already && !pendingFocusRef.current) focusLastMessage(listElRef.current);
+            if (!already && !pendingFocusRef.current) {
+              if (initialFocus === "composer") setTimeout(() => focusComposer(), 700);
+              else focusLastMessage(listElRef.current);
+            }
             return true;
           });
+        } else if (force && initialFocus === "composer") {
+          // Empty thread: nothing to select but the message box.
+          setFocusedInitial((already) => { if (!already) setTimeout(() => focusComposer(), 700); return true; });
         }
       })
       .catch(() => { if (force) setMessages([]); }); // un poll raté ne doit pas effacer ce qui est déjà affiché
@@ -485,6 +498,15 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
     const text = draft.trim();
     console.log("[Steamcord] fullscreen chat send() text.len=" + text.length + " sending=" + sending);
     if (!text || sending) return;
+    // A slash command ("/completed …") cannot run from here: Discord would
+    // post it as a plain message. Say so once; a second Send posts the text.
+    const cmd = slashCommandOf(text);
+    if (cmd && slashWarnedRef.current !== text) {
+      slashWarnedRef.current = text;
+      setError(t("slash_not_supported", { cmd }));
+      return;
+    }
+    slashWarnedRef.current = null;
     setSending(true);
     try {
       const res = await call("send_message", channelId, text, replyTarget?.id);

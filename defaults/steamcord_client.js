@@ -340,6 +340,48 @@ window.__sc_storeThreads = (parentId) => {
     } catch (_) { return []; }
 };
 
+// BEGIN CLUB SNAPSHOT
+// Play Retro Games Club (docs/CLUB-COMPLETION.md): the servers named in the
+// query, with their text/forum channels and the threads this client already
+// holds. Store reads only: no request leaves the client, nothing is sent.
+// Archived threads are kept when the client has them (the frontend prefers
+// active ones). Bounded so a huge server cannot flood the bridge.
+window.__sc_clubSnapshot = (stores, query, CS) => {
+    const ids = new Set((Array.isArray(query?.guild_ids) ? query.guild_ids : []).map(String).filter(x => /^\d{1,25}$/.test(x)).slice(0, 8));
+    const fold = (s) => String(s || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’ʼ`]/g, "");
+    const names = (Array.isArray(query?.guild_names) ? query.guild_names : []).map(fold).filter(x => x && x.length <= 64).slice(0, 8);
+    const all = stores.GS.getGuilds() || {};
+    const out = [];
+    for (const guild of Object.values(all)) {
+        if (!guild || guild.id == null) continue;
+        const gid = String(guild.id);
+        const gname = fold(guild.name);
+        if (!ids.has(gid) && !names.some(n => gname.includes(n))) continue;
+        const channels = [], threads = [], seen = new Set();
+        let list = [];
+        try { list = window.__sc_stores.guildChannels(stores, gid)?.SELECTABLE || []; } catch (_) { list = []; }
+        for (const entry of list.slice(0, 400)) {
+            const ch = entry?.channel ?? entry;
+            if (!ch || ch.id == null || ![0, 5, 15, 16].includes(ch.type)) continue;
+            const parentId = ch.parent_id ?? ch.parentId ?? null;
+            let category = null;
+            try { category = parentId ? (CS?.getChannel?.(parentId)?.name ?? null) : null; } catch (_) {}
+            channels.push({ id: String(ch.id), name: String(ch.name || ""), type: ch.type, parent_id: parentId ? String(parentId) : null, category: category ? String(category) : null });
+            let found = [];
+            try { found = CS?.getAllThreadsForParent?.(ch.id) || []; } catch (_) { found = []; }
+            for (const th of found) {
+                if (!th || th.id == null || seen.has(String(th.id)) || threads.length >= 2000) continue;
+                seen.add(String(th.id));
+                threads.push({ id: String(th.id), name: String(th.name || ""), parent_id: String(ch.id), archived: window.__sc_threadArchived(th) });
+            }
+        }
+        out.push({ id: gid, name: String(guild.name || ""), channels, threads });
+        if (out.length >= 3) break;
+    }
+    return { guilds: out };
+};
+// END CLUB SNAPSHOT
+
 // Ce que le salon parent permet : publier/créer un fil, tags du forum.
 // PermissionStore absent → on laisse tenter, Discord refusera s'il le faut.
 window.__sc_threadParent = (id) => {
@@ -2815,6 +2857,14 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                         total,
                                     };
                                     if (offset === 0) result.parent = window.__sc_threadParent(id);
+                                    break;
+                                }
+                                case "$club_locate": {
+                                    // Play Retro Games Club: what this client already shows,
+                                    // read from its stores (see CLUB SNAPSHOT). No request.
+                                    const stores = window.__sc_stores.guildStores();
+                                    const CS = window.__sc_stores.resolve("ChannelStore", "getChannel");
+                                    result = window.__sc_clubSnapshot(stores, data, CS);
                                     break;
                                 }
                                 case "$create_thread": {

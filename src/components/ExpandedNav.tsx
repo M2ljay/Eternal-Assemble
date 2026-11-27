@@ -5,11 +5,19 @@
 import { showModal } from "@decky/ui";
 import { createContext, useContext } from "react";
 import { ChatFullscreenModal } from "./ChatFullscreen";
+import type { ClubPageData } from "./ClubCompletion";
 
 export type OpenChat = (channelId: string, name: string, isDm: boolean) => void;
 export type OpenMembers = (guildId: string, name: string) => void;
 
 export const ExpandedNavContext = createContext<{ openChat: OpenChat; openMembers: OpenMembers } | null>(null);
+
+// The open expanded view, for requests from outside it (window.__eternalAssemble):
+// shows a page in the view's history. null while the view is closed.
+export type ExternalPage = { kind: "club"; data: ClubPageData };
+let externalNavigator: ((page: ExternalPage) => void) | null = null;
+export function setExternalNavigator(fn: ((page: ExternalPage) => void) | null) { externalNavigator = fn; }
+export function getExternalNavigator() { return externalNavigator; }
 
 export function useOpenChat(): OpenChat {
   const nav = useContext(ExpandedNavContext);

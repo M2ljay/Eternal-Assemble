@@ -33,6 +33,10 @@ The panel provides:
 - Optional Steam status synchronization and game activity, both off by default.
   Retro games started by The Collector show as the ROM and its console
   (`docs/ROM-PRESENCE.md`).
+- Play Retro Games Club: another plugin (Core) can open a game's thread on the
+  club's server, with what to send for `/completed` and a QR code that opens
+  the same thread on your phone. Commands are never typed or sent for you
+  (`docs/CLUB-COMPLETION.md`).
 - A confirmed stop action that frees the private client's resources and keeps the
   saved login. Starting it again is separate from signing out.
 
@@ -74,7 +78,7 @@ The package builder refuses any different runtime SHA-256. The four Vencord asse
 hashes are in `runtime/vencord/manifest.json`. The release ZIP contains all of
 these files, the source archives and the notices.
 
-The package builder creates `out/Discord_Installer-1.0.3.zip` with a per-file
+The package builder creates `out/Discord_Installer-1.0.4.zip` with a per-file
 SHA-256 manifest. Playhub can install this package through its normal plugin
 installer. Runtime settings and saved logins remain outside the plugin folder.
 Updates are managed by Playhub; the upstream self-updater cannot overwrite this

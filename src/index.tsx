@@ -91,11 +91,14 @@ import { GameAudioShare } from "./components/buttons/GameAudioShare";
 import { ChannelBrowser } from "./components/ChannelBrowser";
 import { DMBrowser } from "./components/DMBrowser";
 import { ServerHub } from "./components/ServerHub";
-import { useOpenChat } from "./components/ExpandedNav";
+import { ExternalPage, getExternalNavigator, useOpenChat } from "./components/ExpandedNav";
+import { registerAssembleBridge } from "./clubBridge";
+import type { ClubPlan, ClubRequest } from "./clubCompletion";
+import { isForumChannel } from "./threads";
 import { TextChat } from "./components/TextChat";
 import { DiscordRuntimeControl, WaitingGameMode } from "./components/DiscordRuntimeControl";
 import { ProxySection } from "./components/ProxySettings";
-import { t, errText } from "./i18n";
+import { t, errText, errCode } from "./i18n";
 import { readRomPresence, onRomPresenceChange } from "./romPresence";
 import {
   call,
@@ -1051,7 +1054,7 @@ const ExpandedCallSlot = () => {
 
 // Opens the expanded view from anywhere (QAM panel, Steam main menu).
 // Not exported: the rollup entry (exports: "default") only allows the default export.
-const openExpandedView = () => {
+const openExpandedView = (initialPage?: ExternalPage) => {
   if (bigOpen) return;
   bigOpen = true;
   bigSuppress = false;
@@ -1064,6 +1067,7 @@ const openExpandedView = () => {
       serverContent={<ServerHub />}
       settingsContent={<ConfigPanel />}
       callContent={<ExpandedCallSlot />}
+      initialPage={initialPage}
       // Closed (B, button, or Steam closing it): hand control back to the
       // panel and do not reopen it on our own.
       onClosed={() => { unwatch(); bigOpen = false; bigSuppress = true; }}
@@ -1076,11 +1080,29 @@ const openExpandedView = () => {
   }
 };
 
+// Play Retro Games Club (window.__eternalAssemble, docs/CLUB-COMPLETION.md):
+// shows the game's thread, or the event's channel, in the expanded view. Only
+// a view opens; nothing is typed or sent.
+const showClubPlan = (plan: Extract<ClubPlan, { kind: "thread" | "channel" }>, req: ClubRequest) => {
+  const target = plan.kind === "thread"
+    ? { type: "thread" as const, id: plan.thread.id, name: plan.thread.name }
+    : { type: "channel" as const, id: plan.channel.id, name: plan.channel.name, forum: isForumChannel(plan.channel.type), why: plan.why,
+        candidates: plan.candidates.map((c) => ({ id: c.id, name: c.name })) };
+  const page: ExternalPage = { kind: "club", data: { guildId: plan.guild.id, guildName: plan.guild.name, event: req.event, title: req.title, raUsername: req.raUsername, target } };
+  // The request usually comes from another plugin's panel: close the Quick
+  // Access menu so the view, and the controller, are in front.
+  try { (Navigation as any).CloseSideMenus?.(); } catch {}
+  const nav = getExternalNavigator();
+  if (bigOpen && nav) { nav(page); return; }
+  if (bigOpen) throw new Error("expanded view busy");
+  openExpandedView(page);
+};
+
 // Target of the /discord route: go back to the previous page, then open the view.
 const DiscordRouteOpener = () => {
   useEffect(() => {
     try { Navigation.NavigateBack(); } catch {}
-    const id = setTimeout(openExpandedView, 100);
+    const id = setTimeout(() => openExpandedView(), 100);
     return () => clearTimeout(id);
   }, []);
   return null;
@@ -1167,7 +1189,7 @@ const ContentBody = () => {
     }
   }, [voiceAvailable, topTab]);
   // #43 : vue agrandie native Steam (jamais l'ancienne BrowserView pré-Vesktop).
-  const openExpanded = openExpandedView;
+  const openExpanded = () => openExpandedView();
   // Réglage « ouvrir sur » : la vue agrandie s'ouvre d'elle-même à l'ouverture
   // du QAM, et PLUS tant qu'on ne l'a pas refermé — sinon B et le bouton
   // « Retour au panneau » n'ont aucun effet visible, la vue se rouvre aussitôt.
@@ -2270,6 +2292,15 @@ export default definePlugin(() => {
   // Sync de statut Steam→Discord en tâche de fond (indépendante du QAM).
   startStatusSync();
 
+  // Bridge for other plugins (Core): open a club completion's thread.
+  const unregisterBridge = registerAssembleBridge(window, {
+    getState: () => call("get_state"),
+    locate: (ids, names) => call("club_locate", ids, names) as any,
+    show: showClubPlan,
+    t,
+    errCode,
+  });
+
   return {
     title: <div className={staticClasses.Title}>Discord</div>,
     content: <Suspense fallback={<div style={{ padding: 8 }}>{t("loading")}</div>}><ContentErrorBoundary><Content /></ContentErrorBoundary></Suspense>,
@@ -2283,6 +2314,7 @@ export default definePlugin(() => {
       uninstallClickHook();
       stopStatusSync();
       stopRomPresence();
+      unregisterBridge();
       releaseKeepAwake();
       removeEventListener("webrtc", webrtcEventListener);
       removeEventListener("reload_pending", reloadIfPending);

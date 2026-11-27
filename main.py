@@ -3232,6 +3232,31 @@ class Plugin:
         return await cls.evt_handler.api.get_threads(str(channel_id), offset, name, cls._thread_tags(tags))
 
     @classmethod
+    async def club_locate(cls, guild_ids=None, guild_names=None):
+        # Play Retro Games Club (docs/CLUB-COMPLETION.md): the club's server,
+        # its channels and the threads the Discord client already holds. The
+        # page reads its own stores; nothing is requested from Discord and
+        # nothing is sent. Only ids and short lowercase names pass through.
+        ids = [str(g) for g in (guild_ids if isinstance(guild_ids, (list, tuple)) else [])
+               if str(g).isdigit() and len(str(g)) <= 25][:8]
+        names = [str(n).strip().lower()[:64] for n in (guild_names if isinstance(guild_names, (list, tuple)) else [])
+                 if isinstance(n, str) and n.strip()][:8]
+        if not ids and not names:
+            return {"guilds": []}
+        return await cls.evt_handler.api.club_locate(ids, names)
+
+    @classmethod
+    async def club_qr(cls, guild_id, channel_id):
+        # QR code of the Discord link to a channel or thread, so the phone app
+        # opens the same place (docs/CLUB-COMPLETION.md). Ids only: the link
+        # is built here, never taken from the caller.
+        guild_id, channel_id = str(guild_id or ""), str(channel_id or "")
+        if not (guild_id.isdigit() and channel_id.isdigit() and len(guild_id) <= 25 and len(channel_id) <= 25):
+            return None
+        from discord_client.remote_auth import _make_qr_b64
+        return _make_qr_b64(f"https://discord.com/channels/{guild_id}/{channel_id}")
+
+    @classmethod
     async def create_thread(cls, channel_id, name, content="", tags=None):
         # Nouveau fil ou nouvelle publication de forum. Les règles (titre,
         # message obligatoire en forum, tag imposé, droits) sont vérifiées

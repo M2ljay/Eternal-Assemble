@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.0.4
+
+- Play Retro Games Club: `window.__eternalAssemble.openClubCompletion` (version 1)
+  lets another plugin (Core) open a game's thread on the club's Discord server
+  in the expanded view, focused on the message box, with the `/completed`
+  options to send and a QR code that opens the thread in Discord on a phone.
+  The server, the event's channel and the thread are found by name in what the
+  Discord client already holds (no request); when the thread is unsure, the
+  event's channel opens with the closest threads. Nothing is typed or sent:
+  this view cannot run slash commands. `eternal_assemble_ready` fires on every
+  registration. See `docs/CLUB-COMPLETION.md`.
+- Chat: a message that starts with a command (`/completed`, `/shrug`) is not
+  posted on the first Send; the composer explains Discord would post it as
+  plain text, and a second Send posts it.
 
 - Server lists: Discord's server stores are now found by several routes in
   turn (the 1.48 compatibility registry, Vencord's `findStore`, Vencord's

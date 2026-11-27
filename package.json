@@ -1,6 +1,6 @@
 {
   "name": "playhub-discord",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "description": "Discord voice and conversations in Playhub for Windows",
   "scripts": {

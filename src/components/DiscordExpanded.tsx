@@ -14,7 +14,8 @@ import { FaUserFriends } from "react-icons/fa";
 import { FriendsHub, activityLine } from "./FriendsHub";
 import { GuildMembers } from "./GuildMembers";
 import { openPersonMenu } from "./PersonMenu";
-import { useOpenChat } from "./ExpandedNav";
+import { ExternalPage, setExternalNavigator, useOpenChat } from "./ExpandedNav";
+import { ClubCompletionPage, ClubPageData } from "./ClubCompletion";
 import { useDmChannels } from "../hooks/useDmChannels";
 import { DmPinButton } from "./DmPinButton";
 import { CRIMSON_TEXT } from "../palette";
@@ -27,7 +28,8 @@ type Mode = "dms" | "friends" | "servers" | "events" | "call" | "settings";
 // pour garder la barre latérale allumée dessus.
 type PageKind = { kind: "section"; mode: Mode }
   | { kind: "chat"; mode: Mode; channelId: string; name: string; isDm: boolean }
-  | { kind: "members"; mode: Mode; guildId: string; name: string };
+  | { kind: "members"; mode: Mode; guildId: string; name: string }
+  | { kind: "club"; mode: Mode; data: ClubPageData };
 // `from` = la page D'OÙ celle-ci a été ouverte, ou null si c'est une page
 // racine (une section choisie dans la barre latérale). C'est ce qui distingue
 // « remonter d'un niveau » (B) de « revenir en arrière dans l'historique »
@@ -181,7 +183,7 @@ function EventRow({ ev }: { ev: SCEvent }) {
   </Focusable>;
 }
 
-export function DiscordExpandedModal({ closeModal, serverContent, callContent, settingsContent, onClosed }: { closeModal?: () => void; serverContent?: any; callContent?: any; settingsContent?: any; onClosed?: () => void }) {
+export function DiscordExpandedModal({ closeModal, serverContent, callContent, settingsContent, onClosed, initialPage }: { closeModal?: () => void; serverContent?: any; callContent?: any; settingsContent?: any; onClosed?: () => void; initialPage?: ExternalPage }) {
   const fitMarker = useRef<HTMLDivElement | null>(null);
   const fitHeight = useFitHeight(fitMarker);
   // Démontage = vue refermée, quel que soit le chemin (B, bouton, Steam).
@@ -191,7 +193,12 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
   // Historique (demande user 15/09) : sections et chats s'empilent dans le bloc
   // de droite ; L1 recule, R1 avance, B recule puis ferme. Changer de page ne
   // coupe rien — appel, Go Live, direct : c'est seulement l'affichage.
-  const [nav, setNav] = useState<{ pages: Page[]; index: number }>({ pages: [{ kind: "section", mode: "dms", id: 0, from: null }], index: 0 });
+  // Opened for a club completion (window.__eternalAssemble): that page is the
+  // root, so B closes the view and hands control back.
+  const [nav, setNav] = useState<{ pages: Page[]; index: number }>(() => ({
+    pages: [initialPage?.kind === "club" ? { kind: "club", mode: "servers", data: initialPage.data, id: 0, from: null } : { kind: "section", mode: "dms", id: 0, from: null }],
+    index: 0,
+  }));
   const navRef = useRef(nav);
   navRef.current = nav;
   const seq = useRef(0);
@@ -209,6 +216,17 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
   const go = (m: Mode) => navigate({ kind: "section", mode: m });
   const openChat = (channelId: string, name: string, isDm: boolean) => navigate({ kind: "chat", mode, channelId, name, isDm }, true);
   const openMembers = (guildId: string, name: string) => navigate({ kind: "members", mode, guildId, name }, true);
+  // A club request while the view is open: a new page in the history (B returns).
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  useEffect(() => {
+    const fn = (p: ExternalPage) => { if (p?.kind === "club") navigateRef.current({ kind: "club", mode: "servers", data: p.data }, true); };
+    setExternalNavigator(fn);
+    return () => setExternalNavigator(null);
+  }, []);
+  // Picking the thread on a club channel page: the same page, on the thread.
+  const openClubThread = (data: ClubPageData, th: { id: string; name: string }) =>
+    navigate({ kind: "club", mode, data: { ...data, target: { type: "thread", id: th.id, name: th.name } } }, true);
   // B = REMONTER D'UN NIVEAU, pas reculer dans l'historique (retour user
   // 20/09) : en dépilant l'historique il fallait autant d'appuis qu'on avait
   // visité de pages pour rendre la main au QAM. Maintenant, depuis un contenu
@@ -305,6 +323,7 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
   const head: [string, string] = page.kind === "chat"
     ? [page.isDm ? page.name : `#${page.name}`, page.isDm ? t("private_message") : t("xv_text_channel")]
     : page.kind === "members" ? [page.name, t("xv_members")]
+    : page.kind === "club" ? [t("club_head", { title: page.data.title }), page.data.target.type === "thread" ? page.data.target.name : `#${page.data.target.name}`]
     : titles[mode];
   const canBack = nav.index > 0, canForward = nav.index < nav.pages.length - 1;
   return <ExpandedNavContext.Provider value={{ openChat, openMembers }}><ModalRootAny closeModal={closeModal} onCancel={() => { if (!navOnce(up)) closeModal?.(); }} bAllowFullSize>
@@ -338,6 +357,7 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
         <div style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 12, borderBottom: "1px solid #2A2F36", paddingBottom: 15, marginBottom: 14 }}><div style={{ fontSize: 23, fontWeight: 800, minWidth: 0, overflowWrap: "anywhere" }}>{head[0]}</div><div style={{ opacity: .52, fontSize: 13, flexShrink: 0 }}>{head[1]}</div>{(canBack || canForward) && <div style={{ marginLeft: "auto", opacity: .45, fontSize: 11, flexShrink: 0 }}>{canBack ? "L1 ◀" : ""}{canBack && canForward ? "  ·  " : ""}{canForward ? "▶ R1" : ""}</div>}</div>
         {page.kind === "chat" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><ChatView key={page.channelId} channelId={page.channelId} channelName={page.name} isDm={page.isDm} embedded /></div>
           : page.kind === "members" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><GuildMembers key={page.guildId} guildId={page.guildId} /></div>
+          : page.kind === "club" ? <ClubCompletionPage key={page.id} data={page.data} openThread={(th) => openClubThread(page.data, th)} />
           : mode === "friends" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><FriendsHub /></div>
           : mode === "servers" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>{serverContent || <div style={{ opacity: .6 }}>{t("loading_servers")}</div>}</div>
           : mode === "events" ? (events === null ? <div style={{ opacity: .65 }}>{t("loading")}</div>
