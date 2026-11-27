@@ -30,6 +30,16 @@ reused or imported.
 
 Each Steam account gets its own Discord login, as on Linux.
 
+After a plugin update, the private Vesktop started by the previous install is
+stopped on the next start (Decky on Windows ends the old backend without letting
+it clean up). Only processes from the plugin's own runtime folder are stopped. A
+restart of the same build keeps the running Vesktop and any call in progress.
+
+If the server list says "Discord's internals changed – update needed", Discord
+loaded but its server stores were not found by any known route a minute later.
+The log has a line starting `[clientdiag] [stores]` that names which route found
+what; include it when reporting.
+
 ## Windows features
 
 These controls are provided by the Windows client. Live voice, calls and screen

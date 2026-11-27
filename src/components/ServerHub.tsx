@@ -15,6 +15,7 @@ import { ThreadBrowser } from "./ThreadBrowser";
 import { FolderIcon, MemberAvatars } from "./ChannelBrowser";
 import { EVENT_ACTIVE, EventDetail, SCEvent, whenLabel } from "./EventsPanel";
 import { t, errCode, errText } from "../i18n";
+import { guildRetryDelay, guildRetryStoppedKey, isTransientGuildError } from "../guildRetry";
 import { CRIMSON_TEXT } from "../palette";
 
 type Member = { id: string; avatar: string | null };
@@ -24,7 +25,6 @@ type TextGuild = { id: string; name: string; icon: string | null; folder?: Guild
 type VoiceGuild = { id: string; name: string; icon: string | null; folder?: GuildFolder | null; channels: VoiceChannel[]; hidden?: boolean };
 type Guild = { id: string; name: string; icon: string | null; folder?: GuildFolder | null; hidden: boolean; text: TextChannel[]; voice: VoiceChannel[] };
 
-const MAX_RETRIES = 10;
 
 function ServerIcon({ guild, open }: { guild: Guild; open: boolean }) {
   // Carré arrondi au repos, cercle une fois ouvert : même repère que le QAM.
@@ -94,9 +94,15 @@ export function ServerHub() {
       const s = errCode(e);
       setError(errText(e));
       // Discord qui démarre encore ou se reconnecte : on réessaie seul (#28).
-      if ((s.includes("stores_not_ready") || s.includes("discord_reconnecting")) && retries.current < MAX_RETRIES) {
-        retries.current += 1;
-        timer.current = setTimeout(refresh, 1000 * retries.current);
+      if (isTransientGuildError(s)) {
+        const delay = guildRetryDelay(retries.current + 1);
+        if (delay === null) {
+          const stopped = guildRetryStoppedKey(s);
+          if (stopped) setError(t(stopped));
+        } else {
+          retries.current += 1;
+          timer.current = setTimeout(refresh, delay);
+        }
       }
     });
     call<[], SCEvent[]>("get_events").then((r) => { if (alive.current) setEvents(Array.isArray(r) ? r : []); }).catch(() => {});

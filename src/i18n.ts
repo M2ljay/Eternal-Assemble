@@ -213,6 +213,8 @@ const T: Record<Locale, Dict> = {
     servers_show_visible: "Hide the hidden ones",
     discord_reconnecting: "Reconnecting to Discord… try again in a few seconds.",
     discord_starting: "Discord is still starting up… retrying.", guilds_failed: "Could not load your servers. Check the Discord log for details.",
+    discord_internals_changed: "Discord's internals changed – update needed. The server list cannot be read with this version.",
+    discord_retry_stopped: "Discord did not finish starting. Close and reopen this panel to try again.",
     connecting: "Connecting…",
     error: "Error: ",
     call: "Call",
@@ -634,6 +636,8 @@ const T: Record<Locale, Dict> = {
     servers_show_visible: "Masquer les masqués",
     discord_reconnecting: "Reconnexion à Discord en cours… réessaie dans quelques secondes.",
     discord_starting: "Discord est encore en train de démarrer… nouvelle tentative.", guilds_failed: "Impossible de charger tes serveurs. Le journal Discord contient le détail.",
+    discord_internals_changed: "Le fonctionnement interne de Discord a changé – mise à jour nécessaire. Cette version ne peut pas lire la liste des serveurs.",
+    discord_retry_stopped: "Discord n'a pas fini de démarrer. Ferme puis rouvre ce panneau pour réessayer.",
     connecting: "Connexion…",
     error: "Erreur : ",
     call: "Appeler",
@@ -1104,6 +1108,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Server werden geladen…",
     discord_reconnecting: "Verbindung zu Discord wird wiederhergestellt… versuche es in ein paar Sekunden erneut.",
     discord_starting: "Discord startet noch… neuer Versuch.", guilds_failed: "Deine Server konnten nicht geladen werden. Details stehen im Discord-Protokoll.",
+    discord_internals_changed: "Discords interner Aufbau hat sich geändert – Update nötig. Diese Version kann die Serverliste nicht lesen.",
+    discord_retry_stopped: "Discord ist nicht fertig gestartet. Schließe dieses Panel und öffne es erneut, um es noch einmal zu versuchen.",
     connecting: "Verbinden…",
     error: "Fehler: ",
     call: "Anrufen",
@@ -1510,6 +1516,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Cargando servidores…",
     discord_reconnecting: "Reconectando con Discord… inténtalo de nuevo en unos segundos.",
     discord_starting: "Discord aún se está iniciando… reintentando.", guilds_failed: "No se pudieron cargar tus servidores. Consulta el registro de Discord.",
+    discord_internals_changed: "El funcionamiento interno de Discord cambió – hace falta una actualización. Esta versión no puede leer la lista de servidores.",
+    discord_retry_stopped: "Discord no terminó de iniciarse. Cierra y vuelve a abrir este panel para intentarlo de nuevo.",
     connecting: "Conectando…",
     error: "Error: ",
     call: "Llamar",
@@ -1916,6 +1924,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Caricamento dei server…",
     discord_reconnecting: "Riconnessione a Discord… riprova tra qualche secondo.",
     discord_starting: "Discord si sta ancora avviando… nuovo tentativo.", guilds_failed: "Impossibile caricare i tuoi server. Controlla il registro di Discord.",
+    discord_internals_changed: "Il funzionamento interno di Discord è cambiato – serve un aggiornamento. Questa versione non riesce a leggere l'elenco dei server.",
+    discord_retry_stopped: "Discord non ha finito di avviarsi. Chiudi e riapri questo pannello per riprovare.",
     connecting: "Connessione…",
     error: "Errore: ",
     call: "Chiama",
@@ -2322,6 +2332,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Carregando servidores…",
     discord_reconnecting: "Reconectando ao Discord… tente novamente em alguns segundos.",
     discord_starting: "O Discord ainda está a iniciar… a tentar novamente.", guilds_failed: "Não foi possível carregar os teus servidores. Consulta o registo do Discord.",
+    discord_internals_changed: "O funcionamento interno do Discord mudou – é necessária uma atualização. Esta versão não consegue ler a lista de servidores.",
+    discord_retry_stopped: "O Discord não terminou de iniciar. Fecha e volta a abrir este painel para tentar de novo.",
     connecting: "Conectando…",
     error: "Erro: ",
     call: "Ligar",
@@ -2728,6 +2740,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Servers laden…",
     discord_reconnecting: "Opnieuw verbinden met Discord… probeer het over een paar seconden opnieuw.",
     discord_starting: "Discord start nog op… nieuwe poging.", guilds_failed: "Je servers konden niet worden geladen. Bekijk het Discord-logboek.",
+    discord_internals_changed: "De interne werking van Discord is veranderd – update nodig. Deze versie kan de serverlijst niet lezen.",
+    discord_retry_stopped: "Discord is niet klaar met opstarten. Sluit dit paneel en open het opnieuw om het nog eens te proberen.",
     connecting: "Verbinden…",
     error: "Fout: ",
     call: "Bellen",
@@ -3134,6 +3148,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Ładowanie serwerów…",
     discord_reconnecting: "Ponowne łączenie z Discordem… spróbuj ponownie za kilka sekund.",
     discord_starting: "Discord jeszcze się uruchamia… ponawiam próbę.", guilds_failed: "Nie udało się wczytać twoich serwerów. Szczegóły w dzienniku Discord.",
+    discord_internals_changed: "Wewnętrzne działanie Discorda się zmieniło – potrzebna aktualizacja. Ta wersja nie może odczytać listy serwerów.",
+    discord_retry_stopped: "Discord nie zakończył uruchamiania. Zamknij i otwórz ponownie ten panel, aby spróbować jeszcze raz.",
     connecting: "Łączenie…",
     error: "Błąd: ",
     call: "Zadzwoń",
@@ -3540,6 +3556,8 @@ const T: Record<Locale, Dict> = {
     loading_servers: "Загрузка серверов…",
     discord_reconnecting: "Переподключение к Discord… попробуйте снова через несколько секунд.",
     discord_starting: "Discord ещё запускается… повторная попытка.", guilds_failed: "Не удалось загрузить ваши серверы. Подробности в журнале Discord.",
+    discord_internals_changed: "Внутреннее устройство Discord изменилось – нужно обновление. Эта версия не может прочитать список серверов.",
+    discord_retry_stopped: "Discord не завершил запуск. Закройте и снова откройте эту панель, чтобы попробовать ещё раз.",
     connecting: "Подключение…",
     error: "Ошибка: ",
     call: "Позвонить",
@@ -3831,6 +3849,9 @@ export function errText(e: unknown): string {
   // backend. Sans ces deux branches l'utilisateur recevait la TypeError ou la
   // trace Python crue (« error: python exception »).
   if (s.includes("stores_not_ready")) return t("discord_starting");
+  // Discord loaded a minute ago and its server stores are still not found by any
+  // route (steamcord_client.js, STORE RESOLVER): not transient, no retry.
+  if (s.includes("discord_internals_changed")) return t("discord_internals_changed");
   if (s.includes("guilds_failed")) return t("guilds_failed");
   return t("error") + s;
 }

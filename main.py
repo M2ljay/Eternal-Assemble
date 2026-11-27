@@ -1067,6 +1067,16 @@ class Plugin:
                 logger.info("[overlay] fenêtre orpheline d'avant le rechargement fermée")
         except Exception as e:
             logger.warning(f"[overlay] nettoyage orphelin: {e!r}")
+        # Plugin update on Windows: Decky kills this backend with TerminateProcess,
+        # so the previous install's private Vesktop can still run, holding the
+        # profile lock with the old flags and Vencord files. Stop it before
+        # anything connects to it. Same build (a plain backend restart): kept.
+        if host.WINDOWS:
+            try:
+                import vesktop_win
+                await wait_for(vesktop_win.stop_stale("[handoff]"), 20)
+            except Exception as e:
+                logger.warning(f"[handoff] stale Vesktop check failed: {e!r}")
         # Discord coupé par l'interrupteur On/Off (#82) : il le reste après un
         # redémarrage. initialize() attendrait la reprise, donc il part en
         # tâche de fond pour que le reste du backend démarre quand même.
@@ -1436,7 +1446,11 @@ class Plugin:
             logger.warning("[ws] connexion refusée : clé locale absente ou fausse")
             from aiohttp.web import Response as _Resp
             return _Resp(status=403)
-        logger.info("Received websocket connection!")
+        # Numbered, with its end logged: a page reload shows as one connection
+        # closing right after the next one opened.
+        cls._ws_seq = getattr(cls, "_ws_seq", 0) + 1
+        seq, opened = cls._ws_seq, time.monotonic()
+        logger.info(f"Received websocket connection! (#{seq})")
         # #114 : plus de taille illimitée. 64 Mio couvrent largement les plus
         # gros messages du client (captures et fragments vidéo en base64).
         ws = WebSocketResponse(max_msg_size=64 * 1024 * 1024)
@@ -1470,6 +1484,7 @@ class Plugin:
         finally:
             if bridge is not None:
                 bridge.clients.discard(ws)
+            logger.info(f"[ws] connection #{seq} closed after {time.monotonic() - opened:.1f}s")
         return ws
 
     @classmethod
@@ -2052,6 +2067,49 @@ class Plugin:
         except Exception as e:
             logger.warning(f"[runtime] Discord stop failed ({e!r}); recovery remains paused")
             return {"ok": False, "enabled": False, "error": "discord-stop-failed"}
+
+    # Seconds after which a prepare_for_plugin_install that was not followed by
+    # an install (this backend is still alive) gives Discord back.
+    _HANDOFF_RESUME_S = 120
+
+    @classmethod
+    async def prepare_for_plugin_install(cls):
+        """Stop the private Vesktop right before an installer replaces the plugin.
+
+        Same contract as Awesome Mix's call of this name: Decky 3.3.1 on Windows
+        kills the backend with TerminateProcess (no _unload), so whoever hands
+        an update to Decky should call this first. Only our runtime's processes
+        are stopped. Discord stays paused; if no install follows, it is resumed
+        after _HANDOFF_RESUME_S unless the user turned it off meanwhile.
+        """
+        if not host.WINDOWS:
+            return {"ok": True, "stopped": False}
+        async with discord_runtime.transition_lock:
+            was_enabled = discord_runtime.enabled
+            await discord_runtime.pause()
+            try:
+                import vesktop_win
+                stopped = await wait_for(vesktop_win.stop("[handoff]"), 15)
+            except Exception as e:
+                logger.warning(f"[handoff] Vesktop stop before install failed: {e!r}")
+                stopped = False
+            tab, cls.discord_tab = cls.discord_tab, None
+            if tab is not None:
+                try:
+                    await wait_for(tab.close_websocket(), 5)
+                except Exception:
+                    pass
+        if was_enabled:
+            async def _resume_if_not_replaced():
+                await sleep(cls._HANDOFF_RESUME_S)
+                if cls._voice_env_cfg().get("discord_off") is not True and not discord_runtime.enabled:
+                    logger.info("[handoff] no install followed; starting Discord again")
+                    discord_runtime.resume()
+            create_task(_resume_if_not_replaced())
+        if not stopped:
+            return {"ok": False, "reason": "vesktop_running", "message": "Private Discord client is still running"}
+        logger.info("[handoff] private Vesktop stopped; ready for the plugin install")
+        return {"ok": True, "stopped": True}
 
     @classmethod
     async def _emit_runtime_state(cls):
@@ -2955,6 +3013,27 @@ class Plugin:
             g["hidden"] = g.get("id") in hidden
         return merged if include_hidden else [g for g in merged if not g["hidden"]]
 
+    # Codes the frontend translates; relayed as they are. `discord_internals_changed`:
+    # the client could not find Discord's server stores by any route a minute after
+    # Discord loaded (steamcord_client.js, STORE RESOLVER).
+    _GUILD_ERROR_CODES = ("discord_reconnecting", "stores_not_ready", "discord_internals_changed")
+    _store_state = ""
+
+    @classmethod
+    def _note_store_state(cls, msg):
+        """One log line per change of the server-list store state, not per retry."""
+        state = next((c for c in ("stores_not_ready", "discord_internals_changed") if c in msg), "")
+        if state == cls._store_state:
+            return
+        previous, cls._store_state = cls._store_state, state
+        if state == "stores_not_ready":
+            logger.info("[stores] Discord's server stores are not ready yet")
+        elif state == "discord_internals_changed":
+            logger.warning("[stores] Discord's server stores were not found a minute after load: "
+                           "Discord's internals changed, an update of this plugin is needed")
+        elif previous:
+            logger.info("[stores] Discord's server stores are ready")
+
     @classmethod
     async def get_guilds_vc(cls, include_hidden=False):
         # Tout ce qui s'échappe d'ici part TEL QUEL dans le QAM — c'est ce que
@@ -2967,10 +3046,12 @@ class Plugin:
             guilds = await cls.evt_handler.api.get_guilds_vc()
         except Exception as e:
             msg = str(e)
-            if "discord_reconnecting" in msg or "stores_not_ready" in msg:
+            cls._note_store_state(msg)
+            if any(code in msg for code in cls._GUILD_ERROR_CODES):
                 raise
             logger.exception("get_guilds_vc failed")
             raise Exception("guilds_failed") from None
+        cls._note_store_state("")
         if not isinstance(guilds, list):
             return guilds
         try:
@@ -3120,7 +3201,11 @@ class Plugin:
 
     @classmethod
     async def get_text_channels(cls, include_hidden=False):
-        guilds = await cls.evt_handler.api.get_text_channels()
+        try:
+            guilds = await cls.evt_handler.api.get_text_channels()
+        except Exception as e:
+            cls._note_store_state(str(e))
+            raise
         if not isinstance(guilds, list):
             return guilds
         # Mêmes prefs ordre/masquage que l'onglet vocal (les MP ne sont pas

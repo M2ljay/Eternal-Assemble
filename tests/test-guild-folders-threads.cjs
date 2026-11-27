@@ -35,7 +35,7 @@ async function exec(name, nextCase, opts) {
   const window = {};
   const Vencord = { Webpack: { Common: { ...(opts.common || {}), RestAPI: { ...((opts.common || {}).RestAPI || {}), get: opts.rest || (async () => { throw Error('no'); }) } }, findStore: (n) => (opts.stores || {})[n] } };
   window.Vencord=Vencord;
-  vm.runInNewContext(client.slice(client.indexOf('// BEGIN DISCORD COMPATIBILITY REGISTRY'),client.indexOf('// END DISCORD COMPATIBILITY REGISTRY')),{window});
+  vm.runInNewContext(client.slice(client.indexOf('// BEGIN DISCORD COMPATIBILITY REGISTRY'),client.indexOf('// END STORE RESOLVER')),{window,console});
   const ctx = { window, Vencord, data: opts.data || {}, console };
   const code = helpers + `\nvar result;\n(async () => { switch (${JSON.stringify(name)}) { ${body} } return result; })()`;
   // Objets du contexte vm → objets de ce realm, pour deepStrictEqual.

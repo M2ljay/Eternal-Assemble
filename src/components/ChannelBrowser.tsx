@@ -2,6 +2,7 @@ import { DialogButton, Focusable } from "@decky/ui";
 import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { t, errCode, errText } from "../i18n";
+import { guildRetryDelay, guildRetryStoppedKey, isTransientGuildError } from "../guildRetry";
 import { useFillHeight, focusHalo, ACCENT, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE } from "./Styled";
 import { useQamUi } from "../qamUi";
 import { useBackHandler } from "../backNav";
@@ -227,7 +228,6 @@ export function ChannelBrowser() {
   const retries = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
-  const MAX_RETRIES = 10;
 
   const refresh = () => {
     call<[boolean], any>("get_guilds_vc", true).then(res => {
@@ -237,14 +237,18 @@ export function ChannelBrowser() {
     }).catch(e => {
       if (!alive.current) return;
       const s = errCode(e);
-      const transient = s.includes("stores_not_ready") || s.includes("discord_reconnecting");
       setError(errText(e));
-      if (transient && retries.current < MAX_RETRIES) {
-        retries.current += 1;
-        // 1 s, 2 s, 3 s… : court au début (le cas courant se résout en quelques
-        // secondes), sans marteler le backend si Discord ne revient jamais.
-        timer.current = setTimeout(refresh, 1000 * retries.current);
+      if (!isTransientGuildError(s)) return;
+      // 1 s, 2 s, … puis toutes les 5 s (guildRetry.ts), sans marteler le
+      // backend si Discord ne revient jamais ; une fois fini, plus de « retrying ».
+      const delay = guildRetryDelay(retries.current + 1);
+      if (delay === null) {
+        const stopped = guildRetryStoppedKey(s);
+        if (stopped) setError(t(stopped));
+        return;
       }
+      retries.current += 1;
+      timer.current = setTimeout(refresh, delay);
     });
   };
 

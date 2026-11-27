@@ -324,9 +324,60 @@ def running_account():
 def _remember_account(account, identity=None):
     try:
         _state_file().parent.mkdir(parents=True, exist_ok=True)
-        _state_file().write_text(json.dumps({"account": account, "owner": identity}), encoding="utf-8")
+        _state_file().write_text(json.dumps({"account": account, "owner": identity,
+                                             "build": plugin_build()}), encoding="utf-8")
     except OSError as e:
         logger.warning(f"[multisession] cannot record account: {e!r}")
+
+
+# ── plugin updates ──────────────────────────────────────────────────────────
+# Files whose change makes a running Vesktop belong to an earlier install: they
+# decide how it is launched (port, flags, Vencord files) and what is injected.
+_BUILD_FILES = ("package.json", "main.py", "defaults/steamcord_client.js", "defaults/webrtc_client.js",
+                "defaults/vesktop.py", "defaults/vesktop_win.py", "runtime/vencord/manifest.json")
+
+
+def plugin_build():
+    """Fingerprint of the installed plugin. The version number alone is not
+    enough: two builds can share it (1.0.3 before and after the 1.48 merge)."""
+    base = Path(__file__).resolve().parent.parent
+    digest = hashlib.sha256()
+    for name in _BUILD_FILES:
+        try:
+            data = (base / name).read_bytes()
+        except OSError:
+            data = b"<missing>"
+        digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
+    return digest.hexdigest()[:20]
+
+
+def stale_reason():
+    """Why the running private Vesktop was started by another plugin build, or
+    "" when none runs or it is this build's. Decky 3.3.1 on Windows replaces a
+    plugin after TerminateProcess, so `_unload` never stops our Vesktop: it
+    survives the update with the old flags, Vencord files and profile lock."""
+    if not is_running():
+        return ""
+    try:
+        record = json.loads(_state_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "no launch record"
+    if not isinstance(record, dict) or not record.get("build"):
+        return "started by a build without a build record"
+    if record.get("build") != plugin_build():
+        return "started by another build"
+    return ""
+
+
+async def stop_stale(tag="[handoff]"):
+    """Stop our Vesktop when an earlier install started it. Only processes whose
+    executable is inside our runtime folder (our_pids): never the user's own
+    Discord or Vesktop. A backend restart of the same build keeps it (and a call)."""
+    reason = stale_reason()
+    if not reason:
+        return False
+    logger.info(f"{tag} stopping the private Vesktop left by an earlier install ({reason})")
+    return await stop(tag)
 
 
 # ── our Vesktop's processes ─────────────────────────────────────────────────

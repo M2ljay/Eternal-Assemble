@@ -48,6 +48,144 @@ window.__scCreateCompat = function(getWebpack, getActionFinder) {
 window.__scCompat = window.__scCreateCompat(() => window.Vencord?.Webpack, () => window.__scMultiFn);
 // END DISCORD COMPATIBILITY REGISTRY
 
+// Per-document id, for the bridge's connection log line.
+window.__sc_docId = window.__sc_docId || Math.random().toString(36).slice(2, 8);
+
+// BEGIN STORE RESOLVER
+// Server list stores, found by several routes in turn. Vencord's Common.* stores
+// are wired only when a webpack module with that store name loads; findStore also
+// reads Flux's store list and Discord's libdiscore module. A store Discord serves
+// from elsewhere therefore stays missing from Common while findStore still finds
+// it, and the reverse can happen too. The route that worked is reported once per
+// store. Discord's page has been loaded for UPDATE_AFTER_MS and the stores are
+// still missing: report `discord_internals_changed`, not an endless "starting".
+window.__scCreateStoreResolver = function(getWebpack, getCompat, report, getReadyAt, now) {
+    const UPDATE_AFTER_MS = 60000;
+    const clock = now || (() => Date.now());
+    const signatures = {
+        GuildStore: ["getGuilds", "getGuild"],
+        GuildChannelStore: ["getChannels", "getDefaultChannel"],
+        ChannelStore: ["getChannel", "getMutableGuildChannelsForGuild"],
+        SortedGuildStore: ["getFlattenedGuildIds"],
+        VoiceStateStore: ["getVoiceStatesForChannel"],
+        UserStore: ["getCurrentUser", "getUser"],
+        PermissionStore: ["can", "computePermissions"],
+    };
+    const chosen = new Map();
+    let missingSince = null;
+    let diagnosed = false;
+    // Order: the 1.48 registry, then Vencord's findStore and Common (the routes
+    // the 1.45 fork used directly: findStore for channel stores, Common for
+    // GuildStore), then a method-signature search.
+    function routes(name) {
+        return [
+            ["compat", () => getCompat()?.store?.(name)],
+            ["findStore", () => getWebpack()?.findStore?.(name)],
+            ["common", () => getWebpack()?.Common?.[name]],
+            ["props", () => signatures[name] ? getWebpack()?.findByProps?.(...signatures[name]) : null],
+        ];
+    }
+    function usable(value, method) {
+        return !!value && (typeof value === "object" || typeof value === "function")
+            && (!method || typeof value[method] === "function");
+    }
+    function resolve(name, method) {
+        for (const [route, find] of routes(name)) {
+            let value = null;
+            try { value = find(); } catch (_) { value = null; }
+            if (!usable(value, method)) continue;
+            if (chosen.get(name) !== route) {
+                chosen.set(name, route);
+                try { report("[stores] " + name + " via " + route); } catch (_) {}
+            }
+            return value;
+        }
+        return null;
+    }
+    function describe(name, method) {
+        const out = {};
+        for (const [route, find] of routes(name)) {
+            let value = null;
+            try { value = find(); } catch (_) { value = null; }
+            out[route] = !value ? "missing" : usable(value, method) ? "ok" : "no " + method;
+        }
+        return out;
+    }
+    // Store method names only: no ids, names or account data.
+    function methodNames(value) {
+        const names = new Set();
+        try {
+            for (let o = value; o && o !== Object.prototype && names.size < 60; o = Object.getPrototypeOf(o))
+                for (const k of Object.getOwnPropertyNames(o))
+                    if (/^(get|is|has|can)[A-Z]/.test(k)) { try { if (typeof value[k] === "function") names.add(k); } catch (_) {} }
+        } catch (_) {}
+        return [...names].sort().slice(0, 60);
+    }
+    function guildStores() {
+        const GS = resolve("GuildStore", "getGuilds");
+        const GCS = resolve("GuildChannelStore", "getChannels");
+        const CS = GCS ? null : resolve("ChannelStore", "getMutableGuildChannelsForGuild");
+        if (GS && (GCS || CS)) {
+            missingSince = null;
+            return { GS, GCS, CS, PS: resolve("PermissionStore", "can") };
+        }
+        const t = clock();
+        if (missingSince === null) missingSince = t;
+        let readyAt = null;
+        try { readyAt = getReadyAt(); } catch (_) {}
+        const since = Number.isFinite(readyAt) ? readyAt : missingSince;
+        if (t - since < UPDATE_AFTER_MS) throw new Error("stores_not_ready");
+        if (!diagnosed) {
+            diagnosed = true;
+            const found = (name) => { for (const [, f] of routes(name)) { try { const v = f(); if (v) return v; } catch (_) {} } return null; };
+            try {
+                report("[stores] Discord's server stores are still missing " + Math.round((t - since) / 1000)
+                    + "s after load: " + JSON.stringify({
+                        GuildStore: describe("GuildStore", "getGuilds"),
+                        GuildChannelStore: describe("GuildChannelStore", "getChannels"),
+                        ChannelStore: describe("ChannelStore", "getMutableGuildChannelsForGuild"),
+                        webpackReady: Number.isFinite(readyAt),
+                        GuildChannelStoreMethods: methodNames(found("GuildChannelStore")),
+                        GuildStoreMethods: methodNames(found("GuildStore")),
+                    }));
+            } catch (_) {}
+        }
+        throw new Error("discord_internals_changed");
+    }
+    // Same shape as GuildChannelStore.getChannels; without that store, built
+    // from ChannelStore and filtered on VIEW_CHANNEL like Discord's own list.
+    function guildChannels(stores, guildId) {
+        if (stores.GCS) return stores.GCS.getChannels(guildId);
+        const VIEW_CHANNEL = 1n << 10n;
+        const can = (ch) => {
+            try { return typeof stores.PS?.can === "function" ? !!stores.PS.can(VIEW_CHANNEL, ch) : true; }
+            catch (_) { return true; }
+        };
+        const all = Object.values(stores.CS.getMutableGuildChannelsForGuild(guildId) || {})
+            .filter(ch => ch && ch.id != null && can(ch))
+            .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
+        return {
+            SELECTABLE: all.filter(ch => [0, 5, 15, 16].includes(ch.type)).map(channel => ({ channel })),
+            VOCAL: all.filter(ch => ch.type === 2 || ch.type === 13).map(channel => ({ channel })),
+        };
+    }
+    return { resolve, guildStores, guildChannels, routes: () => Object.fromEntries(chosen) };
+};
+window.__sc_stores = window.__scCreateStoreResolver(
+    () => window.Vencord?.Webpack,
+    () => window.__scCompat,
+    (m) => {
+        try {
+            if (window.STEAMCORD_WS?.readyState === 1) window.STEAMCORD_WS.send(JSON.stringify({ type: "$diag", m }));
+            else console.info("[Steamcord] " + m);
+        } catch (_) {}
+    },
+    () => window.__sc_webpackReadyAt);
+try {
+    window.Vencord?.Webpack?.onceReady?.then?.(() => { window.__sc_webpackReadyAt = window.__sc_webpackReadyAt ?? Date.now(); });
+} catch (_) {}
+// END STORE RESOLVER
+
 // Detect host: Vesktop (native Electron Discord — mic works) vs Steam's hidden CEF
 // BrowserView (mic broken). In Vesktop we must NOT hijack getUserMedia / visibility,
 // or we'd break the native mic. The CEF-only workarounds are guarded by !IS_VESKTOP.
@@ -562,6 +700,7 @@ window.Vencord.Plugins.plugins.Steamcord = {
     required: true,
     startAt: "DOMContentLoaded",
     async start() {
+        window.__sc_startCount = (window.__sc_startCount || 0) + 1;
         // Garde anti-double-wrap : Vesktop survit aux restarts plugin_loader, donc
         // initialize() ré-injecte ce client plusieurs fois. Sans cette garde, la 2e
         // injection prend le wrapper de la 1re comme "old_" → le wrapper finit par
@@ -2404,11 +2543,13 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                     break;
                                 }
                                 case "$get_guilds_vc": {
-                                    const GS = Vencord.Webpack.Common?.GuildStore;
-                                    const GCS = window.__scCompat.store("GuildChannelStore");
-                                    const SGS = window.__scCompat.store("SortedGuildStore");
-                                    const VSS = window.__scCompat.store("VoiceStateStore");
-                                    const US = Vencord.Webpack.Common?.UserStore;
+                                    // Stores by several routes (see STORE RESOLVER); throws
+                                    // stores_not_ready, then discord_internals_changed.
+                                    const stores = window.__sc_stores.guildStores();
+                                    const GS = stores.GS;
+                                    const SGS = window.__sc_stores.resolve("SortedGuildStore");
+                                    const VSS = window.__sc_stores.resolve("VoiceStateStore");
+                                    const US = window.__sc_stores.resolve("UserStore", "getUser");
                                     // #28 « Servers not loading, error python exception ». Vencord
                                     // résout ces stores PARESSEUSEMENT : dans les premières secondes
                                     // après un (re)démarrage de Discord ils valent encore undefined.
@@ -2417,9 +2558,6 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                     // QAM (« ça charge… puis erreur »). On échoue désormais avec un
                                     // code STABLE que le frontend traduit et qui déclenche un
                                     // réessai, au lieu d'exposer une exception crue.
-                                    if (typeof GS?.getGuilds !== "function" || typeof GCS?.getChannels !== "function") {
-                                        throw new Error("stores_not_ready");
-                                    }
                                     const sortedIds = SGS?.getFlattenedGuildIds?.() ?? SGS?.getGuilds?.()?.map(g => g.id) ?? Object.keys(GS.getGuilds());
                                     const allGuilds = GS.getGuilds();
                                     result = [];
@@ -2428,7 +2566,7 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                         const guild = allGuilds[guildId];
                                         if (!guild) continue;
                                         try {
-                                            const gc = GCS.getChannels(guild.id);
+                                            const gc = window.__sc_stores.guildChannels(stores, guild.id);
                                             const vocalList = gc?.VOCAL || [];
                                             const vocal = vocalList
                                                 .map(e => {
@@ -2597,9 +2735,9 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                 }
                                 case "$get_text_channels": {
                                     // Serveurs → salons texte (type 0) + annonces (type 5) accessibles.
-                                    const GS = Vencord.Webpack.Common.GuildStore;
-                                    const GCS = window.__scCompat.store("GuildChannelStore");
-                                    const SGS = window.__scCompat.store("SortedGuildStore");
+                                    const stores = window.__sc_stores.guildStores();
+                                    const GS = stores.GS;
+                                    const SGS = window.__sc_stores.resolve("SortedGuildStore");
                                     const sortedIds = SGS?.getFlattenedGuildIds?.() ?? Object.keys(GS.getGuilds());
                                     const allGuilds = GS.getGuilds();
                                     result = [];
@@ -2608,7 +2746,7 @@ window.Vencord.Plugins.plugins.Steamcord = {
                                         const guild = allGuilds[gid];
                                         if (!guild) continue;
                                         try {
-                                            const gc = GCS.getChannels(guild.id);
+                                            const gc = window.__sc_stores.guildChannels(stores, guild.id);
                                             const list = gc?.SELECTABLE || [];
                                             const channels = list
                                                 .map(e => {
@@ -3193,6 +3331,14 @@ window.Vencord.Plugins.plugins.Steamcord = {
                 window.STEAMCORD_WS.onopen = function (e) {
                     if (bridgeDisposed || window.STEAMCORD_WS !== socket) return;
                     reconnectDelay = 100;
+                    // One line per socket: which document opened it (a reload
+                    // gives a new id), whether it is the top frame, and how many
+                    // times start() ran in it. No account data.
+                    try {
+                        socket.send(JSON.stringify({ type: "$diag", m: "[bridge] client " + window.__sc_docId
+                            + " connected (top=" + (window === window.top) + ", starts=" + (window.__sc_startCount || 0)
+                            + ", page=" + String(location.pathname.split("/")[1] || "") + ")" }));
+                    } catch (_) {}
                     // CEF only: kick off the mic relay handshake. In Vesktop the mic is
                     // native — don't touch getUserMedia.
                     if (!window.STEAMCORD_IS_VESKTOP) navigator.mediaDevices.getUserMedia();

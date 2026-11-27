@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Server lists: Discord's server stores are now found by several routes in
+  turn (the 1.48 compatibility registry, Vencord's `findStore`, Vencord's
+  `Common`, a method-signature search), and the route that worked is logged
+  once. Without `GuildChannelStore`, channels are read from `ChannelStore`.
+  If Discord has been loaded for a minute and the stores are still missing,
+  the panel says "Discord's internals changed – update needed" instead of an
+  endless "still starting up… retrying", and the log gets one line naming
+  which route found what. The panels retry for about 90 s, then stop saying
+  "retrying".
+- Windows plugin updates: Decky stops the backend with TerminateProcess, so
+  the previous install's private Vesktop could keep running. On start the
+  backend now stops it when another build launched it (only processes from
+  the plugin's own runtime folder; the user's Discord or Vesktop is never
+  touched). A backend restart of the same build keeps it, and a call with it.
+  `prepare_for_plugin_install` stops it right before an installer replaces
+  the plugin.
+- Diagnostics: bridge connections are numbered with their close time, and
+  each injected client names its document, so a page reload is visible in the
+  log.
+
 - Rich Presence for retro games started by The Collector: Discord shows the
   ROM's title, its console and the time played instead of the Steam shortcut,
   with the cover when Discord knows the game. Only public metadata images are
