@@ -30,7 +30,7 @@ function setup(ready = true, gamepadFocus = false, layout = "legacy") {
   function load(code = compiled) {context.exports={};vm.runInContext("(function(){"+code+"})()",context);return context.exports.registerSteamMenu;}
   const render = () => { parent.type(); return element.type(); };
   const labels = () => Array.from(render(), x=>x.props.label);
-  return {load,labels,render,items,parent,original,element,inner,intervals,ready:()=>{available=true;for(const tick of intervals.values())tick()}};
+  return {context,load,labels,render,items,parent,original,element,inner,intervals,ready:()=>{available=true;for(const tick of intervals.values())tick()}};
 }
 function entry(id,order){return {id,label:id,route:'/'+id,icon:id,order}}
 let checks=0;
@@ -97,5 +97,43 @@ check('old sibling bundles keep the new owner instead of reinstalling old patche
  const boneOff=old(entry('bonecast',30));assert.equal(s.parent.type,owner);
  assert.deepEqual(s.labels(),['Home','Library','steamcord','skullkey','bonecast','Store','Settings']);
  oldOff();off();boneOff();assert.equal(s.parent.type,s.original);
+});
+const friends=()=>({type:()=>null,key:'Friends',props:{label:'Friends & Chat',route:'/friends',onFocus(){}}});
+const hideFriends=(id='core-hide-friends')=>({id,label:'',route:'',icon:null,order:0,hide:item=>item?.props?.route==='/friends'});
+check('a hiding entry (Core 3.3.11, in entries) is never drawn and hides its native item',()=>{
+ const s=setup();s.items.splice(2,0,friends());const register=s.load();
+ const offHide=register(hideFriends());const off=register(entry('steamcord',10));
+ assert.deepEqual(s.labels(),['Home','Library','steamcord','Store','Settings']);
+ assert.equal(s.render().some(x=>x.key==='necro-menu:core-hide-friends'),false);
+ offHide();assert.deepEqual(s.labels(),['Home','Library','steamcord','Friends & Chat','Store','Settings']);
+ off();assert.equal(s.parent.type,s.original);
+});
+check('hiders kept apart (Core 3.3.12) are applied when this copy owns the menu',()=>{
+ const s=setup();s.items.splice(2,0,friends());
+ // Core 6 registered, then went stale (its menu surface is gone): this copy takes over.
+ let coreDisposed=0;
+ s.context.window.__necroSteamMenuV1={entries:new Map(),hiders:new Map([['core-hide-friends',hideFriends()]]),revision:3,implementation:6,
+   dispose:()=>{coreDisposed++},current:()=>false};
+ const off=s.load()(entry('steamcord',10));
+ assert.equal(coreDisposed,1);
+ assert.deepEqual(s.labels(),['Home','Library','steamcord','Store','Settings']);
+ off();
+ // Core's hider is still registered: the menu stays patched for it.
+ assert.notEqual(s.parent.type,s.original);
+ s.context.window.__necroSteamMenuV1.hiders.clear();
+});
+check('a live Core owner that hides items is left in place',()=>{
+ const s=setup();let coreDisposed=0;
+ const shared={entries:new Map(),hiders:new Map([['core-hide-friends',hideFriends()]]),revision:3,implementation:6,
+   dispose:()=>{coreDisposed++},current:()=>true};
+ s.context.window.__necroSteamMenuV1=shared;
+ const register=s.load();const off=register(entry('steamcord',10));
+ assert.equal(coreDisposed,0);assert.equal(shared.implementation,6);
+ assert.equal(s.parent.type,s.original);assert.equal(s.intervals.size,0);
+ assert.equal(shared.entries.get('steamcord').label,'steamcord');
+ off();assert.equal(shared.entries.has('steamcord'),false);assert.equal(coreDisposed,0);
+ // Without hiders Core is an ordinary owner and the usual update rule applies.
+ shared.hiders.clear();const off2=register(entry('steamcord',10));
+ assert.equal(coreDisposed,1);assert.equal(shared.implementation,'decky-patch-v1');off2();
 });
 console.log(checks+' menu lifecycle checks passed');

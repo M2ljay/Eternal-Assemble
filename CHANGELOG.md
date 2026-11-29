@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.0.5
 
+- Steam menu: follows Core 3.3.12's shared menu contract. An entry that hides
+  native items (Core hides Friends & Chat) is never drawn — no more blank row
+  after Library — and its native item stays hidden whichever plugin draws the
+  menu, whether the hiding entry is in the shared `entries` map (Core 3.3.11)
+  or in the separate `hiders` map (Core 3.3.12). While Core's own menu code is
+  live and hiding something, Assemble adds its Discord entry to the shared map
+  and leaves the menu to Core instead of taking it over on every reload; a
+  hidden item comes back when its hider goes. Unregistering never removes
+  Core's patch.
 - Core look, second pass (board 3c, "Discord in Core's look"). Visual only: no
   behaviour, text or credit changes.
   - The expanded view is black with stars. Its root carries the class

@@ -1,14 +1,30 @@
 // Shared menu contract v1. Keep identical across the three plugins.
 // One owner patches Steam; entries are registered and removed independently.
+// Core 3.3.11+ (implementation 5/6): an entry with `hide` adds no item and
+// leaves out the native items it matches (Core hides Friends & Chat). Since
+// 3.3.12 (implementation 6) such entries live in `hiders`, a map apart from
+// `entries`. This copy never draws a hiding entry, applies every hider from
+// both maps, and leaves the menu to Core's implementation while Core is the
+// live owner and hides something: its own entry goes into `entries`, which
+// Core watches and draws.
 import { createElement } from "react";
 import { afterPatch, findInReactTree, getReactRoot } from "@decky/ui";
 
-type Entry = { id: string; label: string; route: string; icon: any; order: number; onSecondary?: () => void };
-type State = { entries: Map<string, Entry>; dispose?: () => void; timer?: any; revision?: number; implementation?: string; status?: string };
+type Entry = { id: string; label: string; route: string; icon: any; order: number; onSecondary?: () => void; hide?: (item: any) => boolean };
+type State = { entries: Map<string, Entry>; dispose?: () => void; timer?: any; revision?: number; implementation?: number | string; status?: string;
+  hiders?: Map<string, Entry>; current?: () => boolean };
 const REVISION = 3;
 const IMPLEMENTATION = "decky-patch-v1";
 const KEY = "__necroSteamMenuV1";
 const state = (): State => ((window as any)[KEY] ||= { entries: new Map() });
+const hides = (entry: Entry) => typeof entry?.hide === "function";
+const hiders = (s: State) => [...s.entries.values(), ...(s.hiders?.values() ?? [])].filter(hides);
+// Core's own implementation (a number, 5 or later) owns the menu, is still
+// mounted (`current`), and hides native items: leave it in place.
+export function coreOwnsMenu(s: State): boolean {
+  return s.revision === REVISION && typeof s.implementation === "number" && s.implementation >= 5
+    && (!!s.dispose || !!s.timer) && s.current?.() !== false && hiders(s).length > 0;
+}
 
 function ownedItem(item: any): boolean {
   const key = String(item?.key || "");
@@ -49,6 +65,15 @@ function install(s: State): boolean {
   const rootCount = parent.alternate && typeof parent.alternate.type === "function" ? 2 : 1;
   const patched = new WeakSet<object>();
   const arrays = new Set<any[]>();
+  // Native items this copy left out of a (possibly retained) render array, with
+  // their index, so they come back when the hider goes or the patch is removed.
+  const hidden = new WeakMap<any[], { index: number; item: any }[]>();
+  const restore = (items: any[]) => {
+    const removed = hidden.get(items);
+    if (!removed) return;
+    hidden.delete(items);
+    for (const { index, item } of removed) if (!items.includes(item)) items.splice(Math.min(index, items.length), 0, item);
+  };
   const isItem = (e: any) => e?.props?.label && (e.props.onFocus || e.props.onGamepadFocus) && e.props.route;
   const renderItems = (output: any): boolean => {
     const items: any = findInReactTree(output, (n: any) => Array.isArray(n) && n.some(isItem));
@@ -58,7 +83,16 @@ function install(s: State): boolean {
     for (let i = items.length - 1; i >= 0; i--) if (ownedItem(items[i])) items.splice(i, 1);
     const template = items.find(isItem);
     if (!template) return false;
-    const entries = [...s.entries.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+    // Native items another plugin hides (Core: Friends & Chat) are left out.
+    restore(items);
+    const hiding = hiders(s);
+    const removed: { index: number; item: any }[] = [];
+    for (let i = 0; i < items.length; i++)
+      if (isItem(items[i]) && hiding.some(entry => { try { return !!entry.hide!(items[i]); } catch { return false; } })) removed.push({ index: i, item: items[i] });
+    for (const { index } of [...removed].reverse()) items.splice(index, 1);
+    if (removed.length) hidden.set(items, removed);
+    // A hiding entry is never drawn (it has no label or icon: a blank row).
+    const entries = [...s.entries.values()].filter(entry => !hides(entry)).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
     let position = 3;
     try { position = Number(localStorage.getItem("STEAMCORD_MENU_POSITION") || 3); } catch {}
     if (!Number.isFinite(position) || position < 1 || position > 9) position = 3;
@@ -112,8 +146,10 @@ function install(s: State): boolean {
       catch (error) { console.warn("[Steam menu] patch cleanup failed", error); }
     }
     patches.length = 0;
-    for (const items of arrays) for (let i = items.length - 1; i >= 0; i--)
-      if (ownedItem(items[i])) items.splice(i, 1);
+    for (const items of arrays) {
+      for (let i = items.length - 1; i >= 0; i--) if (ownedItem(items[i])) items.splice(i, 1);
+      restore(items);
+    }
     arrays.clear();
     s.status = "inactive";
   };
@@ -123,14 +159,18 @@ function install(s: State): boolean {
 export function registerSteamMenu(entry: Entry): () => void {
   const s = state();
   // The owner can outlive its plugin while siblings remain loaded. Replace an
-  // older implementation without losing their entries during an update.
-  if (s.revision !== REVISION || s.implementation !== IMPLEMENTATION) {
+  // older implementation without losing their entries during an update —
+  // but never Core's while it is live and hiding items (Core would take the
+  // menu back and the two would trade it on every reload).
+  const core = coreOwnsMenu(s);
+  if (!core && (s.revision !== REVISION || s.implementation !== IMPLEMENTATION)) {
     clearInterval(s.timer); s.timer = undefined;
     s.dispose?.(); s.dispose = undefined;
     s.revision = REVISION; s.implementation = IMPLEMENTATION;
   }
-  s.entries.set(entry.id, entry);
-  if (!s.dispose && !s.timer) {
+  if (hides(entry)) { (s.hiders ||= new Map()).set(entry.id, entry); }
+  else s.entries.set(entry.id, entry);
+  if (!core && !s.dispose && !s.timer) {
     let attempts = 0;
     const attempt = () => {
       try { if (install(s)) { clearInterval(s.timer); s.timer = undefined; return; } }
@@ -145,9 +185,14 @@ export function registerSteamMenu(entry: Entry): () => void {
   }
   return () => {
     // A previous instance must not unregister its replacement after a reload.
-    if (s.entries.get(entry.id) !== entry) return;
-    s.entries.delete(entry.id);
-    if (s.entries.size) return;
+    const map = hides(entry) ? s.hiders : s.entries;
+    if (map?.get(entry.id) !== entry) return;
+    map.delete(entry.id);
+    // Another plugin's entries or hiders still need the menu.
+    if (s.entries.size || s.hiders?.size) return;
+    // Only this implementation's own patch is ours to remove; Core's copy
+    // cleans itself up when its last entry goes.
+    if (s.implementation !== IMPLEMENTATION) return;
     clearInterval(s.timer); s.timer = undefined;
     s.dispose?.(); s.dispose = undefined;
   };
