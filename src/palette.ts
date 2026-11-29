@@ -13,6 +13,13 @@ export const CRIMSON = "#D7263D";        // the one accent: selected, focused, a
 // CRIMSON for fills, bars, dots and rings.
 export const CRIMSON_TEXT = "#EA5A68";
 
+// Corners: square for side panels, rows and every focus or selection highlight;
+// RADIUS_FLOAT only for things that float (cards, toasts, popovers, the
+// expanded view's window).
+export const RADIUS_FLOAT = 10;
+// Focus is a lift: a slight raise over this shadow, never an outline ring.
+export const LIFT_SHADOW = "0 6px 14px rgba(0, 0, 0, 0.6)";
+
 // Status colours: dots, bars and fills next to a text label.
 export const STATUS_OK = "#6FA37F";      // online, connected, success
 export const STATUS_WARN = "#C98B4A";    // idle, away, pending, warning

@@ -61,7 +61,7 @@ function VoiceBalanceContent() {
   const { game, chat } = balanceLevels(value);
   const waiting = value !== 50 && status.game_found === false;
   return <div className="steamcord-slider" style={{ marginTop: 10, padding: "2px 12px 4px", background: GUNMETAL,
-    borderRadius: 8, borderLeft: `3px solid ${value === 50 ? "transparent" : CRIMSON}`, boxSizing: "border-box" }}>
+    borderRadius: 0, borderLeft: `3px solid ${value === 50 ? "transparent" : CRIMSON}`, boxSizing: "border-box" }}>
     <Slider label={t("voice_balance_title")} value={value} min={0} max={100} step={5}
       notchCount={3} notchTicksVisible
       notchLabels={[{ notchIndex: 0, label: t("voice_balance_game") }, { notchIndex: 1, label: "" },

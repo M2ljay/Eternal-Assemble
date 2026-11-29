@@ -393,7 +393,7 @@ function SoundTile({ sound, playing, onClick }: { sound: SoundboardSound; playin
       onGamepadBlur={() => setFocused(false)}
       style={{
         flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(6)}px ${px(4)}px`, minHeight: px(46),
-        boxSizing: "border-box", borderRadius: px(8), overflow: "visible",
+        boxSizing: "border-box", borderRadius: 0, overflow: "visible",
         display: "flex", flexDirection: "column", alignItems: "center", gap: px(2),
         color: "#fff", fontSize: px(10), lineHeight: 1.2,
         background: playing ? ACCENT : focused ? "#2A2F36" : "#1A1D21",

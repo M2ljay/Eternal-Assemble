@@ -1,12 +1,13 @@
 import { FaDiscord } from "react-icons/fa";
-// Shared controls for Discord in Playhub. Keyboard and gamepad focus use the
-// same crisp outline, without scaling a row beyond its scroll container.
+// Shared controls for Discord in Playhub. Keyboard and gamepad focus use Core's
+// lift (a slight raise and brighten, never an outline ring), without scaling a
+// row beyond its scroll container.
 import { DialogButton } from "@decky/ui";
 import { useCallback, useState, type ReactNode } from "react";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown } from "./Icons";
 import { steamClassNames } from "../steamCompat";
-import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, textOn } from "../palette";
+import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, LIFT_SHADOW, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, textOn } from "../palette";
 
 const Btn = DialogButton as any;
 
@@ -182,7 +183,7 @@ export function SteamcordModalFrame({ children, maxWidth = 720 }:
     <div ref={chromeHideMarkerRef} style={{ display: "none" }} />
     <div style={{
       width: "100%", maxWidth, margin: "0 auto", boxSizing: "border-box",
-      borderRadius: 12, overflow: "hidden", color: "#C9D1D9",
+      borderRadius: RADIUS_FLOAT, overflow: "hidden", color: "#C9D1D9",
       background: "#000000", border: "1px solid rgba(255,255,255,.10)",
       boxShadow: "0 22px 60px rgba(0,0,0,.55)",
     }}>
@@ -254,30 +255,32 @@ export const SURFACE_RAISED = GUNMETAL_RAISED;
 
 // The Steam DialogButton's native focus paints a light background + dark text
 // → our forced-white text becomes unreadable. Every control drives its own
-// focus instead: Core's crimson ring on a gunmetal surface, no glow.
+// focus instead: Core's lift. The control rises 2 px over a soft black shadow
+// (callers also swap gunmetal for raised gunmetal); a control filled with a
+// solid colour (`filled`) brightens instead. No outline ring, no glow.
 // `focusHalo` is the single source of truth for that look, spread into a
-// control's style. The ring is crimson; on a control filled with crimson (or
-// another solid colour, `filled`) it is white so the focus stays visible.
+// control's style.
 export function focusHalo(_color: string, focused: boolean, _scale = 1, filled = false) {
   return {
-    boxShadow: focused ? `0 0 0 2px ${filled ? "#fff" : CRIMSON}` : "none",
-    transform: "none",
-    transition: "box-shadow .08s ease",
+    boxShadow: focused ? LIFT_SHADOW : "none",
+    transform: focused ? "translateY(-2px)" : "none",
+    filter: focused && filled ? "brightness(1.15)" : "none",
+    transition: "transform .08s ease, box-shadow .08s ease, filter .08s ease",
     // position:relative makes zIndex effective so a focused control (and its
-    // glow) lifts above tightly-packed flex siblings instead of being overpainted.
+    // shadow) lifts above tightly-packed flex siblings instead of being overpainted.
     position: "relative" as const,
     zIndex: focused ? 1 : 0,
   };
 }
 
 // Variante pour les listes de la vue agrandie (#43) : ces tuiles vivent dans une
-// zone qui défile et qui rogne tout ce qui dépasse. Le grossissement (1 % d'une
-// ligne de 1200 px = 6 px de chaque côté) et la lueur colorée y étaient coupés
-// net, ce qui dessinait un second cadre autour du halo. Anneau blanc seul.
+// zone qui défile et qui rogne tout ce qui dépasse, so a focused row does not
+// move: it is raised (callers paint raised gunmetal) and carries Core's square
+// crimson bar on its left edge, plus the lift shadow under it.
 export function listHalo(focused: boolean) {
   return {
-    boxShadow: focused ? `0 0 0 2px ${CRIMSON}` : "none",
-    transition: "box-shadow .08s ease",
+    boxShadow: focused ? `inset 4px 0 0 ${CRIMSON}, ${LIFT_SHADOW}` : "none",
+    transition: "box-shadow .08s ease, background-color .08s ease",
     position: "relative" as const,
     zIndex: focused ? 1 : 0,
   };
@@ -302,7 +305,7 @@ export function CardBtn({ active, focused, color, disabled, center, big, onClick
         padding: big ? `${px(12)}px ${px(14)}px` : `${px(8)}px ${px(10)}px`,
         margin: 0, minHeight: px(big ? 44 : 36), boxSizing: "border-box",
         overflow: "visible", lineHeight: 1.2,
-        borderRadius: px(6), color: active ? textOn(c) : "#fff", fontSize: px(big ? 14 : 13), fontWeight: active ? 700 : 400,
+        borderRadius: 0, color: active ? textOn(c) : "#fff", fontSize: px(big ? 14 : 13), fontWeight: active ? 700 : 400,
         background: active ? c : focused ? GUNMETAL_RAISED : GUNMETAL,
         border: active ? "1px solid " + c : "1px solid transparent",
         opacity: disabled ? 0.5 : 1,
@@ -363,7 +366,7 @@ export function IconBtn({ color, active, disabled, title, onClick, children }: a
         ...toolbarBtnStyle(px),
         marginRight: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        borderRadius: px(6), color: active ? textOn(c) : "#fff",
+        borderRadius: 0, color: active ? textOn(c) : "#fff",
         background: active ? c : focused ? GUNMETAL_RAISED : GUNMETAL,
         opacity: disabled ? 0.5 : 1,
         ...focusHalo(c, focused, 1.06, !!active),
@@ -473,7 +476,8 @@ export function Card({ tint, active, children, style }: any) {
   return (
     <div
       style={{
-        borderRadius: px(10), boxSizing: "border-box", width: "100%", maxWidth: "100%",
+        // A card floats over the page: Core's one radius for floating things.
+        borderRadius: px(RADIUS_FLOAT), boxSizing: "border-box", width: "100%", maxWidth: "100%",
         overflow: "visible",
         background: active ? hexA(c, 0.14) : GUNMETAL,
         border: `1px solid ${active ? hexA(c, 0.4) : GUNMETAL_RAISED}`,
@@ -527,23 +531,35 @@ export function RowBtn({
         minWidth: 0, margin: 0, boxSizing: "border-box",
         padding: sub ? `${px(5)}px ${px(9)}px` : `${px(6)}px ${px(9)}px`,
         minHeight: px(minHeight ?? (sub ? 32 : 42)),
-        borderRadius: px(radius ?? (sub ? 8 : 10)),
+        // Core: rows and their highlights are square.
+        borderRadius: px(radius ?? 0),
         overflow: "visible", lineHeight: 1.2, color: "#fff",
         fontSize: px(sub ? 12 : 13),
         opacity: disabled ? 0.5 : 1,
-        background: active
-          ? hexA(c, 0.18)
-            : focused ? GUNMETAL_RAISED : embedded ? "transparent" : GUNMETAL,
-        // Anneau seul (crimson), sans agrandissement ni lueur : ces rangées vivent
-        // dans des listes qui défilent, où tout ce qui dépasse est coupé net et
-        // dessinait un 2e cadre — même correctif que les listes de la vue
-        // agrandie (#43, moi952).
+        // Core selection: raised gunmetal plus the square bar in the row's colour.
+        background: active || focused ? GUNMETAL_RAISED : embedded ? "transparent" : GUNMETAL,
+        // Core focus for rows: raised, crimson bar on the left, no movement —
+        // ces rangées vivent dans des listes qui défilent, où tout ce qui dépasse
+        // est coupé net (#43, moi952).
         ...listHalo(focused),
+        ...(active && !focused ? { boxShadow: `inset 4px 0 0 ${c}` } : {}),
       }}
     >
       {children}
     </Btn>
   );
+}
+
+// The look of a selectable row or tab outside RowBtn (expanded view, server
+// hub): gunmetal at rest, raised gunmetal with Core's square crimson bar when
+// selected, and the list lift when focused. No tinted fills, no rings.
+export function rowLook(active: boolean, focused: boolean, rest: string = GUNMETAL) {
+  return {
+    borderRadius: 0,
+    background: active || focused ? GUNMETAL_RAISED : rest,
+    ...listHalo(focused),
+    ...(active && !focused ? { boxShadow: `inset 4px 0 0 ${CRIMSON}` } : {}),
+  };
 }
 
 // Bouton d'action compact DANS un bloc (couper le son de quelqu'un, regarder
@@ -565,7 +581,7 @@ export function InlineBtn({ on, color, tone, big, disabled, onClick, title, chil
       onGamepadBlur={() => setFocused(false)}
       style={{
         width: "100%", margin: 0, padding: `${px(big ? 7 : 5)}px 0`, minHeight: px(big ? 34 : 28),
-        boxSizing: "border-box", borderRadius: px(big ? 10 : 8),
+        boxSizing: "border-box", borderRadius: 0,
         display: "flex", alignItems: "center", justifyContent: "center", gap: px(big ? 8 : 6),
         fontSize: px(big ? 12 : 11), fontWeight: 600, lineHeight: 1.2, color: on ? textOn(c) : "#fff",
         overflow: "visible", opacity: disabled ? 0.5 : 1,
@@ -599,7 +615,7 @@ export function MiniBtn({ onClick, disabled, title, compact, dmAction, onGamepad
       style={{
           margin: 0, padding: compact ? px(4) : `${px(3)}px ${px(9)}px`, minHeight: px(compact ? 28 : 26), minWidth: compact ? px(28) : 0,
           width: compact ? px(28) : undefined, flex: compact ? `0 0 ${px(28)}px` : undefined,
-        boxSizing: "border-box", borderRadius: px(8), fontSize: px(11), lineHeight: 1.2,
+        boxSizing: "border-box", borderRadius: 0, fontSize: px(11), lineHeight: 1.2,
         color: "#fff", overflow: "visible", opacity: disabled ? 0.5 : 1,
           display: "flex", alignItems: "center", justifyContent: compact ? "center" : undefined, flexShrink: compact ? 0 : undefined, gap: px(5),
           background: focused ? GUNMETAL_RAISED : compact ? "transparent" : GUNMETAL,
@@ -617,8 +633,8 @@ export function SectionLabel({ children, style }: any) {
   const { px } = useQamUi();
   return (
     <div style={{
-      fontSize: px(10), fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase",
-      opacity: 0.55, marginBottom: px(3), display: "flex", alignItems: "center", gap: px(5),
+      fontSize: px(10), fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase",
+      color: HINT, marginBottom: px(3), display: "flex", alignItems: "center", gap: px(5),
       ...(style || {}),
     }}>
       {children}
@@ -667,11 +683,11 @@ export function CollapseHeader({ open, icon, right, onClick, children }: any) {
       onGamepadBlur={() => setFocused(false)}
       style={{
         width: "100%", padding: `${px(6)}px ${px(9)}px`, fontSize: px(12),
-        minHeight: px(34), margin: 0, boxSizing: "border-box", borderRadius: px(10),
+        minHeight: px(34), margin: 0, boxSizing: "border-box", borderRadius: 0,
         display: "flex", gap: px(7), alignItems: "center", overflow: "visible",
         color: "#fff", fontWeight: open ? 700 : 500, lineHeight: 1.2,
         background: open ? GUNMETAL_RAISED : GUNMETAL,
-        border: `1px solid ${open ? hexA(ACCENT, 0.4) : GUNMETAL_RAISED}`,
+        border: "none", borderLeft: `${px(3)}px solid ${open ? ACCENT : "transparent"}`,
         ...(wide ? listHalo(focused) : focusHalo(ACCENT, focused)),
       }}
     >
@@ -698,7 +714,7 @@ export function CollapseBody({ children }: any) {
   return (
     <div style={{
       marginTop: px(4), padding: `${px(6)}px ${px(6)}px ${px(2)}px`,
-      borderRadius: px(10), background: "#000000",
+      borderRadius: 0, background: "#000000",
       display: "flex", flexDirection: "column", gap: px(6),
     }}>
       {children}

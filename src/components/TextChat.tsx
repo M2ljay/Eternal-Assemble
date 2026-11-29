@@ -516,7 +516,7 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
   const rowStyle = {
     display: "block", textAlign: "left" as const, width: "100%", color: "#fff",
     marginBottom: 8, marginTop: 0, fontSize: px(14), lineHeight: 1.35, minHeight: 0,
-    borderRadius: 6, padding: `${px(4)}px ${px(6)}px`, boxSizing: "border-box" as const,
+    borderRadius: 0, padding: `${px(4)}px ${px(6)}px`, boxSizing: "border-box" as const,
     background: focused ? "#2A2F36" : "transparent",
     boxShadow: focused ? "inset 3px 0 0 #D7263D" : "none",
     transition: "background .08s ease, box-shadow .08s ease",
@@ -1210,7 +1210,7 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
             // défilement), rendus par la marge négative : la liste reste alignée.
             margin: "4px -3px 0", padding: 3, boxSizing: "border-box", WebkitOverflowScrolling: "touch" } as any}>
             {dms.map((ch) => (
-              <Focusable key={ch.id} flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ display: "flex", alignItems: "center", paddingRight: px(5), borderRadius: px(10), background: "#1A1D21", marginBottom: px(4) }}>
+              <Focusable key={ch.id} flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ display: "flex", alignItems: "center", paddingRight: px(5), borderRadius: 0, background: "#1A1D21", marginBottom: px(4) }}>
                 <RowBtn flex embedded onClick={() => openChannel(ch.id, ch.name, true)}>
                   <DMAvatar ch={ch} />
                   <span style={{ flex: 1, textAlign: "left", fontSize: px(13), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ch.name}</span>

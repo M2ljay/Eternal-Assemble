@@ -29,7 +29,7 @@ export function SendBtn({ disabled, onClick, children }: { disabled?: boolean; o
       style={{
         flex: "1 1 0", minWidth: 0, padding: "6px 0", fontSize: 13, minHeight: 0,
         color: "#fff", textAlign: "center", boxSizing: "border-box",
-        borderRadius: 8, margin: 0, overflow: "visible",
+        borderRadius: 0, margin: 0, overflow: "visible",
         background: focused ? "#2A2F36" : "#1A1D21",
         opacity: disabled ? 0.5 : 1,
         ...focusHalo(ACCENT, focused),
@@ -718,7 +718,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
         {replyTarget && (
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginTop: 8, padding: "4px 8px",
-            borderRadius: 6, background: "#1A1D21", fontSize: 11,
+            borderRadius: 0, background: "#1A1D21", fontSize: 11,
           }}>
             <span style={{ flex: 1, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               ↩ {t("replying_to", { name: replyTarget.author })}

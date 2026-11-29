@@ -202,7 +202,7 @@ function CaptchaSolverModal({ closeModal, context }: { closeModal?: () => void; 
 
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center",
-          padding: "8px 12px", borderRadius: 8, background: "#1A1D21",
+          padding: "8px 12px", borderRadius: 0, background: "#1A1D21",
           maxWidth: 720,
         }}>{t("captcha_title")}</div>
 

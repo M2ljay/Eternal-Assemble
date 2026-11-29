@@ -80,7 +80,7 @@ export function EventDetail({ ev, closeModal }: { ev: SCEvent; closeModal?: () =
       onFocus={() => setFocused(key)} onBlur={() => setFocused((f) => (f === key ? null : f))}
       onGamepadFocus={() => setFocused(key)} onGamepadBlur={() => setFocused((f) => (f === key ? null : f))}
       style={{
-        padding: "6px 14px", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "#fff",
+        padding: "6px 14px", borderRadius: 0, fontSize: 13, fontWeight: 600, color: "#fff",
         opacity: busy ? 0.5 : 1,
         background: focused === key ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused === key),
@@ -185,7 +185,7 @@ function EventRow({ ev }: { ev: SCEvent }) {
   return (
     <Focusable flow-children="row" style={{ display: "flex", gap: px(4), marginBottom: px(3), minWidth: 0 }}>
       {focusable("open", open, {
-        flex: 1, minWidth: 0, padding: `${px(5)}px ${px(7)}px`, borderRadius: px(8),
+        flex: 1, minWidth: 0, padding: `${px(5)}px ${px(7)}px`, borderRadius: 0,
         background: focused === "open" ? "#2A2F36" : "#1A1D21",
       }, (
         <>
@@ -205,7 +205,7 @@ function EventRow({ ev }: { ev: SCEvent }) {
       {/* Raccourci : un événement EN COURS se rejoint sans passer par la fiche. */}
       {live && ev.channel_id ? focusable("join", join, {
         flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center",
-        padding: `0 ${px(9)}px`, borderRadius: px(8), fontSize: px(11), fontWeight: 700,
+        padding: `0 ${px(9)}px`, borderRadius: 0, fontSize: px(11), fontWeight: 700,
         color: "#fff", opacity: busy ? 0.5 : 1,
         background: focused === "join" ? "#2A2F36" : "#1A1D21",
       }, t("event_join")) : null}
@@ -242,7 +242,7 @@ export function EventsPanel() {
         onGamepadBlur={() => setFocused(false)}
         style={{
           display: "flex", alignItems: "center", gap: 6, padding: `${px(4)}px ${px(6)}px`,
-          borderRadius: 6, fontSize: px(12), fontWeight: 600,
+          borderRadius: 0, fontSize: px(12), fontWeight: 600,
           background: focused ? "#2A2F36" : "#1A1D21",
           ...focusHalo(ACCENT, focused, 1.0),
         }}

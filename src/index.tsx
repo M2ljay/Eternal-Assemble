@@ -45,6 +45,7 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
 import { ACCENT, DANGER, Notice, focusHalo, setVeilAlpha } from "./components/Styled";
+import { LIFT_SHADOW } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
@@ -125,7 +126,7 @@ const BtnTab = DialogButton as any;
 
 // Onglet de navigation (Vocal/Conversations, Serveurs/MP). Texte blanc forcé :
 // sinon le focus natif du DialogButton met un fond clair + texte sombre =
-// illisible. On pilote nous-mêmes le fond actif/focus (bleu Discord + anneau).
+// illisible. On pilote nous-mêmes le fond actif/focus (Core : soulignement crimson, focus en relief).
 //
 // #43 (moi952) : « il m'a fallu du temps pour comprendre que vocal et textuel
 // étaient des onglets » — trois boutons alignés, dont un à peine plus bleu, ne
@@ -137,9 +138,11 @@ const BtnTab = DialogButton as any;
 const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children }: any) => {
   const { px } = useQamUi();
   const halo = focusHalo(ACCENT, focused);
+  // Core: the active tab carries the crimson underline; focus is the lift's
+  // shadow (no ring), composed with the underline.
   const shadow = [
     active ? `inset 0 -${px(3)}px 0 ${ACCENT}` : "",
-    focused ? `0 0 0 2px ${ACCENT}` : "",
+    focused ? LIFT_SHADOW : "",
   ].filter(Boolean).join(", ") || "none";
   return (
   <BtnTab noFocusRing
@@ -152,7 +155,7 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
       flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(8)}px 0`,
       fontSize: fontSize ?? px(13), minHeight: px(40), boxSizing: "border-box",
       overflow: "visible", lineHeight: 1.2,
-      borderRadius: px(8),
+      borderRadius: 0,
       color: active || focused ? "#fff" : "#9AA4AE",
       background: active || focused ? "#2A2F36" : "transparent",
       fontWeight: active ? 700 : 400,
@@ -175,7 +178,7 @@ const TabRow = ({ children }: any) => (
     flow-children="row"
     style={{
       display: "flex", gap: 4, marginBottom: 6, width: "100%", boxSizing: "border-box",
-      padding: 3, borderRadius: 10, background: "rgba(0,0,0,.17)",
+      padding: 3, borderRadius: 0, background: "transparent", borderBottom: "1px solid #1A1D21",
     }}
   >
     {children}
@@ -195,7 +198,7 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
     style={{
       width: "100%", margin: 0, padding: `${px(8)}px 0`, fontSize: px(13), minHeight: px(40),
       boxSizing: "border-box", overflow: "visible", lineHeight: 1.2, color: "#fff",
-      background: focused ? "#2A2F36" : "#1A1D21",
+      borderRadius: 0, background: focused ? "#2A2F36" : "#1A1D21",
       ...focusHalo(ACCENT, focused),
     }}
   >
@@ -523,7 +526,7 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
           // Blanc forcé : le focus natif du DialogButton passe le texte en
           // sombre alors qu'on garde un fond foncé → pseudo illisible.
           color: "#fff",
-          borderRadius: px(10), background: focused === "name" ? "#2A2F36" : "transparent",
+          borderRadius: 0, background: focused === "name" ? "#2A2F36" : "transparent",
           ...focusHalo(ACCENT, focused === "name"),
         }}
       >
@@ -564,12 +567,12 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
                   flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(8)}px 0`, fontSize: px(18), minHeight: px(40),
                   boxSizing: "border-box", overflow: "visible",
                   // Core: the status shows as its coloured icon; the chosen one sits on a
-                  // raised gunmetal tile with a steel outline, focus is the crimson ring.
-                  background: selected ? "#2A2F36" : "#1A1D21",
-                  opacity: selected ? 1 : 0.5,
-                  border: selected ? "2px solid #C9D1D9" : "2px solid transparent",
-                  boxShadow: isF ? "0 0 0 2px #D7263D" : "none",
-                  transform: isF ? "scale(1.12)" : "scale(1)",
+                  // raised gunmetal tile with the crimson underline, focus is the lift.
+                  borderRadius: 0, border: "none",
+                  background: selected || isF ? "#2A2F36" : "#1A1D21",
+                  opacity: selected || isF ? 1 : 0.5,
+                  boxShadow: [selected ? `inset 0 -${px(3)}px 0 #D7263D` : "", isF ? LIFT_SHADOW : ""].filter(Boolean).join(", ") || "none",
+                  transform: isF ? "translateY(-2px)" : "none",
                   transition: "transform .08s ease, box-shadow .08s ease, opacity .08s ease",
                   zIndex: isF ? 1 : 0,
                 }}
@@ -1437,7 +1440,7 @@ const LogoutSection = () => {
     onBlur: () => setFocused((f: string | null) => (f === key ? null : f)),
     style: {
       margin: 0, padding: "5px 0", minHeight: 0, fontSize: 11, fontWeight: 600,
-      borderRadius: 6, color: "#fff", background: bg,
+      borderRadius: 0, color: "#fff", background: bg,
       ...focusHalo(DANGER, focused === key, 1, true),
       ...extra,
     },

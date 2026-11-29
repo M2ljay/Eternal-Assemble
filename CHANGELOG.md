@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- Core look, second pass (board 3c, "Discord in Core's look"). Visual only: no
+  behaviour, text or credit changes.
+  - The expanded view is black with stars. Its root carries the class
+    `assemble-core-page`, which Core can list as a page host to draw its
+    animated Starfield inside; until Core marks it (`data-core-ui-host="1"`),
+    a still field of faint stars stands in. The window floats, so it takes
+    Core's 10 px radius.
+  - Square side rail: black, gunmetal plus a 4 px crimson bar on the selected
+    section, raised gunmetal on focus. No rounded pill, no crimson fill.
+  - The page title carries the crimson underline of Core's tabs on a gunmetal
+    rule; hints and section labels are hint grey small caps.
+  - Rows (servers, channels, DMs, events, friends) and their highlights are
+    square; a selected row is raised with the crimson bar. Server icons are
+    square at rest (still round once open); icons without art are gunmetal.
+  - Focus is Core's lift everywhere (a 2 px raise over a soft shadow, filled
+    controls brighten; rows in scrolling lists keep still and show the crimson
+    bar). The crimson focus ring is gone.
+  - Voice status (Quick Access) is one floating gunmetal card: "Join last
+    channel" is the crimson button, older channels and the mute/deafen/leave
+    controls are square raised buttons.
+  - Buttons, tabs and section headers are square; floating cards, toasts and
+    overlays keep 10 px. The CAPTCHA warning uses the Core amber bar instead of
+    a yellow box.
+
 ## 1.0.4
 
 - Play Retro Games Club: `window.__eternalAssemble.openClubCompletion` (version 1)

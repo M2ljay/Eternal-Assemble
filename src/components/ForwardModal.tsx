@@ -42,7 +42,7 @@ function TargetRow({ target, busy, onPick }: { target: Target; busy: boolean; on
       onGamepadBlur={() => setFocused(false)}
       style={{
         display: "flex", alignItems: "center", gap: 6, padding: "5px 8px",
-        borderRadius: 6, marginBottom: 2, opacity: busy ? 0.5 : 1,
+        borderRadius: 0, marginBottom: 2, opacity: busy ? 0.5 : 1,
         background: focused ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused, 1.0),
       }}

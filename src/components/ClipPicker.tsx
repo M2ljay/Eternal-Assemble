@@ -110,7 +110,7 @@ function PagerBtn({ label, title, disabled, onClick }: {
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
       style={{
-        minWidth: 44, padding: "2px 10px", minHeight: 0, borderRadius: 8, margin: 0,
+        minWidth: 44, padding: "2px 10px", minHeight: 0, borderRadius: 0, margin: 0,
         fontSize: 18, lineHeight: "24px", opacity: disabled ? 0.35 : 1,
         color: "#fff", overflow: "visible",
         background: focused ? "#2A2F36" : "#1A1D21",
@@ -169,7 +169,7 @@ function ClipPickerModal({ channelId, closeModal }: { channelId: string; closeMo
       <div style={{ maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center", marginBottom: 10,
-          padding: "8px 12px", borderRadius: 8, background: "#1A1D21",
+          padding: "8px 12px", borderRadius: 0, background: "#1A1D21",
         }}>{t("share_clip")}</div>
 
         {clips === null && (

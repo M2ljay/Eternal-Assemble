@@ -12,12 +12,12 @@ export function MuteButton() {
   const [focused, setFocused] = useState(false);
   const muted = !!state?.me?.is_muted;
   const icon = muted ? <FaMicrophoneAltSlash size={px(20)} /> : <FaMicrophoneAlt size={px(20)} />;
-  // Shared voice-toolbar look: white icon, solid red when active (muted),
-  // crimson ring on gamepad focus.
+  // Shared voice-toolbar look: white icon, solid crimson when active (muted),
+  // Core's lift on gamepad focus.
   const style = {
     ...toolbarBtnStyle(px),
     display: "flex", alignItems: "center", justifyContent: "center",
-    borderRadius: px(6), color: "#fff",
+    borderRadius: 0, color: "#fff",
     background: muted ? DANGER : SURFACE,
     ...focusHalo(DANGER, focused, 1.06, muted),
   };

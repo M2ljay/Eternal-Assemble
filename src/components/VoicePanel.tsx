@@ -10,12 +10,21 @@ import { VoiceBalance } from "./VoiceBalance";
 const Button = DialogButton as any;
 const Slider = SliderField as any;
 
-// Quick Access voice panel palette. Solid fills and rings only: no glow.
-const BLACK = "#000000";
+// Quick Access voice panel palette (Core). Solid fills, square controls, and
+// Core's lift for focus (a slight raise over a shadow): no ring, no glow. The
+// panel itself floats, so it takes Core's 10 px radius.
 const CRIMSON = "#D7263D";
 const CRIMSON_TEXT = "#EA5A68"; // crimson words: #D7263D text is under 4.5:1
 const STEEL = "#C9D1D9";
 const GUNMETAL = "#1A1D21";
+const RAISED = "#2A2F36";
+const LIFT = { transform: "translateY(-2px)", boxShadow: "0 6px 14px rgba(0, 0, 0, 0.6)" };
+const lift = (focused: boolean, filled = false) => ({
+  ...(focused ? LIFT : { transform: "none", boxShadow: "none" }),
+  filter: focused && filled ? "brightness(1.15)" : "none",
+  position: "relative" as const, zIndex: focused ? 1 : 0,
+  transition: "transform .08s ease, box-shadow .08s ease, filter .08s ease, background-color .08s ease",
+});
 const STROKE = "#3A3F46";
 const WHITE = "#FFFFFF";
 
@@ -55,11 +64,11 @@ const ControlButton = memo(function ControlButton({ method, label, icon: Icon, a
     aria-pressed={danger ? undefined : !!active} onClick={() => onAct(method)}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)}
-    style={{ flex: "1 1 0", minWidth: 0, minHeight: 64, margin: 0, padding: "10px 4px", borderRadius: 10,
+    style={{ flex: "1 1 0", minWidth: 0, minHeight: 64, margin: 0, padding: "10px 4px", borderRadius: 0,
       boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: 6, whiteSpace: "normal", overflowWrap: "anywhere", fontSize: 13, fontWeight: 650, lineHeight: 1.2,
-      background: active ? CRIMSON : GUNMETAL, color: danger && !active ? CRIMSON : WHITE,
-      border: "none", boxShadow: focused ? `inset 0 0 0 2px ${active ? WHITE : CRIMSON}` : "none" }}>
+      background: active ? CRIMSON : RAISED, color: danger && !active ? CRIMSON_TEXT : WHITE,
+      border: "none", ...lift(focused, true) }}>
     <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}><Icon /></span>{label}
   </Button>;
 });
@@ -87,8 +96,8 @@ const MemberRow = memo(function MemberRow({ id, name, isSelf, status, speaking, 
     </span>
   </>;
   const style = { display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 40, margin: 0,
-    padding: "8px 10px 8px 7px", boxSizing: "border-box" as const, borderRadius: 8, fontSize: 13, textAlign: "left" as const,
-    background: GUNMETAL, color: WHITE, border: "none",
+    padding: "8px 10px 8px 7px", boxSizing: "border-box" as const, borderRadius: 0, fontSize: 13, textAlign: "left" as const,
+    background: focused || expanded ? RAISED : "transparent", color: WHITE, border: "none",
     borderLeft: `3px solid ${focused || expanded ? CRIMSON : "transparent"}` };
   const aria = [name, isSelf ? t("voice_you") : "", label].filter(Boolean).join(", ");
   // Discord applies no local volume to your own voice, so your row is not a control.
@@ -117,8 +126,8 @@ function MemberVolume({ id }: { id: string }) {
     setVolume(value);
     call("set_user_volume", id, value, "default").catch(() => {});
   }, [id]);
-  return <div className="steamcord-slider" style={{ padding: "2px 12px 4px", background: GUNMETAL,
-    borderRadius: "0 0 8px 8px", borderLeft: `3px solid ${CRIMSON}`, boxSizing: "border-box" }}>
+  return <div className="steamcord-slider" style={{ padding: "2px 12px 4px", background: RAISED,
+    borderRadius: 0, borderLeft: `3px solid ${CRIMSON}`, boxSizing: "border-box" }}>
     <Slider label={t("voice_member_volume", { value: volume ?? 100 })} value={volume ?? 100}
       min={0} max={200} step={5} disabled={volume === null} onChange={change} bottomSeparator="none" />
   </div>;
@@ -156,13 +165,14 @@ function IdleVoice() {
           onFocus={() => setFocus(key)} onBlur={() => setFocus(null)}
           onGamepadFocus={() => setFocus(key)} onGamepadBlur={() => setFocus(null)}
           style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", margin: 0, boxSizing: "border-box",
-            minHeight: index === 0 ? 56 : 44, padding: "8px 12px", borderRadius: 10, textAlign: "left", border: "none",
-            background: GUNMETAL, color: WHITE, boxShadow: focus === key ? `inset 0 0 0 2px ${CRIMSON}` : "none" }}>
+            minHeight: index === 0 ? 56 : 44, padding: "8px 12px", borderRadius: 0, textAlign: "left", border: "none",
+            // Core: the last channel is the crimson Join button; older ones are raised rows.
+            background: index === 0 ? CRIMSON : RAISED, color: WHITE, ...lift(focus === key, true) }}>
           <FaSignInAlt aria-hidden="true" style={{ flexShrink: 0, fontSize: index === 0 ? 18 : 14 }} />
           <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: index === 0 ? 14 : 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis",
               whiteSpace: "nowrap" }}>{title}</span>
-            {sub && <span style={{ fontSize: 11, color: STEEL, overflow: "hidden", textOverflow: "ellipsis",
+            {sub && <span style={{ fontSize: 11, color: index === 0 ? WHITE : STEEL, overflow: "hidden", textOverflow: "ellipsis",
               whiteSpace: "nowrap" }}>{sub}</span>}
           </span>
         </Button>;
@@ -172,8 +182,8 @@ function IdleVoice() {
   </section>;
 }
 
-const panelStyle = { margin: "12px 0 16px", padding: 12, borderRadius: 12, background: BLACK,
-  border: `1px solid ${GUNMETAL}`, minWidth: 0 };
+const panelStyle = { margin: "12px 0 16px", padding: 12, borderRadius: 10, background: GUNMETAL,
+  border: "none", minWidth: 0 };
 
 // "Who's in my voice channel and am I muted?" at a glance. `idle` shows the
 // not-in-a-channel card with recent channels; elsewhere nothing is rendered.

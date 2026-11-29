@@ -59,7 +59,7 @@ export function TinyIconBtn({ onClick, disabled, title, children }: { onClick: (
       style={{
         width: s, minWidth: s, height: s, padding: 0, margin: 0, minHeight: s,
         display: "flex", alignItems: "center", justifyContent: "center",
-        overflow: "visible", lineHeight: 1, borderRadius: px(8), color: "#fff",
+        overflow: "visible", lineHeight: 1, borderRadius: 0, color: "#fff",
         opacity: disabled ? 0.25 : 1, fontSize: px(13), flexShrink: 0,
         background: focused ? "#2A2F36" : "#1A1D21",
         ...focusHalo(ACCENT, focused, 1.06),
@@ -70,7 +70,7 @@ export function TinyIconBtn({ onClick, disabled, title, children }: { onClick: (
   );
 }
 
-// Icône de serveur. Reprend le geste de Discord : carré arrondi au repos,
+// Icône de serveur. Reprend le geste de Discord : carré au repos (Core : square),
 // CERCLE quand le serveur est ouvert — un repère visuel gratuit, on voit lequel
 // est déplié sans lire le chevron. Exportée : l'onglet textuel affiche la même
 // liste de serveurs et doit la dessiner pareil (#45).
@@ -79,7 +79,7 @@ export function GuildIcon({ id, icon, name, open, size }: {
 }) {
   const { px } = useQamUi();
   const ic = size ?? px(26);
-  const radius = open ? "50%" : `${px(9)}px`;
+  const radius = open ? "50%" : 0;
   const common = {
     width: ic, height: ic, borderRadius: radius, flexShrink: 0,
     transition: "border-radius .12s ease",
@@ -90,7 +90,7 @@ export function GuildIcon({ id, icon, name, open, size }: {
   }
   return (
     <div style={{
-      ...common, background: ACCENT,
+      ...common, background: "#2A2F36",
       display: "flex", alignItems: "center", justifyContent: "center",
       fontSize: px(12), fontWeight: 700, color: "#fff",
     }}>{name[0]}</div>
@@ -125,7 +125,7 @@ function GuildRowBtn({ guild, totalActive, expanded, onClick, flex }: {
 export function FolderIcon({ folder, guilds, open, size }: {
   folder: GuildFolder; guilds: { id: string; name: string; icon?: string | null }[]; open: boolean; size: number;
 }) {
-  const tile = { width: size, height: size, flexShrink: 0, borderRadius: Math.round(size * 0.32), background: "#000000", boxSizing: "border-box" as const };
+  const tile = { width: size, height: size, flexShrink: 0, borderRadius: 0, background: "#000000", boxSizing: "border-box" as const };
   if (open || guilds.length === 0)
     return <span style={{ ...tile, display: "flex", alignItems: "center", justifyContent: "center", fontSize: Math.round(size * 0.58), color: folderColor(folder) }}><IcFolder /></span>;
   const cell = Math.floor((size - 3 * Math.max(2, size * 0.08)) / 2);
@@ -134,7 +134,7 @@ export function FolderIcon({ folder, guilds, open, size }: {
     <span style={{ ...tile, padding: gap, display: "grid", gridTemplateColumns: `${cell}px ${cell}px`, gridAutoRows: `${cell}px`, gap }}>
       {guilds.slice(0, 4).map((g) => g.icon
         ? <img key={g.id} src={`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.webp?size=32`} width={cell} height={cell} style={{ borderRadius: "50%", objectFit: "cover" }} />
-        : <span key={g.id} style={{ width: cell, height: cell, borderRadius: "50%", background: ACCENT, color: "#fff", fontSize: Math.round(cell * 0.6), fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{g.name[0]}</span>)}
+        : <span key={g.id} style={{ width: cell, height: cell, borderRadius: "50%", background: "#2A2F36", color: "#fff", fontSize: Math.round(cell * 0.6), fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{g.name[0]}</span>)}
     </span>
   );
 }

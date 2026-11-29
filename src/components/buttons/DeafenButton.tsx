@@ -17,7 +17,7 @@ export function DeafenButton() {
   const style = {
     ...toolbarBtnStyle(px),
     display: "flex", alignItems: "center", justifyContent: "center",
-    borderRadius: px(6), color: "#fff",
+    borderRadius: 0, color: "#fff",
     background: deafened ? DANGER : SURFACE,
     ...focusHalo(DANGER, focused, 1.06, deafened),
   };

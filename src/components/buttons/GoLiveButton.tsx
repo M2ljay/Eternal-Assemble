@@ -80,7 +80,7 @@ export function GoLiveButton() {
         boxSizing: "border-box", overflow: "visible",
         display: "flex", alignItems: "center", justifyContent: "center", gap: px(8),
         fontSize: px(13), fontWeight: 600,
-        color: "#fff", borderRadius: px(6),
+        color: "#fff", borderRadius: 0,
         background: live ? DANGER : (focused ? SURFACE_RAISED : SURFACE),
         opacity: coolingDown ? 0.5 : 1,
         ...focusHalo(live ? DANGER : ACCENT, focused, 1, live),
