@@ -119,11 +119,11 @@ function QamThreadRow({ thread, onOpen }: { thread: ThreadInfo; onOpen: (t: Thre
 
 // Rangée et bouton du QAM pour la liste des fils.
 const QamRow: RowComp = ({ onClick, active, children }) => <RowBtn sub active={active} onClick={onClick}>{children}</RowBtn>;
-const QamBtn: BtnComp = ({ onClick, on, disabled, children }) => <div style={{ flexShrink: 0 }}><InlineBtn on={on} disabled={disabled} onClick={onClick}><span style={{ padding: "0 8px", whiteSpace: "nowrap" }}>{children}</span></InlineBtn></div>;
+const QamBtn: BtnComp = ({ onClick, on, disabled, children }) => <div style={{ flexShrink: 0 }}><InlineBtn big on={on} disabled={disabled} onClick={onClick}><span style={{ padding: "0 8px", whiteSpace: "nowrap" }}>{children}</span></InlineBtn></div>;
 
 function QamThreadList({ channelId, channelName, forum, onOpen }: { channelId: string; channelName: string; forum: boolean; onOpen: (t: ThreadInfo) => void }) {
   const { px } = useQamUi();
-  return <div style={{ marginLeft: px(14) }}><ThreadBrowser channelId={channelId} channelName={channelName} forum={forum} onOpen={onOpen} Row={QamRow} Btn={QamBtn} size={px(12)} /></div>;
+  return <div style={{ marginTop: px(4) }}><ThreadBrowser channelId={channelId} channelName={channelName} forum={forum} onOpen={onOpen} Row={QamRow} Btn={QamBtn} size={px(12)} /></div>;
 }
 interface DMRecipient { id: string; username: string; avatar: string | null; }
 interface DMChannel {
@@ -1237,7 +1237,7 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
       {guilds && guilds.length === 0 && <Notice>{t("no_channels")}</Notice>}
       {guilds && guilds.length > 0 && (
         <>
-          <Focusable flow-children="row" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 4, marginBottom: 4 }}>
+          <Focusable flow-children="row" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8 }}>
             {(showHidden || hiddenCount > 0) && (
               <MiniBtn
                 onClick={() => setShowHidden(s => !s)}
@@ -1249,9 +1249,9 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
             )}
             <TinyIconBtn
               onClick={() => setEditMode(m => !m)}
-              title={editMode ? t("servers_edit_done") : t("servers_edit_mode")}
+              title={editMode ? t("servers_edit_done") : t("servers_edit_mode")} tool
             >
-              <span style={{ color: editMode ? "#D7263D" : undefined }}><IcReorder /></span>
+              <span style={{ color: editMode ? "#EA5A68" : undefined, display: "flex" }}><IcReorder /></span>
             </TinyIconBtn>
           </Focusable>
           <div ref={fillList.ref} style={{ maxHeight: fillList.height, overflowY: "scroll", margin: "4px -3px 0", padding: 3, boxSizing: "border-box", WebkitOverflowScrolling: "touch" } as any}>

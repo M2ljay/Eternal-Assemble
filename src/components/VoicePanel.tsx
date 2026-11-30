@@ -182,7 +182,8 @@ function IdleVoice() {
   </section>;
 }
 
-const panelStyle = { margin: "12px 0 16px", padding: 12, borderRadius: 10, background: GUNMETAL,
+// Core: a panel in the QAM column is square gunmetal (10 px is for floating things).
+const panelStyle = { margin: "12px 0 16px", padding: 12, borderRadius: 0, background: GUNMETAL,
   border: "none", minWidth: 0 };
 
 // "Who's in my voice channel and am I muted?" at a glance. `idle` shows the

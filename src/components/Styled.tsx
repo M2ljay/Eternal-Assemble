@@ -7,7 +7,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown } from "./Icons";
 import { steamClassNames } from "../steamCompat";
-import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, LIFT_SHADOW, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, textOn } from "../palette";
+import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, LIFT_SHADOW, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
 
 const Btn = DialogButton as any;
 
@@ -470,6 +470,42 @@ export function useSliderClipFix() {
   }, []);
 }
 
+// Native Decky fields inside Assemble's QAM (the Browse dropdown, the forum
+// search) drawn in Core's look: square gunmetal, steel text, raised with the
+// crimson bar when focused, never Steam's grey box or ring. Scoped to our own
+// classes so Steam's and other plugins' fields are untouched; injected into the
+// element's own document, like the slider fix above. Core may repaint native
+// Decky controls itself; these rules use the same colours.
+const coreFieldCss = () => {
+  const cls = (name: string) => ":is(" + steamClassNames(name).map((n) => "." + CSS.escape(n)).join(",") + ")";
+  const focus = ":is(.gpfocus,.gpfocuswithin,:focus,:focus-visible,:focus-within)";
+  return [
+    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")}){background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}`,
+    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")})${focus}{background:${GUNMETAL_RAISED}!important;color:#fff!important;box-shadow:inset 4px 0 0 ${CRIMSON},${LIFT_SHADOW}!important}`,
+    `.assemble-search,.assemble-search *{min-width:0!important}`,
+    `.assemble-search ${cls("Field")}{padding:0!important;margin:0!important;background:transparent!important;border:none!important}`,
+    `.assemble-search ${cls("Field")}::before,.assemble-search ${cls("Field")}::after{display:none!important}`,
+    `.assemble-search ${cls("FieldLabelRow")}{display:block!important;padding:0!important}`,
+    `.assemble-search ${cls("FieldChildren")}{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}`,
+    `.assemble-search input{display:block!important;width:100%!important;box-sizing:border-box!important;background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:0!important;outline:none!important;box-shadow:none!important;padding:8px 10px!important}`,
+    `.assemble-search input::placeholder{color:${HINT}!important;opacity:1!important}`,
+    `.assemble-search ${focus} input,.assemble-search input${focus}{background:${GUNMETAL_RAISED}!important;color:#fff!important;box-shadow:inset 4px 0 0 ${CRIMSON}!important}`,
+  ].join("");
+};
+
+export function useCoreFieldLook() {
+  return useCallback((el: HTMLElement | null) => {
+    const doc = el && el.ownerDocument;
+    if (!doc || doc.getElementById("assemble-core-fields")) return;
+    try {
+      const style = doc.createElement("style");
+      style.id = "assemble-core-fields";
+      style.textContent = coreFieldCss();
+      doc.head.appendChild(style);
+    } catch (_) { /* cosmetic only: Steam's own field look stays */ }
+  }, []);
+}
+
 export function Card({ tint, active, children, style }: any) {
   const { px } = useQamUi();
   const c = tint || ACCENT;
@@ -490,15 +526,15 @@ export function Card({ tint, active, children, style }: any) {
   );
 }
 
-// Rail d'accent vertical : rattache un contenu à CE qui le précède (salons
-// d'un serveur déplié, aperçu sous un pseudo). Sans lui, dès qu'on a fait
-// défiler un peu, une liste imbriquée se confond avec la liste parente.
-export function Rail({ children, color }: any) {
+// Retrait d'une liste imbriquée (salons d'un serveur déplié, aperçu sous un
+// pseudo). Core: crimson marks selection and focus only, so the nesting is an
+// indent with no line of its own (a crimson rule here read as a stray bar
+// once the parent row had scrolled away). `color` is accepted and unused.
+export function Rail({ children }: any) {
   const { px } = useQamUi();
   return (
     <div style={{
-      marginLeft: px(13), marginTop: px(3), paddingLeft: px(9),
-      borderLeft: `${px(2)}px solid ${hexA(color || ACCENT, 0.35)}`,
+      marginLeft: px(12), marginTop: px(3),
     }}>
       {children}
     </div>

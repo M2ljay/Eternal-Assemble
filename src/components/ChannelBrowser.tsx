@@ -43,10 +43,14 @@ export function MemberAvatars({ members }: { members: ChannelMember[] }) {
 // bouton principal de la rangée pour ne pas intercepter son clic. Exportée :
 // l'onglet textuel réutilise le même mécanisme réordonner/masquer (mêmes prefs
 // backend, cf. main.py _apply_guild_prefs).
-export function TinyIconBtn({ onClick, disabled, title, children }: { onClick: () => void; disabled?: boolean; title?: string; children: any }) {
+// `tool` : bouton de la barre au-dessus d'une liste (réorganiser, rafraîchir).
+// Core : carré en relief (#2A2F36) à la taille d'un vrai bouton ; le focus le
+// soulève et pose la barre crimson en bas.
+export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onClick: () => void; disabled?: boolean; title?: string; tool?: boolean; children: any }) {
   const { px } = useQamUi();
   const [focused, setFocused] = useState(false);
-  const s = px(28);
+  const s = px(tool ? 40 : 28);
+  const halo = focusHalo(ACCENT, focused, 1.06);
   return (
     <Btn noFocusRing
       onClick={(e: any) => { e?.stopPropagation?.(); if (!disabled) onClick(); }}
@@ -60,9 +64,10 @@ export function TinyIconBtn({ onClick, disabled, title, children }: { onClick: (
         width: s, minWidth: s, height: s, padding: 0, margin: 0, minHeight: s,
         display: "flex", alignItems: "center", justifyContent: "center",
         overflow: "visible", lineHeight: 1, borderRadius: 0, color: "#fff",
-        opacity: disabled ? 0.25 : 1, fontSize: px(13), flexShrink: 0,
-        background: focused ? "#2A2F36" : "#1A1D21",
-        ...focusHalo(ACCENT, focused, 1.06),
+        opacity: disabled ? 0.25 : 1, fontSize: px(tool ? 18 : 13), flexShrink: 0,
+        background: tool || focused ? "#2A2F36" : "#1A1D21",
+        ...halo,
+        ...(tool && focused ? { boxShadow: `inset 0 -${px(3)}px 0 ${ACCENT}, ${halo.boxShadow}` } : {}),
       }}
     >
       {children}
@@ -306,7 +311,7 @@ export function ChannelBrowser() {
 
   return (
     <div>
-      <Focusable flow-children="row" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 4, marginBottom: 4 }}>
+      <Focusable flow-children="row" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8 }}>
         {(showHidden || hiddenCount > 0) && (
           <MiniBtn
             onClick={() => setShowHidden(s => !s)}
@@ -318,11 +323,11 @@ export function ChannelBrowser() {
         )}
         <TinyIconBtn
           onClick={() => setEditMode(m => !m)}
-          title={editMode ? t("servers_edit_done") : t("servers_edit_mode")}
+          title={editMode ? t("servers_edit_done") : t("servers_edit_mode")} tool
         >
-          <span style={{ color: editMode ? "#D7263D" : undefined }}><IcReorder /></span>
+          <span style={{ color: editMode ? "#EA5A68" : undefined, display: "flex" }}><IcReorder /></span>
         </TinyIconBtn>
-        <TinyIconBtn onClick={refresh}><IcRefresh /></TinyIconBtn>
+        <TinyIconBtn onClick={refresh} tool><IcRefresh /></TinyIconBtn>
       </Focusable>
       <div ref={fill.ref} style={{ maxHeight: fill.height, overflowY: "auto", margin: "0 -3px", padding: 3, boxSizing: "border-box" }}>
         <FolderedList guilds={visibleGuilds} flat={editMode || showHidden}

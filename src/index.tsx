@@ -22,7 +22,7 @@ import {
 import { Component, Suspense, useState, useEffect, useRef } from "react";
 import { FaDiscord } from "react-icons/fa";
 import {
-  IcBell, IcCameraVideo, IcChat, IcController, IcFolder, IcGear, IcGithub,
+  IcBell, IcCameraVideo, IcChat, IcChevronDown, IcController, IcFolder, IcGear, IcGithub,
   IcHeadphones, IcInfo, IcJoystick, IcLogout, IcMic,
   IcRefresh, IcSpeaker, IcStatus, IcUser, IcWarn,
 } from "./components/Icons";
@@ -44,8 +44,8 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, DANGER, Notice, focusHalo, setVeilAlpha } from "./components/Styled";
-import { LIFT_SHADOW } from "./palette";
+import { ACCENT, DANGER, Notice, focusHalo, setVeilAlpha, useCoreFieldLook } from "./components/Styled";
+import { HINT, LIFT_SHADOW } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
@@ -131,19 +131,16 @@ const BtnTab = DialogButton as any;
 // #43 (moi952) : « il m'a fallu du temps pour comprendre que vocal et textuel
 // étaient des onglets » — trois boutons alignés, dont un à peine plus bleu, ne
 // disent pas qu'ils sont exclusifs. On leur donne l'habillage d'onglets : coins
-// arrondis en haut seulement, actif SOULIGNÉ d'un trait d'accent qui rejoint la
+// carrés, sans fond, actif SOULIGNÉ d'un trait d'accent qui rejoint la
 // règle sous la rangée (voir TabRow), inactifs éteints. Le soulignement est un
 // boxShadow interne, donc il faut le composer à la main avec le halo de focus
 // (focusHalo écrit boxShadow) au lieu de laisser le spread l'écraser.
 const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children }: any) => {
   const { px } = useQamUi();
   const halo = focusHalo(ACCENT, focused);
-  // Core: the active tab carries the crimson underline; focus is the lift's
-  // shadow (no ring), composed with the underline.
-  const shadow = [
-    active ? `inset 0 -${px(3)}px 0 ${ACCENT}` : "",
-    focused ? LIFT_SHADOW : "",
-  ].filter(Boolean).join(", ") || "none";
+  // Core: no box behind a tab. The active tab is the crimson underline alone;
+  // a focused tab lifts and shows the same bar (no shadow box, no ring).
+  const shadow = active || focused ? `inset 0 -${px(3)}px 0 ${ACCENT}` : "none";
   return (
   <BtnTab noFocusRing
     onClick={onClick}
@@ -157,7 +154,7 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
       overflow: "visible", lineHeight: 1.2,
       borderRadius: 0,
       color: active || focused ? "#fff" : "#9AA4AE",
-      background: active || focused ? "#2A2F36" : "transparent",
+      background: "transparent",
       fontWeight: active ? 700 : 400,
       ...halo,
       boxShadow: shadow,
@@ -544,8 +541,14 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
         </div>
         <span style={{ flex: 1, minWidth: 0, textAlign: "left", fontSize: px(14), fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere" }}>{me?.global_name || me?.username}</span>
         {/* Statut courant (icône) à droite du pseudo. */}
-        <span style={{ fontSize: px(16) }}><IcStatus id={cur.id} color={cur.color} size={px(16)} /></span>
-        <span style={{ opacity: 0.4, fontSize: px(12) }}>{open ? "▲" : "▼"}</span>
+        {/* Core: the current status is a plain dot in its status colour, and the
+            caret is the hint-grey chevron used by every other list. */}
+        <span aria-hidden="true" style={{ width: px(10), height: px(10), borderRadius: "50%", flexShrink: 0,
+          background: cur.color }} />
+        <span aria-hidden="true" style={{ display: "flex", flexShrink: 0, color: HINT,
+          transform: open ? "rotate(180deg)" : "none", transition: "transform .12s ease" }}>
+          <IcChevronDown size={px(12)} />
+        </span>
       </BtnTab>
       {onExpand && <ExpandDiscordBtn onClick={onExpand} />}
       </Focusable>
@@ -1173,6 +1176,7 @@ const ContentBody = () => {
     return () => { alive = false; };
   }, []);
   const [tabFocus, setTabFocus] = useState<string | null>(null);
+  const coreFieldLook = useCoreFieldLook();
   // En appel : la vue par défaut est l'appel en cours. « Parcourir Discord »
   // bascule browsing=true pour révéler la navigation SANS quitter l'appel.
   const [browsing, setBrowsing] = useState(false);
@@ -1266,10 +1270,12 @@ const ContentBody = () => {
             focused={tabFocus === "back"} onFocus={() => setTabFocus("back")} onBlur={() => setTabFocus(null)}>
             ← {t("back_to_call")}
           </WideBtn>}
-          <div style={{ fontSize: 11, opacity: .6, marginBottom: 7 }}>{t("discord_browse")}</div>
-          <Dropdown rgOptions={[
-            { data: "servers", label: t("tab_servers") }, { data: "dms", label: t("tab_dms") },
-          ]} selectedOption={srcTab} onChange={(option: any) => setSrcTab(option.data)} />
+          <div style={{ fontSize: 11, color: HINT, marginBottom: 7 }}>{t("discord_browse")}</div>
+          <div className="assemble-dropdown" ref={coreFieldLook}>
+            <Dropdown rgOptions={[
+              { data: "servers", label: t("tab_servers") }, { data: "dms", label: t("tab_dms") },
+            ]} selectedOption={srcTab} onChange={(option: any) => setSrcTab(option.data)} />
+          </div>
           <div style={{ marginTop: 12 }}>
             <EventsPanel />
             {topTab === "voice" ? srcTab === "servers" ? <ChannelBrowser /> : <DMBrowser />

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.6
+
+- Quick Access panel, Core look (fixes from the TV photos). Visual only: no
+  behaviour, text or credit changes.
+  - The "Not in a voice channel" card and the in-call panel are square
+    gunmetal; 10 px stays for things that float.
+  - Your status beside your name is a plain dot in its status colour, and the
+    caret is the hint-grey chevron. The reorder and refresh buttons above the
+    server lists are full-size raised squares (crimson bar under them on
+    focus).
+  - Voice / Text / Settings tabs have no box: the active tab is the crimson
+    underline alone; a focused tab lifts and shows the same bar.
+  - The Browse dropdown is drawn square gunmetal with steel text, raised with
+    the crimson bar when focused (scoped to Assemble's own panel).
+  - Forum and thread lists: one full-width search field under a one-line hint
+    caption, with "+ New post" on its own full row lined up with it. Tag chips
+    are square gunmetal with steel text (a chosen tag is raised with the
+    crimson bar); a tag's own emoji is kept. Post titles are all left-aligned
+    on one line with ellipsis, tags under them in hint grey and the reply
+    count right-aligned in hint grey. The nested list no longer draws a
+    crimson rule down its left side, and loses its extra indent.
+
 ## 1.0.5
 
 - Steam menu: follows Core 3.3.12's shared menu contract. An entry that hides

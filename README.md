@@ -78,7 +78,7 @@ The package builder refuses any different runtime SHA-256. The four Vencord asse
 hashes are in `runtime/vencord/manifest.json`. The release ZIP contains all of
 these files, the source archives and the notices.
 
-The package builder creates `out/Discord_Installer-1.0.5.zip` with a per-file
+The package builder creates `out/Discord_Installer-1.0.6.zip` with a per-file
 SHA-256 manifest. Playhub can install this package through its normal plugin
 installer. Runtime settings and saved logins remain outside the plugin folder.
 Updates are managed by Playhub; the upstream self-updater cannot overwrite this

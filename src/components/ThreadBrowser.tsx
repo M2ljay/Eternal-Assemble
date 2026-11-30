@@ -5,15 +5,17 @@
 import { DialogButton, Focusable, ModalRoot, showModal, TextField } from "@decky/ui";
 import { useState } from "react";
 import { t, errCode, errText } from "../i18n";
-import { ACCENT, focusHalo } from "./Styled";
+import { ACCENT, focusHalo, useCoreFieldLook } from "./Styled";
 import { IcThread } from "./Icons";
 import { ForumTag, ThreadInfo, ThreadParent, createThread, useDebounced, useThreads } from "../threads";
-import { CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED } from "../palette";
+import { CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, STEEL } from "../palette";
 
 export type RowComp = (p: { onClick: () => void; active?: boolean; children: any }) => any;
 export type BtnComp = (p: { onClick: () => void; on?: boolean; disabled?: boolean; children: any }) => any;
 
 const ModalRootAny = ModalRoot as any;
+// aria-label goes to the input; @decky/ui's published props omit it.
+const TextFieldAny = TextField as any;
 const ONE_LINE = { overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } as const;
 const MAX_TAGS = 5;
 
@@ -29,12 +31,17 @@ function Chip({ on, onClick, size, children }: { on: boolean; onClick: () => voi
   const [focused, setFocused] = useState(false);
   return <Focusable noFocusRing onActivate={onClick} onClick={onClick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)}
-    style={{ padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.75)}px`, borderRadius: 999, fontSize: size, lineHeight: 1.2, maxWidth: "100%", ...ONE_LINE,
-      background: on ? ACCENT : focused ? GUNMETAL_RAISED : GUNMETAL, ...focusHalo(ACCENT, focused) }}>
+    // Core: a square gunmetal chip with steel text. Chosen = raised, white text
+    // and the crimson bar; focus = the lift.
+    style={{ padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.7)}px`, borderRadius: 0, fontSize: size, lineHeight: 1.2, maxWidth: "100%", ...ONE_LINE,
+      color: on || focused ? "#fff" : STEEL, fontWeight: on ? 700 : 400,
+      background: on || focused ? GUNMETAL_RAISED : GUNMETAL, ...focusHalo(ACCENT, focused),
+      ...(on ? { boxShadow: `inset 3px 0 0 ${ACCENT}${focused ? ", 0 6px 14px rgba(0, 0, 0, 0.6)" : ""}` } : {}) }}>
     {children}
   </Focusable>;
 }
 
+// The emoji is the tag's own icon (Discord's emoji_name for the tag); none is added.
 const tagLabel = (tag: ForumTag) => (tag.emoji ? tag.emoji + " " : "") + tag.name;
 
 function TagChips({ tags, selected, toggle, size }: { tags: ForumTag[]; selected: string[]; toggle: (id: string) => void; size: number }) {
@@ -91,17 +98,21 @@ export function ThreadBrowser({ channelId, channelName, forum, onOpen, Row, Btn,
   const filtered = !!name || tags.length > 0;
   const tagNames = new Map((parent?.tags ?? []).map((tag) => [tag.id, tagLabel(tag)]));
   const toggleTag = (id: string) => setTags((cur) => cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
-  const note = (text: string, color?: string) => <div style={{ padding: "6px 4px", fontSize: size - 1, opacity: color ? 1 : .55, color }}>{text}</div>;
+  const note = (text: string, color?: string) => <div style={{ padding: "6px 4px", fontSize: size - 1, color: color || HINT }}>{text}</div>;
+  const fieldLook = useCoreFieldLook();
   const openNew = () => parent && showModal(<NewThreadModal channelId={channelId} channelName={channelName} parent={parent}
     onCreated={(th) => { reload(); onOpen(th); }} />);
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 5, margin: "3px 0 6px" }}>
-    <Focusable flow-children="row" style={{ display: "flex", gap: 5, alignItems: "flex-end" }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <TextField label={t(forum ? "forum_search" : "threads_search")} value={query} onChange={(e: any) => setQuery(String(e?.target?.value ?? "").slice(0, 100))} />
-      </div>
-      {parent?.can_create && <Btn onClick={openNew}>+ {t(forum ? "forum_new_post" : "thread_new")}</Btn>}
-    </Focusable>
+    {/* One full-width search field under a one-line hint caption (Steam's own
+        label wrapped beside a shrunken field), then the create button on its
+        own full row, lined up with the field and the list. */}
+    <div className="assemble-search" ref={fieldLook} style={{ width: "100%" }}>
+      <div style={{ fontSize: size - 1, color: HINT, marginBottom: 4, ...ONE_LINE }}>{t(forum ? "forum_search" : "threads_search")}</div>
+      <TextFieldAny aria-label={t(forum ? "forum_search" : "threads_search")}
+        value={query} onChange={(e: any) => setQuery(String(e?.target?.value ?? "").slice(0, 100))} />
+    </div>
+    {parent?.can_create && <Btn onClick={openNew}>+ {t(forum ? "forum_new_post" : "thread_new")}</Btn>}
     {(parent?.tags.length ?? 0) > 0 && <TagChips tags={parent!.tags} selected={tags} toggle={toggleTag} size={size - 1} />}
     {filtered && total != null && threads && note(t("threads_results", { count: total }))}
     {threads === null ? note(t("threads_loading"))
@@ -110,16 +121,18 @@ export function ThreadBrowser({ channelId, channelName, forum, onOpen, Row, Btn,
         {threads.map((th) => {
           const labels = (th.tags ?? []).map((id) => tagNames.get(id)).filter(Boolean).slice(0, 2).join(" · ");
           return <Row key={th.id} onClick={() => onOpen(th)}>
-            <span style={{ opacity: .6, display: "flex", flexShrink: 0 }}><IcThread /></span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "block", ...ONE_LINE, opacity: th.archived ? .65 : 1 }}>{th.name}</span>
-              {labels && <span style={{ display: "block", fontSize: size - 3, opacity: .55, ...ONE_LINE }}>{labels}</span>}
+            <span style={{ color: HINT, display: "flex", flexShrink: 0 }}><IcThread /></span>
+            {/* Title left-aligned on one line, its tags under it in hint grey,
+                the reply count right-aligned in hint grey. */}
+            <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+              <span title={th.name} style={{ display: "block", textAlign: "left", ...ONE_LINE, color: th.archived ? HINT : undefined }}>{th.name}</span>
+              {labels && <span style={{ display: "block", textAlign: "left", fontSize: size - 2, color: HINT, ...ONE_LINE }}>{labels}</span>}
             </span>
-            {th.archived ? <span style={{ opacity: .5, fontSize: size - 2, flexShrink: 0 }}>{t("thread_archived")}</span>
-              : th.count ? <span style={{ opacity: .5, fontSize: size - 1, flexShrink: 0 }}>{th.count}</span> : null}
+            {th.archived ? <span style={{ color: HINT, fontSize: size - 2, flexShrink: 0, textAlign: "right" }}>{t("thread_archived")}</span>
+              : th.count ? <span style={{ color: HINT, fontSize: size - 2, flexShrink: 0, textAlign: "right", marginLeft: 4 }}>{th.count}</span> : null}
           </Row>;
         })}
-        {hasMore && <Row onClick={more}><span style={{ flex: 1, textAlign: "center", opacity: .7 }}>{loadingMore ? t("threads_loading") : t("threads_more")}</span></Row>}
+        {hasMore && <Row onClick={more}><span style={{ flex: 1, textAlign: "center", color: HINT }}>{loadingMore ? t("threads_loading") : t("threads_more")}</span></Row>}
         {error && note(t("threads_error"), CRIMSON_TEXT)}
       </>}
   </div>;
