@@ -21,6 +21,17 @@
     on one line with ellipsis, tags under them in hint grey and the reply
     count right-aligned in hint grey. The nested list no longer draws a
     crimson rule down its left side, and loses its extra indent.
+- Expanded view, Core look:
+  - The view is opaque. It sits in a black frame, so the Steam page behind
+    the modal no longer shows through, even when Core treats the view as a
+    host inside another one and clears it. Core's Starfield is drawn when Core
+    hosts the view; otherwise the still star field on black.
+  - No thin outline around the window (it keeps the 10 px floating radius).
+  - Direct message rows: one gunmetal row with everything centred vertically;
+    Call (or Join) is a raised square phone button inside the row, with the
+    lift and crimson bar on focus, instead of a separate full-height block.
+  - Side navigation: the selected item uses Core's selected style, raised
+    with the crimson bar.
 
 ## 1.0.5
 
