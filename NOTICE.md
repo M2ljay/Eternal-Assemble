@@ -1,5 +1,8 @@
 # Third-party software
 
+Assemble is M2ljay's (Eternal) fork of Discord for Playhub for Core. It keeps every
+notice below unchanged.
+
 Discord for Playhub is a Windows fork of **Steamcord**, by Necrosiak, forked at
 1.45.1 (commit `65b183e39e31c253dad7cb9b42c799d67f878f2f`) and updated to
 **1.48.2** (commit `463fee2dea363d61486edeb5e94e837aa9f97e68`). Its BSD-3-Clause

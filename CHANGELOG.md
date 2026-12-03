@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.0
+
+First Eternal release: the Discord plugin is now **Assemble**, M2ljay's (Eternal) fork
+for Core, based on Discord for Playhub by LoZazaMastro and Steamcord by Necrosiak.
+Includes everything in 1.0.6 below.
+
+- Shown as **Assemble** in Decky's Quick Access Menu; the incoming-call shortcut and
+  the reload-after-update request use the new name. Discord itself is still called
+  Discord (Steam menu entry, notifications).
+- Installs into the `eternal-assemble` folder; the release ZIP is
+  `Eternal-Assemble-<version>.zip` with a `.sha256` file, published from
+  M2ljay/Eternal-Assemble. Core installs and updates it; the settings say "Updates
+  are managed by Core."
+- On first start, copies the settings (saved Discord sign-ins included), data and logs
+  from the old `Discord` folders. It never moves, deletes or overwrites anything, runs
+  once, and skips what Assemble rebuilds (the unpacked private client and its caches).
+
 ## 1.0.6
 
 - Quick Access panel, Core look (fixes from the TV photos). Visual only: no

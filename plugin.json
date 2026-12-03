@@ -1,6 +1,6 @@
 {
-  "name": "Discord",
-  "author": "LoZazaMastro, based on Steamcord by Necrosiak",
+  "name": "Assemble",
+  "author": "M2ljay (Eternal), based on Discord for Playhub by LoZazaMastro and Steamcord by Necrosiak",
   "api_version": 1,
   "flags": [],
   "publish": {
@@ -9,6 +9,6 @@
       "chat",
       "voice"
     ],
-    "description": "Discord voice, channels and conversations, built into Playhub for Windows."
+    "description": "Discord voice, channels and conversations, built into Steam Big Picture on Windows. Assemble for Core by Eternal."
   }
 }

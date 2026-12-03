@@ -94,6 +94,7 @@ import { DMBrowser } from "./components/DMBrowser";
 import { ServerHub } from "./components/ServerHub";
 import { ExternalPage, getExternalNavigator, useOpenChat } from "./components/ExpandedNav";
 import { registerAssembleBridge } from "./clubBridge";
+import { PLUGIN_NAME } from "./pluginIdentity";
 import type { ClubPlan, ClubRequest } from "./clubCompletion";
 import { isForumChannel } from "./threads";
 import { TextChat } from "./components/TextChat";
@@ -2194,7 +2195,7 @@ export default definePlugin(() => {
     if (w.__scReloadTried === key) return;
     w.__scReloadTried = key;
     console.log("[Steamcord] backend older than the installed files — asking the loader to reload", why);
-    w.DeckyBackend?.call?.("loader/reload_plugin", "Discord")?.catch?.(() => {});
+    w.DeckyBackend?.call?.("loader/reload_plugin", PLUGIN_NAME)?.catch?.(() => {});
   };
   const reloadIfPending = () => {
     call<[], { pending?: boolean; installed?: string }>("get_reload_pending").then((r) => {
@@ -2311,7 +2312,7 @@ export default definePlugin(() => {
   });
 
   return {
-    title: <div className={staticClasses.Title}>Discord</div>,
+    title: <div className={staticClasses.Title}>{PLUGIN_NAME}</div>,
     content: <Suspense fallback={<div style={{ padding: 8 }}>{t("loading")}</div>}><ContentErrorBoundary><Content /></ContentErrorBoundary></Suspense>,
     icon: <FaDiscord />,
     onDismount() {

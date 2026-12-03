@@ -1,4 +1,5 @@
-"""This Windows fork is updated by Playhub's verified plugin catalog."""
+"""Assemble never updates itself: Core installs and updates it from the
+M2ljay/Eternal-Assemble GitHub releases (Eternal-Assemble-<version>.zip and its .sha256)."""
 import json
 from pathlib import Path
 from decky import DECKY_PLUGIN_DIR

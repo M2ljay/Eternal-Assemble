@@ -7,6 +7,7 @@ from aiohttp.web import (  # type: ignore
     Response,
 )
 from asyncio import sleep, create_task, create_subprocess_exec, wait_for, current_task, Lock
+import asyncio
 import signal
 import aiohttp_cors  # type: ignore
 from json import dumps
@@ -33,6 +34,7 @@ sys.path.append(DECKY_PLUGIN_DIR)
 import host
 import secrets as _secrets
 import local_bridge
+import legacy_migration
 
 # #114 : clé tirée à chaque démarrage du backend. Seul le client injecté dans
 # Discord la connaît : une page web ouverte dans un navigateur de la même
@@ -1001,6 +1003,30 @@ class Plugin:
             return {"ok": True, "status": "connecting"}
 
     @classmethod
+    def _copy_legacy_folders(cls):
+        """Copy settings, data and logs from the old "Discord" folders once (never raises)."""
+        import decky  # type: ignore
+
+        def note(message):
+            try:
+                logger.info(message)
+            except Exception:
+                pass
+        try:
+            return legacy_migration.migrate_legacy_folders(
+                getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", ""), getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", ""),
+                getattr(decky, "DECKY_PLUGIN_LOG_DIR", ""), log=note)
+        except Exception as error:
+            note(f"Legacy folder copy failed: {type(error).__name__}")
+            return {"status": "error"}
+
+    @classmethod
+    async def _migration(cls):
+        # Decky runs this before _main: the old profiles must be in place before
+        # the private client starts. _run_main repeats it (a no-op once the marker exists).
+        await asyncio.to_thread(cls._copy_legacy_folders)
+
+    @classmethod
     async def _main(cls):
         owner = current_task()
         cls._main_task = owner
@@ -1032,6 +1058,9 @@ class Plugin:
     @classmethod
     async def _run_main(cls):
         logger.info("Starting Discord backend")
+        # Repeats _migration's copy (a no-op once its marker exists) before
+        # anything reads the settings folder or starts the private client.
+        await asyncio.to_thread(cls._copy_legacy_folders)
         create_task(_exit_with_decky_loader(logger.warning))
         # Settings ▸ Proxy : le pont local démarre AVANT tout le reste, sinon la
         # première vérification de mise à jour, le QR login et le téléchargement

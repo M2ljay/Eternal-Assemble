@@ -1,15 +1,37 @@
-# Discord for Playhub
+# Assemble
 
-Discord voice and conversations in Steam Big Picture on Windows. This is a
-Playhub Windows fork of [Steamcord 1.48.2](https://github.com/Necrosiak/Steamcord),
+Discord voice and conversations in Steam Big Picture on Windows, for
+[Core](https://github.com/M2ljay/Eternal-Core) by Eternal. Assemble is M2ljay's
+(Eternal) fork of **Discord for Playhub** by LoZazaMastro, itself a Playhub Windows
+fork of [Steamcord 1.48.2](https://github.com/Necrosiak/Steamcord) by Necrosiak,
 with its own interface and a private Vesktop client included in the package.
 
-This repository is the Windows fork maintained by LoZazaMastro. The plugin's
-name in Decky is **Discord**.
+The plugin's name in Decky is **Assemble**; it installs into the
+`eternal-assemble` folder. All original credits and the BSD-3-Clause license are kept
+(see [Credits and licenses](#credits-and-licenses)).
+
+## Install and updates
+
+Core installs and updates Assemble from this repository's published releases
+(`Eternal-Assemble-<version>.zip` with its `.sha256`). Assemble never updates itself.
+To install by hand, use Decky's **Install plugin from ZIP** with the release ZIP.
+
+### Coming from the "Discord" plugin
+
+On its first start, Assemble copies the old plugin's folders from Decky's
+`settings/Discord`, `data/Discord` and `logs/Discord` (or `playhub-discord`) into its
+own `eternal-assemble` folders, so your saved Discord sign-ins and settings carry
+over. It only copies: the old folders are left as they are, nothing already in
+Assemble's folders is overwritten, and the copy runs once (the marker
+`settings/eternal-assemble/.eternal-assemble-migration.json` records `done`, `none`
+or `partial`). Not copied, because Assemble rebuilds them: the unpacked private
+client (`data/Discord/vesktop`) and the private client's caches. Quit the old
+plugin's Discord first (or uninstall it): a file it still holds open makes the copy
+`partial`, and the next start finishes it. Remove the old plugin once Assemble works.
 
 ## Use
 
-Open **Discord** from Decky's Quick Access Menu. Scan the QR code with your
+Open **Assemble** from Decky's Quick Access Menu. Scan the QR code with your
 Discord phone app and confirm the sign-in there. The private session is saved
 for the current Steam account. A CAPTCHA, when required by Discord, can be
 opened from the panel. The plugin never imports the official desktop client's
@@ -61,6 +83,7 @@ node node_modules/typescript/bin/tsc --noEmit
 node node_modules/rollup/dist/bin/rollup -c
 node --test tests/*.cjs
 python -X utf8 -m unittest discover -s tests -p "test_windows_*.py"
+python -X utf8 -m unittest tests.test_legacy_migration
 python scripts/package.py
 ```
 
@@ -78,11 +101,18 @@ The package builder refuses any different runtime SHA-256. The four Vencord asse
 hashes are in `runtime/vencord/manifest.json`. The release ZIP contains all of
 these files, the source archives and the notices.
 
-The package builder creates `out/Discord_Installer-1.0.6.zip` with a per-file
-SHA-256 manifest. Playhub can install this package through its normal plugin
-installer. Runtime settings and saved logins remain outside the plugin folder.
-Updates are managed by Playhub; the upstream self-updater cannot overwrite this
-fork or restart the loader.
+The package builder creates `out/Eternal-Assemble-<version>.zip` (one top folder,
+`eternal-assemble`, with a per-file SHA-256 manifest) and
+`out/Eternal-Assemble-<version>.zip.sha256`. Runtime settings and saved logins remain
+outside the plugin folder. Updates are managed by Core; the upstream self-updater
+cannot overwrite this fork or restart the loader.
+
+Releases are made by the **Eternal release** workflow
+(`.github/workflows/eternal-release.yml`, run by hand). It runs the checks above (the
+Windows runtime tests on a Windows runner), packages the ZIP and its `.sha256`, and
+with **publish_release** ticked creates the tag `v<version>` from `package.json` and
+publishes the release with both files. Bump the version and add its `CHANGELOG.md`
+section first; an existing tag is never reused.
 
 The bundled Vencord build omits its optional Translate plugin, which embedded
 an upstream Google API key. The package and CI checks inspect both the runtime
@@ -103,6 +133,7 @@ test.
 
 Steamcord is by Necrosiak, based on the Steam Deck Homebrew plugin template.
 Original notices and contributors are preserved in `LICENSE` and `CREDITS.md`.
-Playhub's Windows fork is by LoZazaMastro. See `NOTICE.md` and `runtime/SOURCE.md`
+Playhub's Windows fork (Discord for Playhub) is by Andrea Sgarro (LoZazaMastro).
+Assemble, the Core fork, is by M2ljay (Eternal). See `NOTICE.md` and `runtime/SOURCE.md`
 for Vesktop, Vencord, arRPC, Electron, dependency licenses and corresponding
 source archives. This community project is not affiliated with Discord Inc.

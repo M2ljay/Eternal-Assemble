@@ -1,17 +1,19 @@
-# Discord for Playhub on Windows
+# Assemble on Windows
 
-This is Playhub's Windows fork of Steamcord 1.48.2, maintained by LoZazaMastro.
-The plugin and its installation folder are named **Discord**. Windows x64
+Assemble is M2ljay's (Eternal) fork of Discord for Playhub, LoZazaMastro's Windows
+fork of Steamcord 1.48.2. The plugin is named **Assemble** and installs into the
+`eternal-assemble` folder (earlier versions: **Discord**, folder `Discord`). Windows x64
 with Steam Big Picture is the packaged target. See the [current README](../README.md)
 for the fork's features and verification status.
 
 ## Installing
 
-1. Install [Playhub](https://github.com/LoZazaMastro/Playhub) and use Steam Big Picture.
-2. Install **Discord** from Playhub's catalog, or install
-   `Discord_Installer-1.0.2.zip` from [this fork's releases](https://github.com/LoZazaMastro/Playhub-Discord/releases)
-   through Playhub's plugin installer.
-3. Open **Discord** from the Quick Access Menu. On first start it verifies and
+1. Install [Core](https://github.com/M2ljay/Eternal-Core) and use Steam Big Picture.
+2. Core installs and updates Assemble from
+   [this fork's releases](https://github.com/M2ljay/Eternal-Assemble/releases)
+   (`Eternal-Assemble-<version>.zip`). You can also install that ZIP through Decky's
+   **Install plugin from ZIP**.
+3. Open **Assemble** from the Quick Access Menu. On first start it verifies and
    unpacks the private Vesktop runtime already included in the ZIP, then shows
    the QR code to sign in. No separate Vesktop installation or runtime download
    is required; Discord's service still needs an internet connection.
