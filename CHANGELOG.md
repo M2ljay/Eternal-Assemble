@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- The Steam menu entry is now called **Assemble**, like the Quick Access tab (it still opens Discord).
+
 ## 1.1.0
 
 First Eternal release: the Discord plugin is now **Assemble**, M2ljay's (Eternal) fork

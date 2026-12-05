@@ -1,6 +1,6 @@
 {
   "name": "eternal-assemble",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Assemble: Discord voice and conversations in Steam Big Picture for Core by Eternal, based on Discord for Playhub by LoZazaMastro",
   "scripts": {
