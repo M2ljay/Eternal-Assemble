@@ -2,13 +2,14 @@ import { FaDiscord } from "react-icons/fa";
 // Shared controls for Discord in Core. Keyboard and gamepad focus use Core's one
 // focus standard (see focusHalo), never a lift, a glow or an outline ring.
 import { DialogButton } from "@decky/ui";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useContext, useState, type ReactNode } from "react";
+import { OnStarfield } from "./onStarfield";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown } from "./Icons";
 import { steamClassNames } from "../steamCompat";
 import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
 import { focusCssText } from "../coreFocus";
-import { focusHalo } from "../focusStyle";
+import { focusHalo, selectedRowBackground, shortBackground, shortHalo, CONTROL_RADIUS, SHORT_CLASS } from "../focusStyle";
 
 const Btn = DialogButton as any;
 
@@ -265,7 +266,7 @@ export const SURFACE_RAISED = GUNMETAL_RAISED;
 // takes a white line. Nothing lifts, glows or brightens. `focusHalo` is the
 // single source of truth for that look, spread into a control's style AFTER its
 // own `background` (it replaces that one shorthand while focused).
-export { focusBackground, focusHalo, type FocusKind } from "../focusStyle";
+export { focusBackground, focusHalo, shortHalo, shortBackground, selectedRowBackground, CONTROL_RADIUS, SHORT_CLASS, type FocusKind } from "../focusStyle";
 
 // Lists (the QAM's rows, the expanded view's tiles): Core's row form. The row does not move (the expanded view's
 // lists scroll and clip whatever leaves them).
@@ -464,6 +465,7 @@ export function useSliderClipFix() {
 // classes so Steam's and other plugins' fields are untouched; injected into the
 // element's own document, like the slider fix above. Core may repaint native
 // Decky controls itself; these rules use the same colours.
+const SHORT_SELECTOR = ("." + SHORT_CLASS).repeat(5);
 const coreFieldCss = () => {
   const cls = (name: string) => ":is(" + steamClassNames(name).map((n) => "." + CSS.escape(n)).join(",") + ")";
   const focus = ":is(.gpfocus,.gpfocuswithin,:focus,:focus-visible,:focus-within)";
@@ -478,6 +480,10 @@ const coreFieldCss = () => {
     `.assemble-search input{display:block!important;width:100%!important;box-sizing:border-box!important;background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:0!important;outline:none!important;box-shadow:none!important;padding:8px 10px!important}`,
     `.assemble-search input::placeholder{color:${HINT}!important;opacity:1!important}`,
     `.assemble-search ${focus} input,.assemble-search input${focus}{${focusCssText("under", { important: true })}}`,
+    // 1.1.3 (Core 3.4.15 queue, item 23: the expanded-view button showed a left bar on the TV): compact controls carry
+    // SHORT_CLASS, and their focus is the short line underneath whatever another stylesheet (Core's Quick Access rows
+    // paint a focused DialogButton as a row) says. The class is repeated to outrank those selectors.
+    `html ${SHORT_SELECTOR}:is(.gpfocus,:focus-visible){background:${shortBackground()}!important;color:#FFFFFF!important;box-shadow:none!important;outline:none!important;filter:none!important;transform:none!important;border-radius:${CONTROL_RADIUS}px!important}`,
   ].join("");
 };
 
@@ -496,6 +502,7 @@ export function useCoreFieldLook() {
 
 export function Card({ tint, active, children, style }: any) {
   const { px } = useQamUi();
+  const starfield = useContext(OnStarfield);
   const c = tint || ACCENT;
   return (
     <div
@@ -503,8 +510,9 @@ export function Card({ tint, active, children, style }: any) {
         // A card floats over the page: Core's one radius for floating things.
         borderRadius: px(RADIUS_FLOAT), boxSizing: "border-box", width: "100%", maxWidth: "100%",
         overflow: "visible",
-        background: active ? hexA(c, 0.14) : GUNMETAL,
-        border: `1px solid ${active ? hexA(c, 0.4) : GUNMETAL_RAISED}`,
+        // On the starfield (expanded view) a card is no box: its content sits on the stars.
+        background: active ? hexA(c, 0.14) : starfield ? "transparent" : GUNMETAL,
+        border: `1px solid ${active ? hexA(c, 0.4) : starfield ? "transparent" : GUNMETAL_RAISED}`,
         transition: "background .12s ease, border-color .12s ease",
         ...(style || {}),
       }}
@@ -538,7 +546,10 @@ export function RowBtn({
 }: any) {
   const [focused, setFocused] = useState(false);
   const { px } = useQamUi();
+  const starfield = useContext(OnStarfield);
   const c = color || ACCENT;
+  const rest = starfield || embedded ? "transparent" : GUNMETAL;
+  const picked = starfield ? "transparent" : GUNMETAL_RAISED;
   return (
     <Btn noFocusRing
       disabled={disabled}
@@ -556,18 +567,19 @@ export function RowBtn({
         // The left side leaves room for Core's focus bar (6 px in, 3 px wide).
         padding: sub ? `${px(5)}px ${px(9)}px ${px(5)}px ${px(15)}px` : `${px(6)}px ${px(9)}px ${px(6)}px ${px(16)}px`,
         minHeight: px(minHeight ?? (sub ? 32 : 42)),
-        // Core: rows and their highlights are square.
-        borderRadius: px(radius ?? 0),
+        // 1.1.3 (Core 3.4.15 queue, item 13): rows take the control corners, like the user row since 1.1.2.
+        borderRadius: px(radius ?? CONTROL_RADIUS),
         overflow: "visible", lineHeight: 1.2, color: "#fff",
         fontSize: px(sub ? 12 : 13),
         opacity: disabled ? 0.5 : 1,
         // Core selection: raised gunmetal plus the square bar in the row's colour.
-        background: active || focused ? GUNMETAL_RAISED : embedded ? "transparent" : GUNMETAL,
+        background: active || focused ? picked : rest,
         // Core focus for rows: the focus grey, the crimson bar on the left, no movement —
         // ces rangées vivent dans des listes qui défilent, où tout ce qui dépasse
         // est coupé net (#43, moi952).
         ...listHalo(focused),
-        ...(active && !focused ? { boxShadow: `inset 4px 0 0 ${c}` } : {}),
+        // Selected: the bar in the row's left gutter, drawn like the focus bar (follows the corner).
+        ...(active && !focused ? { background: selectedRowBackground(picked, c) } : {}),
       }}
     >
       {children}
@@ -578,14 +590,27 @@ export function RowBtn({
 // The look of a selectable row or tab outside RowBtn (expanded view, server
 // hub): gunmetal at rest, raised gunmetal with Core's square crimson bar when
 // selected, and the list lift when focused. No tinted fills, no rings.
-export function rowLook(active: boolean, focused: boolean, rest: string = GUNMETAL) {
+// 1.1.3 (Core 3.4.15 queue, item 13): the expanded view's rows and side panel entries take the control corners
+// (9 px) the Quick Access rows got in 1.1.2; a selected entry shows Core's bar in the row's left gutter (the same
+// bar as focus, drawn as background layers so it follows the corner), never a square inset stripe.
+// Core 3.4.15 (owner decision): no large gunmetal boxes. In the expanded view items sit straight on the starfield;
+// only the focused item takes the grey plate (with its bar). A selected entry is its bar alone, in the gutter.
+export function rowLook(active: boolean, focused: boolean, rest: string = "transparent") {
   return {
-    borderRadius: 0,
-    background: active || focused ? GUNMETAL_RAISED : rest,
+    borderRadius: CONTROL_RADIUS,
+    background: rest,
     ...listHalo(focused),
-    ...(active && !focused ? { boxShadow: `inset 4px 0 0 ${CRIMSON}` } : {}),
+    ...(active && !focused ? { background: selectedRowBackground(rest) } : {}),
   };
 }
+
+// A compact control in the expanded view (filters, tool buttons): on the starfield at rest, the short crimson line
+// underneath when chosen, the grey plate with that same line when focused.
+export function compactLook(on: boolean, focused: boolean) {
+  return { borderRadius: CONTROL_RADIUS, ...shortHalo(focused, { marked: on, rest: "transparent", widthPx: 20 }) };
+}
+
+export { OnStarfield };
 
 // Bouton d'action compact DANS un bloc (couper le son de quelqu'un, regarder
 // son partage, plein écran d'une tuile). Plus discret qu'une ActionCard, même
@@ -606,12 +631,12 @@ export function InlineBtn({ on, color, tone, big, disabled, onClick, title, chil
       onGamepadBlur={() => setFocused(false)}
       style={{
         width: "100%", margin: 0, padding: `${px(big ? 7 : 5)}px 0`, minHeight: px(big ? 34 : 28),
-        boxSizing: "border-box", borderRadius: 0,
+        boxSizing: "border-box", borderRadius: px(CONTROL_RADIUS),
         display: "flex", alignItems: "center", justifyContent: "center", gap: px(big ? 8 : 6),
         fontSize: px(big ? 12 : 11), fontWeight: 600, lineHeight: 1.2, color: on ? textOn(c) : "#fff",
         overflow: "visible", opacity: disabled ? 0.5 : 1,
-        background: on ? c : focused ? GUNMETAL_RAISED : rest,
-        ...focusHalo(on ? c : ACCENT, focused, 1, !!on),
+        // 1.1.3 (Core 3.4.15 queue, item 23): a small button: the short line underneath, inside the box.
+        ...shortHalo(focused, { filled: on ? c : undefined, rest: on ? c : rest }),
       }}
     >
       {children}
@@ -640,11 +665,11 @@ export function MiniBtn({ onClick, disabled, title, compact, dmAction, onGamepad
       style={{
           margin: 0, padding: compact ? px(4) : `${px(3)}px ${px(9)}px`, minHeight: px(compact ? 28 : 26), minWidth: compact ? px(28) : 0,
           width: compact ? px(28) : undefined, flex: compact ? `0 0 ${px(28)}px` : undefined,
-        boxSizing: "border-box", borderRadius: 0, fontSize: px(12), lineHeight: 1.2,
+        boxSizing: "border-box", borderRadius: px(compact ? 6 : CONTROL_RADIUS), fontSize: px(12), lineHeight: 1.2,
         color: "#fff", overflow: "visible", opacity: disabled ? 0.5 : 1,
           display: "flex", alignItems: "center", justifyContent: compact ? "center" : undefined, flexShrink: compact ? 0 : undefined, gap: px(5),
-          background: focused ? GUNMETAL_RAISED : compact ? "transparent" : GUNMETAL,
-        ...focusHalo(ACCENT, focused, 1.06),
+        // 1.1.3: tiny buttons take a short line too (14 px on a 28 px square, so it never runs edge to edge).
+        ...shortHalo(focused, { rest: compact ? "transparent" : GUNMETAL, widthPx: compact ? 14 : undefined }),
       }}
     >
       {children}
@@ -689,6 +714,7 @@ export function Notice({ tone, children }: any) {
 // (dont deux caractères « ▴/▾ ») — c'est exactement ce que #45 reproche.
 export function CollapseHeader({ open, icon, right, onClick, children }: any) {
   const [focused, setFocused] = useState(false);
+  const starfield = useContext(OnStarfield);
   const { px } = useQamUi();
   // Vue agrandie (ligne de ~1100 px) : le grossissement de 2 % y fait 11 px de
   // chaque côté et la lueur sort de la colonne, qui les rogne (30/09 : Soundboard,
@@ -711,8 +737,8 @@ export function CollapseHeader({ open, icon, right, onClick, children }: any) {
         minHeight: px(34), margin: 0, boxSizing: "border-box", borderRadius: 0,
         display: "flex", gap: px(7), alignItems: "center", overflow: "visible",
         color: "#fff", fontWeight: open ? 700 : 500, lineHeight: 1.2,
-        background: open ? GUNMETAL_RAISED : GUNMETAL,
-        border: "none", borderLeft: `${px(3)}px solid ${open ? ACCENT : "transparent"}`,
+        background: starfield ? "transparent" : open ? GUNMETAL_RAISED : GUNMETAL,
+        border: "none", borderLeft: starfield ? "none" : `${px(3)}px solid ${open ? ACCENT : "transparent"}`,
         ...(wide ? listHalo(focused) : focusHalo(ACCENT, focused)),
       }}
     >

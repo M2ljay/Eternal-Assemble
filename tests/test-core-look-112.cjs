@@ -27,8 +27,9 @@ test('the expanded-view button: a filled-shape icon, a label, a raised 9 px butt
   assert.match(index, /const DISCORD_WINDOW_FRAME = "M4 3h16[^"]*Z"\n {2}\+ "M3\.1 8\.4v10\.1[^"]*Z";/, 'the frame and its window hole');
   const button = index.slice(index.indexOf('const ExpandDiscordBtn'), index.indexOf('const UserStatusButton'));
   assert.match(button, /aria-label=\{t\("open_discord_full"\)\}/);
-  assert.match(button, /borderRadius: 9,/);
-  assert.match(button, /background: "#2A2F36",\n\s+\.\.\.focusHalo\(ACCENT, focused\),/);
+  // 1.1.3: the control radius by name, and the short line underneath (test-core-look-113.cjs).
+  assert.match(button, /borderRadius: CONTROL_RADIUS,/);
+  assert.match(button, /\.\.\.shortHalo\(focused, \{ rest: "#2A2F36" \}\),/);
 });
 
 test('sort and refresh: 36 px raised buttons with 18 px icons, at the list\'s right edge', () => {
@@ -69,7 +70,8 @@ test('no lift, glow or brighten on focus anywhere; tiles take the ring; the user
   assert.match(read('src/components/ClipPicker.tsx'), /focusHalo\(ACCENT, focused, 1, false, "tile"\)/);
   const index = read('src/index.tsx');
   assert.match(index, /\.\.\.listHalo\(focused === "name"\),/);
-  assert.match(index, /const shadow = active && !focused \? `inset 0 -\$\{px\(3\)\}px 0 \$\{ACCENT\}` : "none";/);
+  // 1.1.3: a tab's one marker is the short line inside its box (test-core-look-113.cjs).
+  assert.match(index, /const halo = shortHalo\(focused, \{ marked: active, rest: "transparent" \}\);/);
 });
 
 test('Mark IV colours: crimson #E0314A and platinum #D6DCE4; small text at least 12 px', () => {

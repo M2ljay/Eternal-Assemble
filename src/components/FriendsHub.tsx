@@ -4,7 +4,7 @@ import { Focusable, TextField } from "@decky/ui";
 import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { useOpenChat } from "./ExpandedNav";
-import { DANGER, ONLINE, rowLook } from "./Styled";
+import { DANGER, ONLINE, compactLook, rowLook } from "./Styled";
 import { IcChat, IcPhone, IcRefresh } from "./Icons";
 import { t, errText } from "../i18n";
 import { openPersonMenu } from "./PersonMenu";
@@ -47,7 +47,7 @@ export function Avatar({ person }: { person: Presence & { id: string; avatar?: s
 // sur un conteneur de liste, ces props cassent la navigation (cf. ChatFullscreen).
 export function Btn({ onClick, children, on, grow, onSecondary }: { onClick: () => void; children: any; on?: boolean; grow?: boolean; onSecondary?: () => void }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(grow ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", justifyContent: grow ? "flex-start" : "center", gap: 8, minHeight: 44, padding: "0 12px", fontWeight: 600, ...rowLook(!!on, focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(grow ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", justifyContent: grow ? "flex-start" : "center", gap: 8, minHeight: 44, padding: "0 12px", fontWeight: 600, ...(grow ? rowLook(!!on, focused) : compactLook(!!on, focused)) }}>{children}</Focusable>;
 }
 
 function PersonRow({ person, pending, onDone }: { person: Person; pending?: "incoming" | "outgoing"; onDone: () => void }) {

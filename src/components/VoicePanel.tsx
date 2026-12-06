@@ -6,7 +6,7 @@ import { useSteamcordState } from "../hooks/useSteamcordState";
 import { t } from "../i18n";
 import { deriveVoicePanel, joinTargets, memberStatus, MemberStatus, RecentVoiceChannel } from "../voicePanelModel";
 import { VoiceBalance } from "./VoiceBalance";
-import { focusHalo, type FocusKind } from "../focusStyle";
+import { CONTROL_RADIUS, focusHalo, selectedRowBackground, shortHalo, type FocusKind } from "../focusStyle";
 
 const Button = DialogButton as any;
 const Slider = SliderField as any;
@@ -62,11 +62,12 @@ const ControlButton = memo(function ControlButton({ method, label, icon: Icon, a
     aria-pressed={danger ? undefined : !!active} onClick={() => onAct(method)}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)}
-    style={{ flex: "1 1 0", minWidth: 0, minHeight: 64, margin: 0, padding: "10px 4px", borderRadius: 0,
+    style={{ flex: "1 1 0", minWidth: 0, minHeight: 64, margin: 0, padding: "10px 4px", borderRadius: CONTROL_RADIUS,
       boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: 6, whiteSpace: "normal", overflowWrap: "anywhere", fontSize: 13, fontWeight: 650, lineHeight: 1.2,
       background: active ? CRIMSON : RAISED, color: danger && !active ? CRIMSON_TEXT : WHITE,
-      border: "none", ...lift(focused, active ? CRIMSON : null) }}>
+      // 1.1.3 (Core 3.4.15 queue, item 23): buttons in a row are compact: the short line underneath, inside the box.
+      border: "none", ...shortHalo(focused, { filled: active ? CRIMSON : undefined, rest: active ? CRIMSON : RAISED }) }}>
     <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}><Icon /></span>{label}
   </Button>;
 });
@@ -94,9 +95,10 @@ const MemberRow = memo(function MemberRow({ id, name, isSelf, status, speaking, 
     </span>
   </>;
   const style = { display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 40, margin: 0,
-    padding: "8px 10px 8px 7px", boxSizing: "border-box" as const, borderRadius: 0, fontSize: 13, textAlign: "left" as const,
-    background: focused || expanded ? RAISED : "transparent", color: WHITE, border: "none",
-    borderLeft: `3px solid ${focused || expanded ? CRIMSON : "transparent"}` };
+    padding: "8px 10px 8px 16px", boxSizing: "border-box" as const, borderRadius: CONTROL_RADIUS, fontSize: 13, textAlign: "left" as const,
+    // 1.1.3: rounded; the bar sits in the row's left gutter (focus grey when focused, raised when opened).
+    background: focused ? selectedRowBackground("#4B545D") : expanded ? selectedRowBackground(RAISED) : "transparent",
+    color: WHITE, border: "none" };
   const aria = [name, isSelf ? t("voice_you") : "", label].filter(Boolean).join(", ");
   // Discord applies no local volume to your own voice, so your row is not a control.
   if (isSelf) return <li style={{ listStyle: "none" }}><div aria-label={aria} style={style}>{content}</div></li>;
@@ -125,7 +127,7 @@ function MemberVolume({ id }: { id: string }) {
     call("set_user_volume", id, value, "default").catch(() => {});
   }, [id]);
   return <div className="steamcord-slider" style={{ padding: "2px 12px 4px", background: RAISED,
-    borderRadius: 0, borderLeft: `3px solid ${CRIMSON}`, boxSizing: "border-box" }}>
+    borderRadius: CONTROL_RADIUS, boxSizing: "border-box", marginTop: 4 }}>
     <Slider label={t("voice_member_volume", { value: volume ?? 100 })} value={volume ?? 100}
       min={0} max={200} step={5} disabled={volume === null} onChange={change} bottomSeparator="none" />
   </div>;
@@ -163,7 +165,7 @@ function IdleVoice() {
           onFocus={() => setFocus(key)} onBlur={() => setFocus(null)}
           onGamepadFocus={() => setFocus(key)} onGamepadBlur={() => setFocus(null)}
           style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", margin: 0, boxSizing: "border-box",
-            minHeight: index === 0 ? 56 : 44, padding: "8px 12px", borderRadius: 0, textAlign: "left", border: "none",
+            minHeight: index === 0 ? 56 : 44, padding: "8px 12px 8px 16px", borderRadius: CONTROL_RADIUS, textAlign: "left", border: "none",
             // Core: the last channel is the crimson Join button; older ones are raised rows.
             background: index === 0 ? CRIMSON : RAISED, color: WHITE, ...lift(focus === key, index === 0 ? CRIMSON : null, "row") }}>
           <FaSignInAlt aria-hidden="true" style={{ flexShrink: 0, fontSize: index === 0 ? 18 : 14 }} />
@@ -180,8 +182,8 @@ function IdleVoice() {
   </section>;
 }
 
-// Core: a panel in the QAM column is square gunmetal (10 px is for floating things).
-const panelStyle = { margin: "12px 0 16px", padding: 12, borderRadius: 0, background: GUNMETAL,
+// 1.1.3 (Core 3.4.15 queue, item 23: the status card was square on the TV): the card takes Core's card corners.
+const panelStyle = { margin: "12px 0 16px", padding: 12, borderRadius: 10, background: GUNMETAL,
   border: "none", minWidth: 0 };
 
 // "Who's in my voice channel and am I muted?" at a glance. `idle` shows the

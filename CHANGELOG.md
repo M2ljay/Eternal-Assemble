@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.3
+
+- Expanded Discord view, Core look: no large gunmetal boxes. Conversations, friends, servers and events sit
+  straight on the starfield, and only the focused item takes the grey plate. Rows and side-panel entries have
+  rounded corners (9 px), inset from the panel's edges; the open section shows Core's crimson bar in the row's
+  left margin, clear of the text. The page title has one short crimson line under its start instead of the
+  full-width underline and rule, and the thin line between the side panel and the page is gone.
+- Compact controls take a short crimson line underneath, inside the box, never a bar at the side: the button
+  that opens the expanded view, the Voice / Text / Settings tabs, the status picker, Mute / Deafen / Leave, the
+  reorder and refresh buttons, pin buttons, Call, and the small buttons in lists. A tab shows one line only: the
+  open tab's line and the focus line are the same line.
+- Quick Access: the "Not in a voice channel" card and the in-call panel have rounded corners, and so do lists,
+  rows and buttons (members, recent channels, settings rows).
+
 ## 1.1.2
 
 - Quick Access: the button beside your name (it opens the expanded Discord view) shows its icon, a window

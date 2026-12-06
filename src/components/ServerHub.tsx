@@ -7,7 +7,7 @@ import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { useOpenChat, useOpenMembers } from "./ExpandedNav";
 import { FaUsers } from "react-icons/fa";
-import { ONLINE, rowLook } from "./Styled";
+import { ONLINE, compactLook, rowLook } from "./Styled";
 import { IcChat, IcChevronDown, IcChevronUp, IcEye, IcEyeSlash, IcForum, IcRefresh, IcReorder, IcSpeaker, IcThread } from "./Icons";
 import { GuildFolder, folderLabel, folderMarks, groupByFolder, folderColor, useOpenFolders } from "../guildFolders";
 import { ThreadInfo, isForumChannel } from "../threads";
@@ -40,7 +40,7 @@ function Row({ children, onClick, active, flex }: { children: any; onClick: () =
 function ToolBtn({ onClick, disabled, on, children }: { onClick: () => void; disabled?: boolean; on?: boolean; children: any }) {
   const [focused, setFocused] = useState(false);
   const act = () => { if (!disabled) onClick(); };
-  return <Focusable noFocusRing onClick={act} onActivate={act} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, height: 40, padding: "0 12px", marginBottom: 4, fontSize: 13, fontWeight: 600, flexShrink: 0, opacity: disabled ? .3 : 1, color: on ? "#fff" : undefined, ...rowLook(!!on, focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={act} onActivate={act} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, height: 40, padding: "0 12px", marginBottom: 4, fontSize: 13, fontWeight: 600, flexShrink: 0, opacity: disabled ? .3 : 1, color: on ? "#fff" : undefined, ...compactLook(!!on, focused) }}>{children}</Focusable>;
 }
 
 const ellipsis = { flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } as const;

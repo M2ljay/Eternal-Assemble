@@ -44,7 +44,7 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, DANGER, Notice, focusHalo, listHalo, setVeilAlpha, useCoreFieldLook } from "./components/Styled";
+import { ACCENT, CONTROL_RADIUS, DANGER, Notice, SHORT_CLASS, focusHalo, listHalo, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
 import { HINT, STEEL } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
 
@@ -138,13 +138,12 @@ const BtnTab = DialogButton as any;
 // (focusHalo écrit boxShadow) au lieu de laisser le spread l'écraser.
 const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children }: any) => {
   const { px } = useQamUi();
-  // Core: no box behind a tab. The open tab is the crimson underline alone; a
-  // focused tab takes Core's line form (the focus grey, the crimson line along
-  // its bottom), drawn by focusHalo.
-  const halo = focusHalo(ACCENT, focused);
-  const shadow = active && !focused ? `inset 0 -${px(3)}px 0 ${ACCENT}` : "none";
+  // 1.1.3 (Core 3.4.15 queue, items 12 and 23): one marker per tab, short and
+  // inside the tab's box. The open tab is the short crimson line alone; a
+  // focused tab is the focus grey with the same short line (never a second one).
+  const halo = shortHalo(focused, { marked: active, rest: "transparent" });
   return (
-  <BtnTab noFocusRing
+  <BtnTab noFocusRing className={SHORT_CLASS}
     onClick={onClick}
     onFocus={onFocus}
     onBlur={onBlur}
@@ -154,12 +153,10 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
       flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(8)}px 0`,
       fontSize: fontSize ?? px(13), minHeight: px(40), boxSizing: "border-box",
       overflow: "visible", lineHeight: 1.2,
-      borderRadius: 0,
+      borderRadius: CONTROL_RADIUS,
       color: active || focused ? "#fff" : "#9AA4AE",
-      background: "transparent",
       fontWeight: active ? 700 : 400,
       ...halo,
-      boxShadow: shadow,
     }}
   >
     {children}
@@ -177,7 +174,7 @@ const TabRow = ({ children }: any) => (
     flow-children="row"
     style={{
       display: "flex", gap: 4, marginBottom: 6, width: "100%", boxSizing: "border-box",
-      padding: 3, borderRadius: 0, background: "transparent", borderBottom: "1px solid #1A1D21",
+      padding: 3, borderRadius: 0, background: "transparent",
     }}
   >
     {children}
@@ -197,8 +194,9 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
     style={{
       width: "100%", margin: 0, padding: `${px(8)}px 0`, fontSize: px(13), minHeight: px(40),
       boxSizing: "border-box", overflow: "visible", lineHeight: 1.2, color: "#fff",
-      borderRadius: 0, background: focused ? "#2A2F36" : "#1A1D21",
-      ...focusHalo(ACCENT, focused),
+      // 1.1.3: a wide text button: rounded like every control, the bar in its left gutter on focus.
+      borderRadius: CONTROL_RADIUS, background: focused ? "#2A2F36" : "#1A1D21",
+      ...focusHalo(ACCENT, focused, 1, false, "row"),
     }}
   >
     {children}
@@ -470,18 +468,20 @@ const ExpandDiscordBtn = ({ onClick }: { onClick: () => void }) => {
   const [focused, setFocused] = useState(false);
   const s = px(48);
   return (
-    <BtnTab noFocusRing
+    <BtnTab noFocusRing className={SHORT_CLASS}
       onClick={onClick}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
+      onGamepadFocus={() => setFocused(true)}
+      onGamepadBlur={() => setFocused(false)}
       title={t("open_discord_full")}
       aria-label={t("open_discord_full")}
       style={{
         width: s, minWidth: s, height: s, minHeight: s, padding: 0, margin: 0, flexShrink: 0, alignSelf: "center",
         display: "flex", alignItems: "center", justifyContent: "center",
-        boxSizing: "border-box", overflow: "visible", color: STEEL, borderRadius: 9,
-        background: "#2A2F36",
-        ...focusHalo(ACCENT, focused),
+        boxSizing: "border-box", overflow: "visible", color: STEEL, borderRadius: CONTROL_RADIUS,
+        // 1.1.3 (Core 3.4.15 queue, item 23): a square button takes the short line underneath, never a left bar.
+        ...shortHalo(focused, { rest: "#2A2F36" }),
       }}
     >
       <DiscordWindowIcon size={px(26)} />
@@ -512,8 +512,9 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
   const { px } = useQamUi();
   const av = px(36);
 
+  const coreFieldLook = useCoreFieldLook();
   return (
-    <div>
+    <div ref={coreFieldLook}>
       {/* Pseudo à gauche, icône de la vue agrandie tout à droite (D-pad →). */}
       <Focusable flow-children="row" style={{ display: "flex", alignItems: "stretch", gap: px(6) }}>
       <BtnTab noFocusRing
@@ -567,7 +568,7 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
             const selected = current === s.id;
             const isF = focused === s.id;
             return (
-              <BtnTab noFocusRing
+              <BtnTab noFocusRing className={SHORT_CLASS}
                 key={s.id}
                 onClick={() => pick(s.id)}
                 onFocus={() => setFocused(s.id)}
@@ -577,11 +578,10 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
                   boxSizing: "border-box", overflow: "visible",
                   // Core: the status shows as its coloured icon; the chosen one sits on a
                   // raised gunmetal tile with the crimson underline; focus is Core's line form.
-                  borderRadius: 9, border: "none",
-                  background: selected ? "#2A2F36" : "#1A1D21",
+                  borderRadius: CONTROL_RADIUS, border: "none",
                   opacity: selected || isF ? 1 : 0.6,
-                  ...focusHalo(ACCENT, isF),
-                  ...(selected && !isF ? { boxShadow: `inset 0 -${px(3)}px 0 #E0314A` } : {}),
+                  // One short line inside the tile: the chosen status, or the focus.
+                  ...shortHalo(isF, { marked: selected, rest: selected ? "#2A2F36" : "#1A1D21" }),
                 }}
               >
                 <IcStatus id={s.id} color={s.color} />

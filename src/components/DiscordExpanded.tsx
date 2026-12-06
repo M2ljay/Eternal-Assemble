@@ -7,7 +7,7 @@ import { ChatView } from "./ChatFullscreen";
 import { ExpandedNavContext } from "./ExpandedNav";
 import { useSteamcordState } from "../hooks/useSteamcordState";
 import { EVENT_ACTIVE, EventDetail, SCEvent, whenLabel } from "./EventsPanel";
-import { DANGER, FULL_BLEED, ONLINE, chromeHideMarkerRef, focusHalo, hexA, rowLook } from "./Styled";
+import { CONTROL_RADIUS, DANGER, FULL_BLEED, ONLINE, SHORT_CLASS, chromeHideMarkerRef, hexA, rowLook, shortHalo, useCoreFieldLook, OnStarfield } from "./Styled";
 import { IcBell, IcChat, IcGear, IcPanel, IcPhone, IcUser } from "./Icons";
 import { t } from "../i18n";
 import { FaUserFriends } from "react-icons/fa";
@@ -18,7 +18,7 @@ import { ExternalPage, setExternalNavigator, useOpenChat } from "./ExpandedNav";
 import { ClubCompletionPage, ClubPageData } from "./ClubCompletion";
 import { useDmChannels } from "../hooks/useDmChannels";
 import { DmPinButton } from "./DmPinButton";
-import { BLACK, CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, RADIUS_FLOAT } from "../palette";
+import { BLACK, CRIMSON, CRIMSON_TEXT, GUNMETAL_RAISED, HINT, RADIUS_FLOAT } from "../palette";
 
 const ModalRootAny = ModalRoot as any;
 type Recipient = { id: string; avatar: string | null; status?: string; activity?: any; custom?: any };
@@ -137,13 +137,15 @@ function Avatar({ dm }: { dm: Dm }) {
 
 function SidebarItem({ active, icon, label, badge, onPick }: { active: boolean; icon: any; label: string; badge?: any; onPick: () => void }) {
   const [focused, setFocused] = useState(false);
-  // Core's square rail: black at rest; selected = raised with the crimson bar (rowLook), focused = raised + bar.
-  return <Focusable noFocusRing onClick={onPick} onActivate={onPick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} className="sc-xv-item" style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", marginBottom: 5, color: active || focused ? "#fff" : "#D6DCE4", fontWeight: active ? 700 : 500, ...rowLook(active, focused, "transparent") }}>{icon}<span style={{ flex: 1 }}>{label}</span>{badge}</Focusable>;
+  // 1.1.3 (Core 3.4.15 queue, item 13): rounded entries inset from the panel's edges; black at rest; selected = raised
+  // with the crimson bar in the left gutter (rowLook), focused = the focus grey with the same bar. The text starts
+  // clear of the bar (18 px in; the bar is 6 to 9 px).
+  return <Focusable noFocusRing onClick={onPick} onActivate={onPick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} className="sc-xv-item" style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 12px 11px 18px", margin: "0 10px 5px", color: active || focused ? "#fff" : "#D6DCE4", fontWeight: active ? 700 : 500, ...rowLook(active, focused, "transparent") }}>{icon}<span style={{ flex: 1 }}>{label}</span>{badge}</Focusable>;
 }
 
-function Tile({ children, onClick, flex, active, embedded, onSecondary }: { children: any; onClick: () => void; flex?: boolean; active?: boolean; embedded?: boolean; onSecondary?: () => void }) {
+function Tile({ children, onClick, flex, active, onSecondary }: { children: any; onClick: () => void; flex?: boolean; active?: boolean; embedded?: boolean; onSecondary?: () => void }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", gap: 11, padding: "10px 12px", ...rowLook(false, focused, embedded ? "transparent" : GUNMETAL), ...(active && !focused ? { background: hexA(ONLINE, .28) } : {}) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onSecondaryButton={onSecondary} onSecondaryActionDescription={onSecondary ? t("xv_more") : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : { flexShrink: 0 }), display: "flex", alignItems: "center", gap: 11, padding: "10px 12px 10px 16px", ...rowLook(false, focused), ...(active && !focused ? { background: hexA(ONLINE, .28) } : {}) }}>{children}</Focusable>;
 }
 
 // Une conversation privée = son chat ET son appel, sur la même ligne (comme
@@ -162,11 +164,12 @@ function DmRow({ dm, onOpen }: { dm: Dm; onOpen: () => void }) {
   };
   // MP à deux : l'activité en cours de la personne passe avant « Message privé ».
   const sub = dm.active_call ? t("xv_call") : dm.type === 3 && dm.recipients?.length ? t("members", { count: dm.recipients.length + 1 }) : (activityLine(dm.recipients?.[0]) || t("private_message"));
-  // One gunmetal row, everything centred on one line: the conversation (A opens
-  // the chat), pin, then Call as a raised square icon button inside the row.
+  // One rounded row straight on the starfield (1.1.3, Core 3.4.15: no gunmetal
+  // boxes; only the focused part takes the grey plate), everything centred on one line: the conversation (A opens the chat), pin, then Call as
+  // a raised square icon button inside the row.
   const callLabel = dm.active_call ? t("join") : t("call");
   return <Focusable flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)}
-    style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5, paddingRight: 10, minHeight: 60, boxSizing: "border-box", background: GUNMETAL }}>
+    style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5, paddingRight: 10, minHeight: 60, boxSizing: "border-box", borderRadius: CONTROL_RADIUS }}>
     <Tile flex embedded onClick={onOpen} onSecondary={menu}>
       <Avatar dm={dm} />
       <span style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "left" }}>
@@ -180,15 +183,16 @@ function DmRow({ dm, onOpen }: { dm: Dm; onOpen: () => void }) {
   </Focusable>;
 }
 
-// Call / Join for a DM: a raised square icon button (Core), Core's line form on
-// focus. A call already running keeps the online colour on its icon.
+// Call / Join for a DM: a raised square icon button (Core) with the control
+// corners; on focus the short crimson line underneath, inside the box (1.1.3,
+// Core 3.4.15 queue, item 23). A call already running keeps the online colour.
 function CallSquare({ label, live, onClick }: { label: string; live: boolean; onClick: () => void }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} aria-label={label} title={label}
+  return <Focusable noFocusRing className={SHORT_CLASS} onClick={onClick} onActivate={onClick} aria-label={label} title={label}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)}
     style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
-      background: GUNMETAL_RAISED, borderRadius: 0,
-      ...focusHalo(CRIMSON, focused),
+      borderRadius: CONTROL_RADIUS,
+      ...shortHalo(focused, { rest: "transparent", widthPx: 20 }),
       color: live ? ONLINE : focused ? "#fff" : "#D6DCE4" }}>
     <IcPhone />
   </Focusable>;
@@ -223,6 +227,7 @@ function EventRow({ ev }: { ev: SCEvent }) {
 export function DiscordExpandedModal({ closeModal, serverContent, callContent, settingsContent, onClosed, initialPage }: { closeModal?: () => void; serverContent?: any; callContent?: any; settingsContent?: any; onClosed?: () => void; initialPage?: ExternalPage }) {
   const fitMarker = useRef<HTMLDivElement | null>(null);
   const fitHeight = useFitHeight(fitMarker);
+  const coreFieldLook = useCoreFieldLook();
   // Démontage = vue refermée, quel que soit le chemin (B, bouton, Steam).
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
@@ -363,12 +368,12 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
     : page.kind === "club" ? [t("club_head", { title: page.data.title }), page.data.target.type === "thread" ? page.data.target.name : `#${page.data.target.name}`]
     : titles[mode];
   const canBack = nav.index > 0, canForward = nav.index < nav.pages.length - 1;
-  return <ExpandedNavContext.Provider value={{ openChat, openMembers }}><ModalRootAny closeModal={closeModal} onCancel={() => { if (!navOnce(up)) closeModal?.(); }} bAllowFullSize>
+  return <OnStarfield.Provider value={true}><ExpandedNavContext.Provider value={{ openChat, openMembers }}><ModalRootAny closeModal={closeModal} onCancel={() => { if (!navOnce(up)) closeModal?.(); }} bAllowFullSize>
     <div ref={attachNav} style={{ display: "contents" }}>
     {/* #43 : le marqueur HORS du panneau — dedans, l'effacement du cadre Steam
         remontait jusqu'à notre propre fond et rendait la vue transparente. */}
     <div ref={chromeHideMarkerRef} style={{ display: "none" }} />
-    <div ref={fitMarker} style={{ height: 0 }} />
+    <div ref={(el) => { fitMarker.current = el; coreFieldLook(el); }} style={{ height: 0 }} />
     {/* Opaque frame: black, no outline (Core: the floating window keeps its 10 px radius). */}
     <div className={CORE_FRAME_CLASS} style={{ ...FULL_BLEED, height: fitHeight ?? "80vh", position: "relative", overflow: "hidden",
       borderRadius: RADIUS_FLOAT, backgroundColor: BLACK, boxShadow: "0 22px 60px rgba(0,0,0,.55)" }}>
@@ -376,8 +381,9 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
     <Focusable flow-children="row" onScroll={pinTop}
       // L1 = 5, R1 = 6 (GamepadButton de @decky/ui) ; même mécanisme que B dans backNav.
       onButtonDown={(e: any) => { const b = e?.detail?.button; if (b === 5) navOnce(back); else if (b === 6) navOnce(forward); }} className={CORE_PAGE_CLASS} style={{ width: "100%", height: "100%", boxSizing: "border-box", display: "flex", overflow: "hidden", position: "relative", borderRadius: "inherit", color: "#D6DCE4" }}>
-      {/* Square side panel, black (stars show through), a gunmetal rule on its edge. */}
-      <Focusable flow-children="column" className="sc-xv-side" style={{ width: "clamp(160px, 24vw, 240px)", flexShrink: 0, padding: "14px 0", overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", background: "transparent", borderRight: `1px solid ${GUNMETAL}` } as any}>
+      {/* Side panel, black (stars show through). 1.1.3 (Core 3.4.15 queue, item 13): no rule on its edge; the
+          rounded entries and the space between the columns separate them. */}
+      <Focusable flow-children="column" className="sc-xv-side" style={{ width: "clamp(160px, 24vw, 240px)", flexShrink: 0, padding: "14px 0", overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", background: "transparent" } as any}>
         <style>{SIDEBAR_FIT}</style>
         <div className="sc-xv-brand" style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 20px 17px", fontSize: 18, fontWeight: 800, color: "#fff", flexShrink: 0 }}><FaDiscord size={28} /> Discord</div>
         <div style={{ fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 600, color: HINT, padding: "0 20px 7px" }}>{t("xv_navigation")}</div>
@@ -396,8 +402,9 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
         </div>
       </Focusable>
       <Focusable flow-children="column" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} onScroll={pinTop} style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", padding: "clamp(12px, 2vw, 24px)" }}>
-        {/* The page title takes the crimson underline of Core's tabs, on a gunmetal rule. */}
-        <div style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 12, borderBottom: `1px solid ${GUNMETAL}`, marginBottom: 14 }}><div style={{ fontSize: 23, fontWeight: 700, color: "#fff", minWidth: 0, overflowWrap: "anywhere", paddingBottom: 12, boxShadow: `inset 0 -3px 0 ${CRIMSON}` }}>{head[0]}</div><div style={{ color: HINT, fontSize: 13, flexShrink: 0 }}>{head[1]}</div>{(canBack || canForward) && <div style={{ marginLeft: "auto", color: HINT, fontSize: 12, flexShrink: 0 }}>{canBack ? "L1 ◀" : ""}{canBack && canForward ? "  ·  " : ""}{canForward ? "▶ R1" : ""}</div>}</div>
+        {/* 1.1.3 (Core 3.4.15 queue, item 13): the page title follows the tab rule, one short crimson line (28 by
+            3 px, rounded) inside the title's box at its start; no full-width underline, no rule under the row. */}
+        <div style={{ flexShrink: 0, display: "flex", alignItems: "baseline", gap: 12, marginBottom: 14 }}><div className="assemble-xv-title" style={{ position: "relative", fontSize: 23, fontWeight: 700, color: "#fff", minWidth: 0, overflowWrap: "anywhere", paddingBottom: 12 }}>{head[0]}<span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 2, width: 28, height: 3, borderRadius: 2, background: CRIMSON }} /></div><div style={{ color: HINT, fontSize: 13, flexShrink: 0 }}>{head[1]}</div>{(canBack || canForward) && <div style={{ marginLeft: "auto", color: HINT, fontSize: 12, flexShrink: 0 }}>{canBack ? "L1 ◀" : ""}{canBack && canForward ? "  ·  " : ""}{canForward ? "▶ R1" : ""}</div>}</div>
         {page.kind === "chat" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><ChatView key={page.channelId} channelId={page.channelId} channelName={page.name} isDm={page.isDm} embedded /></div>
           : page.kind === "members" ? <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><GuildMembers key={page.guildId} guildId={page.guildId} /></div>
           : page.kind === "club" ? <ClubCompletionPage key={page.id} data={page.data} openThread={(th) => openClubThread(page.data, th)} />
@@ -420,5 +427,5 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
       </Focusable>
     </Focusable>
     </div>
-  </div></ModalRootAny></ExpandedNavContext.Provider>;
+  </div></ModalRootAny></ExpandedNavContext.Provider></OnStarfield.Provider>;
 }

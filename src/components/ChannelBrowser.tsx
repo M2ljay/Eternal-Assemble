@@ -3,7 +3,7 @@ import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { t, errCode, errText } from "../i18n";
 import { guildRetryDelay, guildRetryStoppedKey, isTransientGuildError } from "../guildRetry";
-import { useFillHeight, focusHalo, ACCENT, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE } from "./Styled";
+import { useFillHeight, shortHalo, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE } from "./Styled";
 import { useQamUi } from "../qamUi";
 import { useBackHandler } from "../backNav";
 import { IcRefresh, IcSpeaker, IcChevronUp, IcChevronDown, IcEye, IcEyeSlash, IcReorder, IcFolder } from "./Icons";
@@ -53,7 +53,8 @@ export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onCl
   const { px } = useQamUi();
   const [focused, setFocused] = useState(false);
   const s = px(tool ? TOOL_BUTTON_PX : 28);
-  const halo = focusHalo(ACCENT, focused, 1.06);
+  // 1.1.3 (Core 3.4.15 queue, item 23): square icon buttons take the short line underneath, inside the box.
+  const halo = shortHalo(focused, { rest: tool ? "#2A2F36" : "#1A1D21", widthPx: tool ? 20 : 14 });
   return (
     <Btn noFocusRing
       onClick={(e: any) => { e?.stopPropagation?.(); if (!disabled) onClick(); }}
@@ -68,7 +69,6 @@ export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onCl
         display: "flex", alignItems: "center", justifyContent: "center",
         overflow: "visible", lineHeight: 1, borderRadius: tool ? 9 : 0, color: "#fff",
         opacity: disabled ? 0.25 : 1, fontSize: px(tool ? TOOL_ICON_PX : 13), flexShrink: 0,
-        background: tool ? "#2A2F36" : "#1A1D21",
         ...halo,
       }}
     >

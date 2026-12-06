@@ -30,3 +30,49 @@ export function focusHalo(color: string, focused: boolean, _scale = 1, filled = 
   return { ...base, boxShadow: "none", background: focusBackground(kind), color: CORE_FOCUS.text };
 }
 
+
+// Assemble 1.1.3 (Core 3.4.15 queue, items 13 and 23; Vonn: "We should always be choosing positions that look the
+// best"): a left bar only for wide, text-led list rows; everything compact (icon buttons, tabs, small buttons, the
+// expanded-view button) takes a SHORT crimson line underneath, inside its box, centred. Tabs: exactly one such line
+// (the open tab's marker and the focus line are the same line, never two). The short line is Core's open-tab marker
+// (28 px by 3 px, rounded ends), 4 px up from the bottom edge like the long line in coreFocus.ts.
+export const SHORT_LINE = { widthPx: 28, heightPx: 3, bottomPx: 4 } as const;
+// Corners of a control (rows, buttons, tabs, the DM rows of the expanded view): Core's control radius.
+export const CONTROL_RADIUS = 9;
+
+export function shortLineLayers(bar: string = CORE_FOCUS.bar, widthPx: number = SHORT_LINE.widthPx): string[] {
+  const { heightPx, bottomPx } = SHORT_LINE;
+  const r = heightPx / 2, half = widthPx / 2 - r, y = bottomPx + r;
+  const cap = (dx: string) => `radial-gradient(circle at calc(50% ${dx}) calc(100% - ${y}px), ${bar} ${r}px, transparent ${r + 0.1}px) 0 0 / 100% 100% no-repeat`;
+  return [cap(`- ${half}px`), cap(`+ ${half}px`), `linear-gradient(${bar}, ${bar}) 50% calc(100% - ${bottomPx}px) / ${widthPx - heightPx}px ${heightPx}px no-repeat`];
+}
+
+// The short line over a fill, as one `background` shorthand. `fill` "transparent" draws the line alone (an open tab
+// that does not have the focus).
+export function shortBackground(fill: string = CORE_FOCUS.fill, bar: string = CORE_FOCUS.bar, widthPx?: number): string {
+  return [...shortLineLayers(bar, widthPx), fill].join(", ");
+}
+
+// A compact control's look: `focused` = the focus grey with the short crimson line; `marked` (an open tab, a chosen
+// status) = the short crimson line alone on the control's own fill; `filled` = a coloured control keeps its colour
+// and takes a white short line. One line at most, whatever the state.
+export function shortHalo(focused: boolean, opts: { marked?: boolean; rest?: string; filled?: string; widthPx?: number } = {}) {
+  const base = {
+    transform: "none", filter: "none", outline: "none",
+    transition: "background-color .08s ease, color .08s ease",
+    position: "relative" as const, zIndex: focused ? 1 : 0, boxShadow: "none",
+  };
+  if (focused && opts.filled) return { ...base, background: shortBackground(opts.filled, CORE_FOCUS.text, opts.widthPx) };
+  if (focused) return { ...base, background: shortBackground(CORE_FOCUS.fill, CORE_FOCUS.bar, opts.widthPx), color: CORE_FOCUS.text };
+  if (opts.marked) return { ...base, background: shortBackground(opts.rest ?? "transparent", CORE_FOCUS.bar, opts.widthPx) };
+  return { ...base, ...(opts.rest !== undefined ? { background: opts.rest } : {}) };
+}
+
+// A selected wide row (the expanded view's open section): its own fill with the crimson bar in the row's left gutter,
+// drawn exactly like the focus bar (so the bar never sits over text and follows rounded corners).
+export function selectedRowBackground(fill: string, bar: string = CORE_FOCUS.bar): string {
+  return focusBackground("row", fill, bar);
+}
+
+// The class every compact control carries (Styled.tsx's field stylesheet keeps its focus the short line).
+export const SHORT_CLASS = "assemble-short";

@@ -11,7 +11,7 @@ import { t } from "../i18n";
 import { CLUB_EVENT_LABELS, ClubEvent, commandParts } from "../clubCompletion";
 import { ChatView } from "./ChatFullscreen";
 import { BtnComp, RowComp, ThreadBrowser } from "./ThreadBrowser";
-import { GUNMETAL, GUNMETAL_RAISED, HINT, STEEL } from "../palette";
+import { GUNMETAL_RAISED, HINT, STEEL } from "../palette";
 
 export type ClubTarget =
   | { type: "thread"; id: string; name: string }
@@ -55,7 +55,7 @@ function Instructions({ data, inThread }: { data: ClubPageData; inThread: boolea
     <span key={name} style={{ display: "inline-block", margin: "0 6px 4px 0", padding: "2px 8px", borderRadius: 6, background: GUNMETAL_RAISED, fontSize: 12 }}>
       <span style={{ color: HINT }}>{name}:</span> {value ?? <i style={{ color: STEEL }}>{fallback}</i>}
     </span>;
-  return <div style={{ flexShrink: 0, display: "flex", gap: 14, alignItems: "flex-start", padding: "10px 12px", marginBottom: 10, borderRadius: 10, background: GUNMETAL }}>
+  return <div style={{ flexShrink: 0, display: "flex", gap: 14, alignItems: "flex-start", padding: "10px 0", marginBottom: 10, background: "transparent" }}>
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontSize: 12, color: HINT, marginBottom: 4 }}>{CLUB_EVENT_LABELS[data.event]} · {data.guildName}</div>
       <div style={{ fontSize: 13, marginBottom: 6 }}>{t(inThread ? "club_run" : "club_run_channel", { cmd: "/completed" })}</div>
