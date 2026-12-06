@@ -2,7 +2,8 @@ import { DialogButton, Focusable, NavEntryPositionPreferences, showModal, TextFi
 import { addEventListener, call, removeEventListener } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { t, errText } from "../i18n";
-import { useFillHeight, focusHalo, ACCENT, InlineBtn, MiniBtn, Notice, Rail, RowBtn } from "./Styled";
+import { CRIMSON_TEXT } from "../palette";
+import { useFillHeight, focusHalo, ACCENT, InlineBtn, MiniBtn, Notice, PRIMARY_CLASS, PrimaryLine, Rail, RowBtn, primaryLook } from "./Styled";
 import { useChatPanelHeight } from "../chatPanelLayout";
 import { useQamUi } from "../qamUi";
 import { useBackHandler } from "../backNav";
@@ -792,11 +793,14 @@ function ReactionPill({ r, disabled, onClick }: { r: MsgReaction; disabled?: boo
 // recette que ReactionPill : fond + halo de focus explicites (jamais le
 // rendu natif DialogButton, blanc-sur-blanc au repos sinon — retour user) et
 // taille au contenu, pas 100% du conteneur flex.
+// 1.1.4 (owner rule): a chip given a colour (the confirm-Delete chip) is a primary button: it rests like the other
+// chips (crimson words say what it will do) and turns crimson with the white line underneath only when focused.
 export function ChipBtn({ disabled, onClick, color, children }: { disabled?: boolean; onClick: () => void; color?: string; children: any }) {
   const [focused, setFocused] = useState(false);
-  const c = color || ACCENT;
+  const primary = !!color;
   return (
     <Btn noFocusRing
+      className={primary ? PRIMARY_CLASS : undefined}
       disabled={disabled}
       onClick={onClick}
       onFocus={() => setFocused(true)}
@@ -810,12 +814,14 @@ export function ChipBtn({ disabled, onClick, color, children }: { disabled?: boo
         // taille de rendu minimale et débordaient du bouton avec un padding
         // trop serré (retour user, capture à l'appui).
         padding: "2px 7px", fontSize: 12, lineHeight: "16px", minHeight: 0, borderRadius: 10, color: "#fff",
-        background: color ? c : focused ? "#2A2F36" : "#1A1D21",
         opacity: disabled ? 0.5 : 1,
-        ...focusHalo(c, focused, 1, !!color),
+        ...(primary
+          ? primaryLook(focused, "#1A1D21", CRIMSON_TEXT)
+          : { background: focused ? "#2A2F36" : "#1A1D21", ...focusHalo(ACCENT, focused) }),
       }}
     >
       {children}
+      {primary && <PrimaryLine on={focused} />}
     </Btn>
   );
 }

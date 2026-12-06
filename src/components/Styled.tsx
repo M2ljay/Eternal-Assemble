@@ -9,7 +9,7 @@ import { IcChevronDown } from "./Icons";
 import { steamClassNames } from "../steamCompat";
 import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
 import { focusCssText } from "../coreFocus";
-import { focusHalo, selectedRowBackground, shortBackground, shortHalo, CONTROL_RADIUS, SHORT_CLASS } from "../focusStyle";
+import { focusHalo, selectedRowBackground, shortBackground, shortHalo, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook } from "../focusStyle";
 
 const Btn = DialogButton as any;
 
@@ -266,7 +266,12 @@ export const SURFACE_RAISED = GUNMETAL_RAISED;
 // takes a white line. Nothing lifts, glows or brightens. `focusHalo` is the
 // single source of truth for that look, spread into a control's style AFTER its
 // own `background` (it replaces that one shorthand while focused).
-export { focusBackground, focusHalo, shortHalo, shortBackground, selectedRowBackground, CONTROL_RADIUS, SHORT_CLASS, type FocusKind } from "../focusStyle";
+export { focusBackground, focusHalo, shortHalo, shortBackground, selectedRowBackground, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook, type FocusKind } from "../focusStyle";
+
+// 1.1.4: a primary button's white focus line (28 x 3 px, centred, 4 px up, inside the box), drawn only while focused.
+export function PrimaryLine({ on }: { on: boolean }) {
+  return on ? <span aria-hidden="true" data-assemble-primary-line="1" style={PRIMARY_LINE_STYLE} /> : null;
+}
 
 // Lists (the QAM's rows, the expanded view's tiles): Core's row form. The row does not move (the expanded view's
 // lists scroll and clip whatever leaves them).
@@ -466,6 +471,7 @@ export function useSliderClipFix() {
 // element's own document, like the slider fix above. Core may repaint native
 // Decky controls itself; these rules use the same colours.
 const SHORT_SELECTOR = ("." + SHORT_CLASS).repeat(5);
+const PRIMARY_SELECTOR = ("." + PRIMARY_CLASS).repeat(5);
 const coreFieldCss = () => {
   const cls = (name: string) => ":is(" + steamClassNames(name).map((n) => "." + CSS.escape(n)).join(",") + ")";
   const focus = ":is(.gpfocus,.gpfocuswithin,:focus,:focus-visible,:focus-within)";
@@ -484,6 +490,9 @@ const coreFieldCss = () => {
     // SHORT_CLASS, and their focus is the short line underneath whatever another stylesheet (Core's Quick Access rows
     // paint a focused DialogButton as a row) says. The class is repeated to outrank those selectors.
     `html ${SHORT_SELECTOR}:is(.gpfocus,:focus-visible){background:${shortBackground()}!important;color:#FFFFFF!important;box-shadow:none!important;outline:none!important;filter:none!important;transform:none!important;border-radius:${CONTROL_RADIUS}px!important}`,
+    // 1.1.4: a focused primary button is flat crimson whatever another stylesheet paints on a focused DialogButton (no
+    // gradient, no ring); its white line is the PrimaryLine element inside it.
+    `html ${PRIMARY_SELECTOR}:is(.gpfocus,:focus-visible){background:${PRIMARY.fill}!important;color:${PRIMARY.text}!important;box-shadow:none!important;outline:none!important;filter:none!important;transform:none!important}`,
   ].join("");
 };
 
@@ -619,9 +628,14 @@ export function InlineBtn({ on, color, tone, big, disabled, onClick, title, chil
   const [focused, setFocused] = useState(false);
   const { px } = useQamUi();
   const c = color || ACCENT;
-  const rest = tone === "accent" ? hexA(ACCENT, 0.45) : GUNMETAL;
+  // 1.1.4 (owner rule): tone "accent" is a primary button (Watch, share): it rests like the others (it no longer
+  // sits in crimson at 45 %) and turns crimson with the white line only when focused. Switched on, it is a state,
+  // shown in its colour as before.
+  const primary = tone === "accent" && !on;
+  const rest = GUNMETAL;
   return (
     <Btn noFocusRing
+      className={primary ? PRIMARY_CLASS : undefined}
       disabled={disabled}
       onClick={onClick}
       title={title}
@@ -636,10 +650,11 @@ export function InlineBtn({ on, color, tone, big, disabled, onClick, title, chil
         fontSize: px(big ? 12 : 11), fontWeight: 600, lineHeight: 1.2, color: on ? textOn(c) : "#fff",
         overflow: "visible", opacity: disabled ? 0.5 : 1,
         // 1.1.3 (Core 3.4.15 queue, item 23): a small button: the short line underneath, inside the box.
-        ...shortHalo(focused, { filled: on ? c : undefined, rest: on ? c : rest }),
+        ...(primary ? primaryLook(focused, rest) : shortHalo(focused, { filled: on ? c : undefined, rest: on ? c : rest })),
       }}
     >
       {children}
+      {primary && <PrimaryLine on={focused} />}
     </Btn>
   );
 }

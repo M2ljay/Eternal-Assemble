@@ -44,8 +44,8 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, CONTROL_RADIUS, DANGER, Notice, SHORT_CLASS, focusHalo, listHalo, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
-import { HINT, STEEL } from "./palette";
+import { ACCENT, CONTROL_RADIUS, Notice, PRIMARY_CLASS, PrimaryLine, SHORT_CLASS, focusHalo, listHalo, primaryLook, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
+import { CRIMSON_TEXT, HINT, STEEL } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
@@ -1442,19 +1442,25 @@ const LogoutSection = () => {
   const [confirm, setConfirm] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
   const Btn = DialogButton as any;
-  // Texte TOUJOURS blanc + halo blanc au focus (le fond ne change pas → jamais de
-  // texte illisible sur le surlignage clair de Steam).
-  const btn = (key: string, bg: string, extra: any = {}) => ({
-    noFocusRing: true,
-    onFocus: () => setFocused(key),
-    onBlur: () => setFocused((f: string | null) => (f === key ? null : f)),
-    style: {
-      margin: 0, padding: "5px 0", minHeight: 0, fontSize: 12, fontWeight: 600,
-      borderRadius: 0, color: "#fff", background: bg,
-      ...focusHalo(DANGER, focused === key, 1, true),
-      ...extra,
-    },
-  });
+  // 1.1.4 (owner rule): Log out and its Yes are primary buttons. They rest like Assemble's other buttons (gunmetal,
+  // crimson words because they sign you out) and turn crimson with the white line underneath only when focused: no
+  // crimson fill at rest, no gradient, no ring. Cancel is an ordinary button (the grey plate and the crimson line).
+  const btn = (key: string, primary: boolean, extra: any = {}) => {
+    const on = focused === key;
+    const blur = () => setFocused((f: string | null) => (f === key ? null : f));
+    return {
+      noFocusRing: true,
+      className: primary ? PRIMARY_CLASS : undefined,
+      onFocus: () => setFocused(key), onBlur: blur,
+      onGamepadFocus: () => setFocused(key), onGamepadBlur: blur,
+      style: {
+        margin: 0, padding: "5px 0", minHeight: 0, fontSize: 12, fontWeight: 600,
+        borderRadius: CONTROL_RADIUS, color: "#fff",
+        ...(primary ? primaryLook(on, "#1A1D21", CRIMSON_TEXT) : { background: "#1A1D21", ...focusHalo(ACCENT, on) }),
+        ...extra,
+      },
+    };
+  };
   return (
     <>
       <hr />
@@ -1463,17 +1469,19 @@ const LogoutSection = () => {
       </SR>
       <SR>
         {!confirm ? (
-          <Btn onClick={() => setConfirm(true)} {...btn("out", "rgba(224,49,74,0.6)", { width: "100%" })}>
+          <Btn onClick={() => setConfirm(true)} {...btn("out", true, { width: "100%" })}>
             <IcLogout /> {t("logout_discord")}
+            <PrimaryLine on={focused === "out"} />
           </Btn>
         ) : (
           <div style={{ width: "100%" }}>
             <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 6, textAlign: "center", color: "#fff" }}>{t("logout_confirm")}</div>
             <div style={{ display: "flex", gap: 8 }}>
-              <Btn onClick={() => { call("logout_discord").catch(() => {}); setConfirm(false); }} {...btn("yes", "#E0314A", { flex: 1 })}>
+              <Btn onClick={() => { call("logout_discord").catch(() => {}); setConfirm(false); }} {...btn("yes", true, { flex: 1 })}>
                 {t("logout_yes")}
+                <PrimaryLine on={focused === "yes"} />
               </Btn>
-              <Btn onClick={() => setConfirm(false)} {...btn("cancel", "#2A2F36", { flex: 1 })}>
+              <Btn onClick={() => setConfirm(false)} {...btn("cancel", false, { flex: 1 })}>
                 {t("logout_cancel")}
               </Btn>
             </div>

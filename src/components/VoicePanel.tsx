@@ -6,7 +6,7 @@ import { useSteamcordState } from "../hooks/useSteamcordState";
 import { t } from "../i18n";
 import { deriveVoicePanel, joinTargets, memberStatus, MemberStatus, RecentVoiceChannel } from "../voicePanelModel";
 import { VoiceBalance } from "./VoiceBalance";
-import { CONTROL_RADIUS, focusHalo, selectedRowBackground, shortHalo, type FocusKind } from "../focusStyle";
+import { CONTROL_RADIUS, PRIMARY_CLASS, PRIMARY_LINE_STYLE, focusHalo, primaryLook, selectedRowBackground, shortHalo, type FocusKind } from "../focusStyle";
 
 const Button = DialogButton as any;
 const Slider = SliderField as any;
@@ -160,21 +160,24 @@ function IdleVoice() {
         const key = channel.channel_id;
         const title = index === 0 ? t("voice_join_last") : channel.channel_name || "…";
         const sub = index === 0 ? [channel.channel_name, channel.guild_name].filter(Boolean).join(" · ") : channel.guild_name;
-        return <Button key={key} noFocusRing disabled={!!pending} aria-label={[title, sub].filter(Boolean).join(", ")}
+        const primary = index === 0, focused = focus === key;
+        return <Button key={key} noFocusRing className={primary ? PRIMARY_CLASS : undefined} disabled={!!pending} aria-label={[title, sub].filter(Boolean).join(", ")}
           onClick={() => run("join_recent_voice_channel", "voice_join_failed", key)}
           onFocus={() => setFocus(key)} onBlur={() => setFocus(null)}
           onGamepadFocus={() => setFocus(key)} onGamepadBlur={() => setFocus(null)}
           style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", margin: 0, boxSizing: "border-box",
             minHeight: index === 0 ? 56 : 44, padding: "8px 12px 8px 16px", borderRadius: CONTROL_RADIUS, textAlign: "left", border: "none",
-            // Core: the last channel is the crimson Join button; older ones are raised rows.
-            background: index === 0 ? CRIMSON : RAISED, color: WHITE, ...lift(focus === key, index === 0 ? CRIMSON : null, "row") }}>
+            // 1.1.4 (owner rule): the last channel is the primary Join button: raised like the older rows at rest,
+            // crimson with the white line underneath only when focused. Older ones are raised rows.
+            color: WHITE, ...(primary ? primaryLook(focused, RAISED) : { background: RAISED, ...lift(focused, null, "row") }) }}>
           <FaSignInAlt aria-hidden="true" style={{ flexShrink: 0, fontSize: index === 0 ? 18 : 14 }} />
           <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: index === 0 ? 14 : 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis",
               whiteSpace: "nowrap" }}>{title}</span>
-            {sub && <span style={{ fontSize: 12, color: index === 0 ? WHITE : STEEL, overflow: "hidden", textOverflow: "ellipsis",
+            {sub && <span style={{ fontSize: 12, color: primary && focused ? WHITE : STEEL, overflow: "hidden", textOverflow: "ellipsis",
               whiteSpace: "nowrap" }}>{sub}</span>}
           </span>
+          {primary && focused && <span aria-hidden="true" data-assemble-primary-line="1" style={PRIMARY_LINE_STYLE} />}
         </Button>;
       })}
     </Focusable>}

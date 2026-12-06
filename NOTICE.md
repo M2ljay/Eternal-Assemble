@@ -15,6 +15,11 @@ interface layouts of AppVolumeBridge (`AppVolumeBridge/Program.cs` in
 Eternal-Mix, MIT, by the same fork maintainer). No code or binary from it is
 shipped; the Python version is a reimplementation with ctypes.
 
+Core's look (`src/coreFocus.ts`, Core's focus standard, and `src/coreStarfield.ts`, Core's starfield
+generator, drawn by `src/components/CoreStars.tsx` behind the expanded view) is copied from Eternal Core
+(`Source/GamingModeDeckyPlugin/src`; MIT, Copyright (c) 2026 Andrea Sgarro (LoZazaMastro)), the same fork
+maintainer's fork of Playhub. Keep both copies equal to Core's; only their header lines differ.
+
 The plugin includes the runtime components below. The private x64 Vesktop ASAR
 has a localized arRPC process-scan error guard by LoZazaMastro; its corresponding
 modified source, patch and reproducible derivation are documented in

@@ -4,6 +4,7 @@ import { Focusable, ModalRoot, NavEntryPositionPreferences, showModal } from "@d
 import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { ChatView } from "./ChatFullscreen";
+import { CoreStars } from "./CoreStars";
 import { ExpandedNavContext } from "./ExpandedNav";
 import { useSteamcordState } from "../hooks/useSteamcordState";
 import { EVENT_ACTIVE, EventDetail, SCEvent, whenLabel } from "./EventsPanel";
@@ -66,21 +67,19 @@ const SIDEBAR_FIT = `.sc-xv-side::-webkit-scrollbar { display: none; }
 // sits in an opaque black frame (CORE_FRAME_CLASS): Core clears a host it finds
 // inside another host (data-core-ui-host="nested"), and the Steam page behind
 // the modal then showed through the whole view. The frame keeps it opaque in
-// every case, and carries a still field of faint stars unless Core is drawing
-// its Starfield in the root.
+// every case.
+// 1.1.4 (owner rule: every black background has Core's high-resolution starfield): when Core is not drawing its
+// Starfield in the root, the frame draws Core's own generator (CoreStars: ../coreStarfield.ts, a verbatim copy of
+// Core's) on a canvas at devicePixelRatio, drifting slowly, under the page. It replaces the still, tiled image of six
+// radial-gradient dots. The canvas hides itself when Core's Starfield is behind the page (coreStarfieldBehind), and
+// CORE_PAGE_CSS hides it too, so the two fields never stack.
 export const CORE_PAGE_CLASS = "assemble-core-page";
 const CORE_FRAME_CLASS = "assemble-core-frame";
-const STAR = (x: number, y: number, size: number, alpha: number) =>
-  `radial-gradient(${size}px ${size}px at ${x}px ${y}px, rgba(201, 209, 217, ${alpha}), transparent 100%)`;
-const STILL_STARS: [number, number, number, number, number, number][] = [
-  // x, y, size, alpha, tile width, tile height (unequal tiles, no visible grid)
-  [23, 41, 1.6, .55, 233, 211], [151, 97, 1.2, .35, 269, 241], [88, 173, 2, .45, 317, 283],
-  [197, 19, 1.2, .3, 211, 263], [61, 129, 1.4, .4, 353, 307], [271, 233, 1, .3, 389, 331],
-];
-const CORE_PAGE_CSS = `.${CORE_FRAME_CLASS}:not(:has(> .${CORE_PAGE_CLASS}[data-core-ui-host="1"])) {
-  background-image: ${STILL_STARS.map(([x, y, s, a]) => STAR(x, y, s, a)).join(", ")} !important;
-  background-size: ${STILL_STARS.map(([, , , , w, h]) => `${w}px ${h}px`).join(", ")} !important;
+const CORE_PAGE_CSS = `.${CORE_FRAME_CLASS}:has(> .${CORE_PAGE_CLASS}[data-core-ui-host="1"]) > [data-assemble-stars] {
+  display: none !important;
 }`;
+export const coreStarfieldBehind = (canvas: HTMLElement) =>
+  canvas.parentElement?.querySelector(`:scope > .${CORE_PAGE_CLASS}`)?.getAttribute("data-core-ui-host") === "1";
 
 // #98 (nawavon) : par-dessus les menus Steam, la fenêtre modale de Steam
 // commence SOUS la barre du haut (mesuré BC-250 : position absolute, top 40 px)
@@ -378,9 +377,10 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
     <div className={CORE_FRAME_CLASS} style={{ ...FULL_BLEED, height: fitHeight ?? "80vh", position: "relative", overflow: "hidden",
       borderRadius: RADIUS_FLOAT, backgroundColor: BLACK, boxShadow: "0 22px 60px rgba(0,0,0,.55)" }}>
     <style>{CORE_PAGE_CSS}</style>
+    <CoreStars coreBehind={coreStarfieldBehind} />
     <Focusable flow-children="row" onScroll={pinTop}
       // L1 = 5, R1 = 6 (GamepadButton de @decky/ui) ; même mécanisme que B dans backNav.
-      onButtonDown={(e: any) => { const b = e?.detail?.button; if (b === 5) navOnce(back); else if (b === 6) navOnce(forward); }} className={CORE_PAGE_CLASS} style={{ width: "100%", height: "100%", boxSizing: "border-box", display: "flex", overflow: "hidden", position: "relative", borderRadius: "inherit", color: "#D6DCE4" }}>
+      onButtonDown={(e: any) => { const b = e?.detail?.button; if (b === 5) navOnce(back); else if (b === 6) navOnce(forward); }} className={CORE_PAGE_CLASS} style={{ width: "100%", height: "100%", boxSizing: "border-box", display: "flex", overflow: "hidden", position: "relative", zIndex: 1, borderRadius: "inherit", color: "#D6DCE4" }}>
       {/* Side panel, black (stars show through). 1.1.3 (Core 3.4.15 queue, item 13): no rule on its edge; the
           rounded entries and the space between the columns separate them. */}
       <Focusable flow-children="column" className="sc-xv-side" style={{ width: "clamp(160px, 24vw, 240px)", flexShrink: 0, padding: "14px 0", overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", background: "transparent" } as any}>

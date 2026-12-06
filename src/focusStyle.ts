@@ -76,3 +76,29 @@ export function selectedRowBackground(fill: string, bar: string = CORE_FOCUS.bar
 
 // The class every compact control carries (Styled.tsx's field stylesheet keeps its focus the short line).
 export const SHORT_CLASS = "assemble-short";
+
+// Assemble 1.1.4 (owner rule for Core's plugins, as in Armory 1.3.6): a crimson primary button (Join the last voice
+// channel, Watch, share buttons, Log out and its Yes, confirm Delete) rests like Assemble's other buttons, with no
+// crimson fill. Focused, it turns flat crimson #E0314A with a solid white line underneath: 28 x 3 px, centred, 4 px
+// up from the bottom, inside the box. The line is an element (PRIMARY_LINE_STYLE), not gradient layers, and nothing
+// draws a ring or an outline. Primary buttons never carry SHORT_CLASS (its stylesheet would paint the grey plate).
+export const PRIMARY = { fill: "#E0314A", line: "#FFFFFF", text: "#FFFFFF", short: { widthPx: 28, heightPx: 3, bottomPx: 4 } } as const;
+export const PRIMARY_CLASS = "assemble-primary";
+
+// The button: `rest` (and `restText`) are its ordinary resting look; focused, flat crimson with white words.
+export function primaryLook(focused: boolean, rest: string, restText?: string) {
+  const base = {
+    transform: "none", filter: "none", outline: "none", boxShadow: "none",
+    transition: "background-color .08s ease, color .08s ease",
+    position: "relative" as const, zIndex: focused ? 1 : 0,
+  };
+  if (focused) return { ...base, background: PRIMARY.fill, color: PRIMARY.text };
+  return { ...base, background: rest, ...(restText !== undefined ? { color: restText } : {}) };
+}
+
+// The white line, as the style of an element inside the (positioned) button, rendered only while it is focused.
+const { widthPx, heightPx, bottomPx } = PRIMARY.short;
+export const PRIMARY_LINE_STYLE = {
+  position: "absolute" as const, left: "50%", bottom: bottomPx, width: widthPx, height: heightPx, marginLeft: -widthPx / 2,
+  borderRadius: heightPx, background: PRIMARY.line, pointerEvents: "none" as const, zIndex: 2,
+} as const;

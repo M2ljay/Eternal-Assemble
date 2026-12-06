@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.4
+
+- Expanded Discord view: when Core is not drawing its starfield behind the view, Assemble now draws Core's own
+  starfield (the same stars and slow drift as Core's pages, from a copy of Core's generator) at the screen's full
+  resolution, so it stays sharp on a 4K TV. It replaces the still, tiled pattern of a few dots. The stars hold
+  still while a game runs or with reduced motion, are not drawn while the view is hidden, and step aside when
+  Core's own starfield is already behind the view.
+- Primary buttons follow Core's rule (the same in Armory, Awesome Mix and The Collector): Join the last voice
+  channel, Watch a stream, the share buttons, Log out and its Yes, and the confirm-Delete chip no longer sit in
+  crimson at rest. They look like Assemble's other buttons (Log out, Yes and confirm Delete keep crimson words),
+  and only when focused turn crimson #E0314A with a short solid white line underneath (28 x 3 px, centred, 4 px up
+  from the bottom, inside the button). No gradient, no ring. Mute, Deafen and other switched-on states keep their
+  colour.
+
 ## 1.1.3
 
 - Expanded Discord view, Core look: no large gunmetal boxes. Conversations, friends, servers and events sit
