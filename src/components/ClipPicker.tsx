@@ -66,10 +66,10 @@ function ClipTile({ clip, busy, onClick }: { clip: Clip; busy: boolean; onClick:
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
       style={{
-        flex: "1 1 0", minWidth: 0, padding: 0, minHeight: 0, borderRadius: 6,
+        flex: "1 1 0", minWidth: 0, padding: 0, minHeight: 0, borderRadius: 10,
         overflow: "hidden", opacity: dead ? 0.45 : 1, textAlign: "left",
         display: "flex", flexDirection: "column",
-        ...focusHalo(ACCENT, focused),
+        ...focusHalo(ACCENT, focused, 1, false, "tile"),
       }}
     >
       {thumb ? (
@@ -87,7 +87,7 @@ function ClipTile({ clip, busy, onClick }: { clip: Clip; busy: boolean; onClick:
           fontSize: 12, fontWeight: 600, overflow: "hidden",
           textOverflow: "ellipsis", whiteSpace: "nowrap",
         }}>{clipGame(clip)}</div>
-        <div style={{ fontSize: 10, opacity: 0.7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <div style={{ fontSize: 12, opacity: 0.7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {clipWhen(clip)} · {human(clip.size)}
           {clip.will_convert ? " · " + t("clip_will_convert") : ""}
         </div>

@@ -80,7 +80,7 @@ function PersonRow({ person, pending, onDone }: { person: Person; pending?: "inc
         <Avatar person={person} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <span style={{ display: "block", fontWeight: 650, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{name}</span>
-          <span style={{ display: "block", marginTop: 2, fontSize: 11, fontWeight: 400, opacity: .62, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{line}</span>
+          <span style={{ display: "block", marginTop: 2, fontSize: 12, fontWeight: 400, opacity: .62, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{line}</span>
         </span>
         {!pending && <IcChat />}
       </Btn>

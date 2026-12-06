@@ -55,7 +55,7 @@ function VoiceBalanceContent() {
   }, []);
   if (!status) return null;
   if (!status.available) {
-    return <div role="status" style={{ color: HINT, fontSize: 11, marginTop: 10 }}>{t(balanceReasonKey(status.reason))}</div>;
+    return <div role="status" style={{ color: HINT, fontSize: 12, marginTop: 10 }}>{t(balanceReasonKey(status.reason))}</div>;
   }
   const value = mix ?? clampBalance(status.mix);
   const { game, chat } = balanceLevels(value);
@@ -68,7 +68,7 @@ function VoiceBalanceContent() {
         { notchIndex: 2, label: t("voice_balance_chat") }]}
       description={<span style={{ color: STEEL }}>{t("voice_balance_levels", { game, chat })}</span>}
       onChange={change} bottomSeparator="none" />
-    {waiting && <div role="status" style={{ color: STATUS_WARN, fontSize: 11, margin: "-2px 0 4px" }}>
+    {waiting && <div role="status" style={{ color: STATUS_WARN, fontSize: 12, margin: "-2px 0 4px" }}>
       {t("voice_balance_no_game")}</div>}
   </div>;
 }

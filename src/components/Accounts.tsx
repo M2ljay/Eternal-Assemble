@@ -113,7 +113,7 @@ export const AccountsSection = () => {
 
   return (
     <>
-      <SR><div style={{ fontSize: 11, opacity: 0.65, lineHeight: 1.35 }}>{t("accounts_hint")}</div></SR>
+      <SR><div style={{ fontSize: 12, opacity: 0.65, lineHeight: 1.35 }}>{t("accounts_hint")}</div></SR>
       {error && <SR><Notice tone="error">{t("accounts_error")}</Notice></SR>}
       {(accounts || []).map((a) => (
         <SR key={a.id}>
@@ -123,13 +123,13 @@ export const AccountsSection = () => {
               <div style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13, fontWeight: 600 }}>
                 {a.username}
               </div>
-              {a.current && <span style={{ fontSize: 11, opacity: 0.7 }}>{t("accounts_current")}</span>}
+              {a.current && <span style={{ fontSize: 12, opacity: 0.7 }}>{t("accounts_current")}</span>}
             </div>
-            {!a.valid && !a.current && <div style={{ fontSize: 11, color: STATUS_WARN, margin: "2px 0 0 36px" }}>{t("accounts_invalid")}</div>}
+            {!a.valid && !a.current && <div style={{ fontSize: 12, color: STATUS_WARN, margin: "2px 0 0 36px" }}>{t("accounts_invalid")}</div>}
             {!a.current && (
               confirm === a.id ? (
                 <div style={{ marginTop: 6 }}>
-                  <div style={{ fontSize: 11, opacity: 0.75, marginBottom: 4, textAlign: "center" }}>{t("accounts_remove_confirm", { name: a.username })}</div>
+                  <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 4, textAlign: "center" }}>{t("accounts_remove_confirm", { name: a.username })}</div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <RowBtn flex color={DANGER} onClick={() => act(a.id, "remove_account")}>{t("logout_yes")}</RowBtn>
                     <RowBtn flex onClick={() => setConfirm(null)}>{t("logout_cancel")}</RowBtn>

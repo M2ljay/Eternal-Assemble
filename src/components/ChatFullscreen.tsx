@@ -710,7 +710,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
         </div>
 
         {typingUser && (
-          <div style={{ fontSize: 11, opacity: 0.7, fontStyle: "italic", marginTop: 6 }}>
+          <div style={{ fontSize: 12, opacity: 0.7, fontStyle: "italic", marginTop: 6 }}>
             {t("typing_indicator", { name: typingUser })}
           </div>
         )}
@@ -718,7 +718,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
         {replyTarget && (
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginTop: 8, padding: "4px 8px",
-            borderRadius: 0, background: "#1A1D21", fontSize: 11,
+            borderRadius: 0, background: "#1A1D21", fontSize: 12,
           }}>
             <span style={{ flex: 1, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               ↩ {t("replying_to", { name: replyTarget.author })}
@@ -779,7 +779,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
             <ScreenshotPickerButton channelId={channelId} />
             <ClipPickerButton channelId={channelId} />
           </Focusable>
-          {error && <div style={{ color: "#EA5A68", fontSize: 11, marginTop: 4 }}>{error}</div>}
+          {error && <div style={{ color: "#EA5A68", fontSize: 12, marginTop: 4 }}>{error}</div>}
         </div>
       </Focusable>
     </>

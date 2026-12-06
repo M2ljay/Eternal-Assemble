@@ -101,6 +101,6 @@ export function ClubCompletionPage({ data, openThread }: { data: ClubPageData; o
         <ChatView key={data.target.id} channelId={data.target.id} channelName={data.target.name} isDm={false} embedded initialFocus="composer" />
       </div>
       : <ChannelPicker data={data} onPick={openThread} />}
-    <div style={{ flexShrink: 0, fontSize: 11, color: HINT, marginTop: 6 }}>{t("club_hints")}</div>
+    <div style={{ flexShrink: 0, fontSize: 12, color: HINT, marginTop: 6 }}>{t("club_hints")}</div>
   </div>;
 }

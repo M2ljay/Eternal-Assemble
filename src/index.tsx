@@ -44,8 +44,8 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, DANGER, Notice, focusHalo, setVeilAlpha, useCoreFieldLook } from "./components/Styled";
-import { HINT, LIFT_SHADOW } from "./palette";
+import { ACCENT, DANGER, Notice, focusHalo, listHalo, setVeilAlpha, useCoreFieldLook } from "./components/Styled";
+import { HINT, STEEL } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
@@ -138,10 +138,11 @@ const BtnTab = DialogButton as any;
 // (focusHalo écrit boxShadow) au lieu de laisser le spread l'écraser.
 const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children }: any) => {
   const { px } = useQamUi();
+  // Core: no box behind a tab. The open tab is the crimson underline alone; a
+  // focused tab takes Core's line form (the focus grey, the crimson line along
+  // its bottom), drawn by focusHalo.
   const halo = focusHalo(ACCENT, focused);
-  // Core: no box behind a tab. The active tab is the crimson underline alone;
-  // a focused tab lifts and shows the same bar (no shadow box, no ring).
-  const shadow = active || focused ? `inset 0 -${px(3)}px 0 ${ACCENT}` : "none";
+  const shadow = active && !focused ? `inset 0 -${px(3)}px 0 ${ACCENT}` : "none";
   return (
   <BtnTab noFocusRing
     onClick={onClick}
@@ -208,8 +209,8 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
 const STATUSES: { id: string; color: string }[] = [
   { id: "online", color: "#6FA37F" },
   { id: "idle", color: "#C98B4A" },
-  { id: "dnd", color: "#D7263D" },
-  { id: "invisible", color: "#C9D1D9" },
+  { id: "dnd", color: "#E0314A" },
+  { id: "invisible", color: "#D6DCE4" },
 ];
 
 // Map Steam persona state → Discord status (Steam: 0 offline,1 online,2 busy,3 away,4 snooze,7 invisible)
@@ -452,14 +453,15 @@ const stopStatusSync = () => { if (_statusTimer) { clearInterval(_statusTimer); 
 // #43 : icône de la vue agrandie — une fenêtre de navigateur contenant le logo
 // Discord, en SVG. Une icône seule plutôt qu'un bouton pleine largeur : le QAM
 // est déjà dense, l'accès à la vue ne doit pas coûter une ligne.
+// Every part is a filled shape (the frame is one even-odd path, its window a hole): Core's palette reader paints
+// a plugin's icons in one colour with `svg *{fill}` (data-core-ink), which turned 1.1.1's stroked outline
+// (fill="none" rect) into a solid platinum square, the blank white square of Core's 3.4.11 tour 51.
+const DISCORD_WINDOW_FRAME = "M4 3h16a2.5 2.5 0 0 1 2.5 2.5v13A2.5 2.5 0 0 1 20 21H4a2.5 2.5 0 0 1-2.5-2.5v-13A2.5 2.5 0 0 1 4 3Z"
+  + "M3.1 8.4v10.1a.9.9 0 0 0 .9.9h16a.9.9 0 0 0 .9-.9V8.4Z";
 const DiscordWindowIcon = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <rect x="1.5" y="3" width="21" height="18" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M1.5 7.5h21" stroke="currentColor" strokeWidth="1.6" />
-    <circle cx="4.3" cy="5.25" r="0.8" fill="currentColor" />
-    <circle cx="6.8" cy="5.25" r="0.8" fill="currentColor" />
-    <circle cx="9.3" cy="5.25" r="0.8" fill="currentColor" />
-    <FaDiscord x="6.5" y="8.8" size={11} />
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d={DISCORD_WINDOW_FRAME} fillRule="evenodd" clipRule="evenodd" />
+    <FaDiscord x="6.5" y="8.9" size={11} />
   </svg>
 );
 
@@ -473,11 +475,12 @@ const ExpandDiscordBtn = ({ onClick }: { onClick: () => void }) => {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       title={t("open_discord_full")}
+      aria-label={t("open_discord_full")}
       style={{
-        width: s, minWidth: s, minHeight: s, padding: 0, margin: 0, flexShrink: 0,
+        width: s, minWidth: s, height: s, minHeight: s, padding: 0, margin: 0, flexShrink: 0, alignSelf: "center",
         display: "flex", alignItems: "center", justifyContent: "center",
-        boxSizing: "border-box", overflow: "visible", color: "#fff",
-        background: focused ? "#2A2F36" : "#1A1D21",
+        boxSizing: "border-box", overflow: "visible", color: STEEL, borderRadius: 9,
+        background: "#2A2F36",
         ...focusHalo(ACCENT, focused),
       }}
     >
@@ -524,8 +527,10 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
           // Blanc forcé : le focus natif du DialogButton passe le texte en
           // sombre alors qu'on garde un fond foncé → pseudo illisible.
           color: "#fff",
-          borderRadius: 0, background: focused === "name" ? "#2A2F36" : "transparent",
-          ...focusHalo(ACCENT, focused === "name"),
+          borderRadius: 9, background: "transparent",
+          // Room on the left for Core's focus bar (6 px in, 3 px wide).
+          paddingLeft: px(16),
+          ...listHalo(focused === "name"),
         }}
       >
         <div style={{
@@ -571,14 +576,12 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
                   flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(8)}px 0`, fontSize: px(18), minHeight: px(40),
                   boxSizing: "border-box", overflow: "visible",
                   // Core: the status shows as its coloured icon; the chosen one sits on a
-                  // raised gunmetal tile with the crimson underline, focus is the lift.
-                  borderRadius: 0, border: "none",
-                  background: selected || isF ? "#2A2F36" : "#1A1D21",
-                  opacity: selected || isF ? 1 : 0.5,
-                  boxShadow: [selected ? `inset 0 -${px(3)}px 0 #D7263D` : "", isF ? LIFT_SHADOW : ""].filter(Boolean).join(", ") || "none",
-                  transform: isF ? "translateY(-2px)" : "none",
-                  transition: "transform .08s ease, box-shadow .08s ease, opacity .08s ease",
-                  zIndex: isF ? 1 : 0,
+                  // raised gunmetal tile with the crimson underline; focus is Core's line form.
+                  borderRadius: 9, border: "none",
+                  background: selected ? "#2A2F36" : "#1A1D21",
+                  opacity: selected || isF ? 1 : 0.6,
+                  ...focusHalo(ACCENT, isF),
+                  ...(selected && !isF ? { boxShadow: `inset 0 -${px(3)}px 0 #E0314A` } : {}),
                 }}
               >
                 <IcStatus id={s.id} color={s.color} />
@@ -674,9 +677,9 @@ const NowPlayingRow = () => {
             style={{ display: "block", borderRadius: 2, flexShrink: 0 }}
             onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
         ) : (
-          <span style={{ fontSize: 11 }}><IcController /></span>
+          <span style={{ fontSize: 12 }}><IcController /></span>
         )}
-        <span style={{ fontSize: 11, color: "#C9D1D9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 12, color: "#D6DCE4", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {t("now_playing")} <b style={{ color: "#E6EAEE" }}>{game.name}</b>
         </span>
       </div>
@@ -841,7 +844,7 @@ const StreamerModeSetting = () => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>{t("streamer_desc")}</div>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>{t("streamer_desc")}</div>
       </SR>
     </>
   );
@@ -882,7 +885,7 @@ const NotifModeSetting = ({ ctx }: { ctx: NotifyCtx }) => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>
           {t(ctx === "in_game" ? "notif_ingame_desc" : "notif_idle_desc")}
         </div>
       </SR>
@@ -924,7 +927,7 @@ const NotifSoundSetting = () => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>{t("notif_sound_desc")}</div>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>{t("notif_sound_desc")}</div>
       </SR>
     </>
   );
@@ -988,7 +991,7 @@ const StreamQualitySetting = () => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>{t("stream_quality_desc")}</div>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>{t("stream_quality_desc")}</div>
       </SR>
     </>
   );
@@ -1007,8 +1010,8 @@ const DiagnosticsSetting = ({ action, label, description }: { action: string; la
       catch (e) { setReport(errText(e)); }
       finally { setBusy(false); }
     }}>{label}</DialogButton></SR>
-    <SR><div style={{fontSize: 11, opacity: 0.65}}>{description}</div></SR>
-    {report && <SR><pre style={{fontSize: 11, whiteSpace: "pre-wrap", overflowWrap: "anywhere", userSelect: "text"}}>{report}</pre></SR>}
+    <SR><div style={{fontSize: 12, opacity: 0.65}}>{description}</div></SR>
+    {report && <SR><pre style={{fontSize: 12, whiteSpace: "pre-wrap", overflowWrap: "anywhere", userSelect: "text"}}>{report}</pre></SR>}
   </>;
 };
 
@@ -1271,7 +1274,7 @@ const ContentBody = () => {
             focused={tabFocus === "back"} onFocus={() => setTabFocus("back")} onBlur={() => setTabFocus(null)}>
             ← {t("back_to_call")}
           </WideBtn>}
-          <div style={{ fontSize: 11, color: HINT, marginBottom: 7 }}>{t("discord_browse")}</div>
+          <div style={{ fontSize: 12, color: HINT, marginBottom: 7 }}>{t("discord_browse")}</div>
           <div className="assemble-dropdown" ref={coreFieldLook}>
             <Dropdown rgOptions={[
               { data: "servers", label: t("tab_servers") }, { data: "dms", label: t("tab_dms") },
@@ -1367,7 +1370,7 @@ const MicProcessingConfig = () => {
   return (
     <>
       <SR><div style={{ fontSize: 12, opacity: 0.85, margin: "2px 0" }}><IcMic /> {t("mic_noise_reduction")}</div></SR>
-      <SR><div style={{ fontSize: 11, opacity: 0.65, marginBottom: 6 }}>{t("mic_speaker_hint")}</div></SR>
+      <SR><div style={{ fontSize: 12, opacity: 0.65, marginBottom: 6 }}>{t("mic_speaker_hint")}</div></SR>
       <SR>
         <Dropdown rgOptions={noiseOpts as any} selectedOption={cfg.noise}
           onChange={(e: any) => {
@@ -1422,7 +1425,7 @@ const AboutSection = () => {
         <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}><IcInfo /> {t("about")}</div>
       </SR>
       <SR>
-        <div style={{ fontSize: 11, color: "#9AA4AE", lineHeight: 1.6 }}>
+        <div style={{ fontSize: 12, color: "#9AA4AE", lineHeight: 1.6 }}>
           <div><b style={{ color: "#fff" }}>Discord</b>{version ? ` v${version}` : ""}</div>
           <div>{t("about_by")} LoZazaMastro</div><div>{t("discord_upstream")}</div>
         </div>
@@ -1446,7 +1449,7 @@ const LogoutSection = () => {
     onFocus: () => setFocused(key),
     onBlur: () => setFocused((f: string | null) => (f === key ? null : f)),
     style: {
-      margin: 0, padding: "5px 0", minHeight: 0, fontSize: 11, fontWeight: 600,
+      margin: 0, padding: "5px 0", minHeight: 0, fontSize: 12, fontWeight: 600,
       borderRadius: 0, color: "#fff", background: bg,
       ...focusHalo(DANGER, focused === key, 1, true),
       ...extra,
@@ -1460,14 +1463,14 @@ const LogoutSection = () => {
       </SR>
       <SR>
         {!confirm ? (
-          <Btn onClick={() => setConfirm(true)} {...btn("out", "rgba(215,38,61,0.6)", { width: "100%" })}>
+          <Btn onClick={() => setConfirm(true)} {...btn("out", "rgba(224,49,74,0.6)", { width: "100%" })}>
             <IcLogout /> {t("logout_discord")}
           </Btn>
         ) : (
           <div style={{ width: "100%" }}>
-            <div style={{ fontSize: 11, opacity: 0.75, marginBottom: 6, textAlign: "center", color: "#fff" }}>{t("logout_confirm")}</div>
+            <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 6, textAlign: "center", color: "#fff" }}>{t("logout_confirm")}</div>
             <div style={{ display: "flex", gap: 8 }}>
-              <Btn onClick={() => { call("logout_discord").catch(() => {}); setConfirm(false); }} {...btn("yes", "#D7263D", { flex: 1 })}>
+              <Btn onClick={() => { call("logout_discord").catch(() => {}); setConfirm(false); }} {...btn("yes", "#E0314A", { flex: 1 })}>
                 {t("logout_yes")}
               </Btn>
               <Btn onClick={() => setConfirm(false)} {...btn("cancel", "#2A2F36", { flex: 1 })}>
@@ -1598,7 +1601,7 @@ const VoiceShortcutConfig = () => {
                   <span style={{ justifySelf: "end" }}>
                     {b && (
                       <DialogButton onClick={() => clearBinding(kind)}
-                        style={{ fontSize: 11, minWidth: 0, padding: "2px 8px" }}>
+                        style={{ fontSize: 12, minWidth: 0, padding: "2px 8px" }}>
                         {t("shortcut_clear")}
                       </DialogButton>
                     )}
@@ -1633,21 +1636,21 @@ const VoiceShortcutConfig = () => {
 
           {noisy && (
             <SR>
-              <div style={{ fontSize: 11, opacity: 0.8, color: "#C98B4A", margin: "2px 0" }}>
+              <div style={{ fontSize: 12, opacity: 0.8, color: "#C98B4A", margin: "2px 0" }}>
                 <IcWarn /> {t("shortcut_noisy_button")}
               </div>
             </SR>
           )}
           {devs !== null && devs.length === 0 && (
             <SR>
-              <div style={{ fontSize: 11, opacity: 0.75, margin: "2px 0" }}>
+              <div style={{ fontSize: 12, opacity: 0.75, margin: "2px 0" }}>
                 {t("shortcut_no_devices")}
               </div>
             </SR>
           )}
           {unreadable.length > 0 && (
             <SR>
-              <div style={{ fontSize: 11, opacity: 0.8, color: "#C98B4A", margin: "2px 0" }}>
+              <div style={{ fontSize: 12, opacity: 0.8, color: "#C98B4A", margin: "2px 0" }}>
                 <IcWarn /> {t("shortcut_unreadable_devices").replace("{n}", String(unreadable.length))}
               </div>
             </SR>
@@ -1697,7 +1700,7 @@ const OpenViewConfig = () => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>
           {t("config_open_on_desc")}
         </div>
       </SR>
@@ -1710,7 +1713,7 @@ const OpenViewConfig = () => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>
           {t("config_open_xv_desc")}
         </div>
       </SR>
@@ -1724,7 +1727,7 @@ const OpenViewConfig = () => {
         />
       </SR>
       <SR>
-        <div style={{ fontSize: 11, opacity: 0.6, margin: "2px 0 4px" }}>
+        <div style={{ fontSize: 12, opacity: 0.6, margin: "2px 0 4px" }}>
           {t("config_veil_desc")}
         </div>
       </SR>
@@ -1943,7 +1946,7 @@ const CfgCatContent = ({ cat }: { cat: CfgCat }) => {
       <RpcDetectToggle />
       <RpcCollectorToggle />
       <RpcOverrideField />
-      <SR><div style={{fontSize: 11, opacity: 0.65}}>{t("rpc_gfn_native_desc")}</div></SR>
+      <SR><div style={{fontSize: 12, opacity: 0.65}}>{t("rpc_gfn_native_desc")}</div></SR>
       <DiagnosticsSetting action="get_game_diagnostics" label={t("game_diagnostics")} description={t("game_diagnostics_desc")} />
     </>;
     case "sound": return <>

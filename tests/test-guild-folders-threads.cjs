@@ -74,7 +74,7 @@ test('nom et couleur de dossier', () => {
   assert.equal(folderLabel({ id: '1', name: '', color: null }, [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }]), 'A, B, C…');
   assert.equal(folderColor({ id: '1', name: null, color: 0x00ff00 }), '#00ff00');
   assert.equal(folderColor({ id: '1', name: null, color: 0x0000aa }), '#0000aa');
-  assert.equal(folderColor({ id: '1', name: null, color: null }), '#C9D1D9'); // Core steel, not Discord blurple
+  assert.equal(folderColor({ id: '1', name: null, color: null }), '#D6DCE4'); // Core platinum, not Discord blurple
 });
 
 const guildStores = (getAllThreadsForParent) => ({

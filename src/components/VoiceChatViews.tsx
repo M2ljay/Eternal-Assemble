@@ -340,7 +340,7 @@ export function VoiceChatChannel() {
     <div style={{ marginBottom: 4 }}>
       <span style={{ fontSize: 13, fontWeight: 600 }}>{state.vc.channel_name || t("private_message")}</span>
       {subtitle && (
-        <span style={{ fontSize: 11, opacity: 0.5, marginLeft: 6 }}>{subtitle}</span>
+        <span style={{ fontSize: 12, opacity: 0.5, marginLeft: 6 }}>{subtitle}</span>
       )}
     </div>
   );
@@ -395,7 +395,7 @@ function SoundTile({ sound, playing, onClick }: { sound: SoundboardSound; playin
         flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(6)}px ${px(4)}px`, minHeight: px(46),
         boxSizing: "border-box", borderRadius: 0, overflow: "visible",
         display: "flex", flexDirection: "column", alignItems: "center", gap: px(2),
-        color: "#fff", fontSize: px(10), lineHeight: 1.2,
+        color: "#fff", fontSize: px(12), lineHeight: 1.2,
         background: playing ? ACCENT : focused ? "#2A2F36" : "#1A1D21",
         opacity: playing ? 0.75 : 1,
         ...focusHalo(ACCENT, focused, 1, playing),
@@ -632,7 +632,7 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
           {(muted || deafened) && (
             <div style={{
               position: "absolute", bottom: -1, right: -1,
-              background: "#D7263D", borderRadius: "50%",
+              background: "#E0314A", borderRadius: "50%",
               width: px(14), height: px(14),
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: px(9), lineHeight: 1
@@ -836,7 +836,7 @@ function OverlayMenuContent() {
             onChange={(v: boolean) => toggleVoice(v)}
             bottomSeparator="none"
           />
-          <div style={{ fontSize: 11, opacity: 0.65, margin: "2px 0 6px" }}>{t("overlay_voice_remembered")}</div>
+          <div style={{ fontSize: 12, opacity: 0.65, margin: "2px 0 6px" }}>{t("overlay_voice_remembered")}</div>
           <ToggleFieldAny label={t("overlay_video_notifications")}
             checked={voice.video_notifications !== false}
             onChange={(value: boolean) => pushVoice({ video_notifications: value })}

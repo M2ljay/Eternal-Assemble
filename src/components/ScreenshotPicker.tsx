@@ -36,8 +36,8 @@ function ShotTile({ shot, busy, onClick }: { shot: Shot; busy: boolean; onClick:
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
       style={{
-        flex: "1 1 0", padding: 0, minHeight: 0, minWidth: 0, borderRadius: 6,
-        overflow: "hidden", ...focusHalo(ACCENT, focused),
+        flex: "1 1 0", padding: 0, minHeight: 0, minWidth: 0, borderRadius: 10,
+        overflow: "hidden", ...focusHalo(ACCENT, focused, 1, false, "tile"),
       }}
     >
       <img

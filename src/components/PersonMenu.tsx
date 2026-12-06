@@ -50,7 +50,7 @@ export function openPersonMenu(p: PersonRef, openChat: OpenChat, onChanged?: () 
   );
 }
 
-const sectionTitle = (label: string) => <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: .7, opacity: .55, margin: "10px 0 5px" }}>{label.toUpperCase()}</div>;
+const sectionTitle = (label: string) => <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: .7, opacity: .55, margin: "10px 0 5px" }}>{label.toUpperCase()}</div>;
 
 function ProfileModal({ userId, name, openChat, closeModal }: { userId: string; name: string; openChat: OpenChat; closeModal?: () => void }) {
   const [p, setP] = useState<any>(null);

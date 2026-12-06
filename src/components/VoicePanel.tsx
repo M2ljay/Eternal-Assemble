@@ -6,6 +6,7 @@ import { useSteamcordState } from "../hooks/useSteamcordState";
 import { t } from "../i18n";
 import { deriveVoicePanel, joinTargets, memberStatus, MemberStatus, RecentVoiceChannel } from "../voicePanelModel";
 import { VoiceBalance } from "./VoiceBalance";
+import { focusHalo, type FocusKind } from "../focusStyle";
 
 const Button = DialogButton as any;
 const Slider = SliderField as any;
@@ -13,18 +14,15 @@ const Slider = SliderField as any;
 // Quick Access voice panel palette (Core). Solid fills, square controls, and
 // Core's lift for focus (a slight raise over a shadow): no ring, no glow. The
 // panel itself floats, so it takes Core's 10 px radius.
-const CRIMSON = "#D7263D";
-const CRIMSON_TEXT = "#EA5A68"; // crimson words: #D7263D text is under 4.5:1
-const STEEL = "#C9D1D9";
+const CRIMSON = "#E0314A";
+const CRIMSON_TEXT = "#EA5A68"; // crimson words: #E0314A text is under 4.5:1
+const STEEL = "#D6DCE4";
 const GUNMETAL = "#1A1D21";
 const RAISED = "#2A2F36";
-const LIFT = { transform: "translateY(-2px)", boxShadow: "0 6px 14px rgba(0, 0, 0, 0.6)" };
-const lift = (focused: boolean, filled = false) => ({
-  ...(focused ? LIFT : { transform: "none", boxShadow: "none" }),
-  filter: focused && filled ? "brightness(1.15)" : "none",
-  position: "relative" as const, zIndex: focused ? 1 : 0,
-  transition: "transform .08s ease, box-shadow .08s ease, filter .08s ease, background-color .08s ease",
-});
+// Focus: Core's one standard (focusHalo). A crimson control keeps its crimson and takes a white line; a raised
+// button takes the line form; a row (an older channel) the row form. Nothing lifts or brightens.
+const lift = (focused: boolean, fill: string | null, kind: FocusKind = "under") =>
+  focusHalo(fill ?? CRIMSON, focused, 1, fill !== null, kind);
 const STROKE = "#3A3F46";
 const WHITE = "#FFFFFF";
 
@@ -68,7 +66,7 @@ const ControlButton = memo(function ControlButton({ method, label, icon: Icon, a
       boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: 6, whiteSpace: "normal", overflowWrap: "anywhere", fontSize: 13, fontWeight: 650, lineHeight: 1.2,
       background: active ? CRIMSON : RAISED, color: danger && !active ? CRIMSON_TEXT : WHITE,
-      border: "none", ...lift(focused, true) }}>
+      border: "none", ...lift(focused, active ? CRIMSON : null) }}>
     <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}><Icon /></span>{label}
   </Button>;
 });
@@ -88,7 +86,7 @@ const MemberRow = memo(function MemberRow({ id, name, isSelf, status, speaking, 
       color: speaking ? WHITE : STEEL, fontWeight: speaking ? 650 : 500 }}>
       {name || "…"}{isSelf && <span style={{ color: STEEL, fontWeight: 500 }}> · {t("voice_you")}</span>}
     </span>
-    <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 11,
+    <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 5, fontSize: 12,
       color: problem ? CRIMSON_TEXT : STEEL, minWidth: 18, justifyContent: "flex-end" }}>
       {status === "muted" || status === "server_muted" ? <FaMicrophoneAltSlash aria-hidden="true" />
         : status === "deafened" || status === "server_deafened" ? <FaHeadphonesAlt aria-hidden="true" /> : null}
@@ -154,7 +152,7 @@ function IdleVoice() {
   const [last, ...others] = recents;
   return <section aria-label={t("voice_not_in_channel")} style={panelStyle}>
     <div style={{ color: STEEL, fontSize: 13, fontWeight: 600 }}>{t("voice_not_in_channel")}</div>
-    {!last && <div style={{ color: STEEL, fontSize: 11, marginTop: 4, opacity: .8 }}>{t("voice_pick_channel")}</div>}
+    {!last && <div style={{ color: STEEL, fontSize: 12, marginTop: 4, opacity: .8 }}>{t("voice_pick_channel")}</div>}
     {last && <Focusable flow-children="column" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
       {[last, ...others].map((channel, index) => {
         const key = channel.channel_id;
@@ -167,12 +165,12 @@ function IdleVoice() {
           style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", margin: 0, boxSizing: "border-box",
             minHeight: index === 0 ? 56 : 44, padding: "8px 12px", borderRadius: 0, textAlign: "left", border: "none",
             // Core: the last channel is the crimson Join button; older ones are raised rows.
-            background: index === 0 ? CRIMSON : RAISED, color: WHITE, ...lift(focus === key, true) }}>
+            background: index === 0 ? CRIMSON : RAISED, color: WHITE, ...lift(focus === key, index === 0 ? CRIMSON : null, "row") }}>
           <FaSignInAlt aria-hidden="true" style={{ flexShrink: 0, fontSize: index === 0 ? 18 : 14 }} />
           <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: index === 0 ? 14 : 13, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis",
               whiteSpace: "nowrap" }}>{title}</span>
-            {sub && <span style={{ fontSize: 11, color: index === 0 ? WHITE : STEEL, overflow: "hidden", textOverflow: "ellipsis",
+            {sub && <span style={{ fontSize: 12, color: index === 0 ? WHITE : STEEL, overflow: "hidden", textOverflow: "ellipsis",
               whiteSpace: "nowrap" }}>{sub}</span>}
           </span>
         </Button>;
@@ -201,7 +199,7 @@ export const VoicePanel = memo(function VoicePanel({ idle }: { idle?: boolean })
   const visibleExpanded = model.members.some(m => m.id === expanded && !m.isSelf) ? expanded : null;
   const note = model.serverDeafened ? "voice_server_deafened_note" : model.serverMuted ? "voice_server_muted_note" : "";
   return <section aria-label={t("xv_call")} style={panelStyle}>
-    <div style={{ display: "flex", gap: 7, alignItems: "center", color: STEEL, fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
+    <div style={{ display: "flex", gap: 7, alignItems: "center", color: STEEL, fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
       <span aria-hidden="true" style={{ width: 6, height: 6, background: STEEL, borderRadius: "50%" }} />
       {t("voice_connected")} · {t("voice_members_count", { count: model.members.length })}
     </div>

@@ -17,6 +17,15 @@ function loadModel() {
   return context.exports;
 }
 const model = loadModel();
+// Core's focus standard (src/coreFocus.ts, a copy of Core's) and its inline-style form (src/focusStyle.ts).
+function loadFocusStyle() {
+  const coreFocus = {exports: {}};
+  vm.runInNewContext(compile('src/coreFocus.ts'), {exports: coreFocus.exports, require: () => ({})});
+  const context = {exports: {}, require: name => { if (name.includes('coreFocus')) return coreFocus.exports; throw Error(name); }};
+  vm.runInNewContext(compile('src/focusStyle.ts'), context);
+  return context.exports;
+}
+const focusStyle = loadFocusStyle();
 
 // Renders function components inline, in tree order, with slot-indexed hooks
 // so a re-render reuses state, refs and memoized callbacks.
@@ -53,6 +62,7 @@ function fixture(state, {responses = {}, deferred = false} = {}) {
       if (name.includes('i18n')) return {t: (key, vars) => vars ? key + JSON.stringify(vars) : key};
       if (name.includes('voicePanelModel')) return model;
       if (name.includes('VoiceBalance')) return {VoiceBalance: () => null};
+      if (name.includes('focusStyle')) return focusStyle;
       if (name.startsWith('react-icons')) return new Proxy({}, {get: (_, key) => String(key)});
       throw Error(name);
     }};

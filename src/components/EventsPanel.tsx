@@ -191,21 +191,21 @@ function EventRow({ ev }: { ev: SCEvent }) {
         <>
           <div style={{ display: "flex", alignItems: "baseline", gap: px(5), minWidth: 0 }}>
             {live && (
-              <span style={{ fontSize: px(9), fontWeight: 700, color: "#EA5A68", flexShrink: 0 }}>
+              <span style={{ fontSize: px(12), fontWeight: 700, color: "#EA5A68", flexShrink: 0 }}>
                 ● {t("event_live")}
               </span>
             )}
             <span style={{ flex: 1, fontSize: px(12), fontWeight: 600, ...ONE_LINE }}>{ev.name}</span>
           </div>
           {meta ? (
-            <div style={{ fontSize: px(10), opacity: 0.6, marginTop: px(1), ...ONE_LINE }}>{meta}</div>
+            <div style={{ fontSize: px(12), opacity: 0.6, marginTop: px(1), ...ONE_LINE }}>{meta}</div>
           ) : null}
         </>
       ))}
       {/* Raccourci : un événement EN COURS se rejoint sans passer par la fiche. */}
       {live && ev.channel_id ? focusable("join", join, {
         flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center",
-        padding: `0 ${px(9)}px`, borderRadius: 0, fontSize: px(11), fontWeight: 700,
+        padding: `0 ${px(9)}px`, borderRadius: 0, fontSize: px(12), fontWeight: 700,
         color: "#fff", opacity: busy ? 0.5 : 1,
         background: focused === "join" ? "#2A2F36" : "#1A1D21",
       }, t("event_join")) : null}

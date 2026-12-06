@@ -36,7 +36,7 @@ function Chip({ on, onClick, size, children }: { on: boolean; onClick: () => voi
     style={{ padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.7)}px`, borderRadius: 0, fontSize: size, lineHeight: 1.2, maxWidth: "100%", ...ONE_LINE,
       color: on || focused ? "#fff" : STEEL, fontWeight: on ? 700 : 400,
       background: on || focused ? GUNMETAL_RAISED : GUNMETAL, ...focusHalo(ACCENT, focused),
-      ...(on ? { boxShadow: `inset 3px 0 0 ${ACCENT}${focused ? ", 0 6px 14px rgba(0, 0, 0, 0.6)" : ""}` } : {}) }}>
+      ...(on && !focused ? { boxShadow: `inset 3px 0 0 ${ACCENT}` } : {}) }}>
     {children}
   </Focusable>;
 }

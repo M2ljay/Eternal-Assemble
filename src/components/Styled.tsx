@@ -1,13 +1,14 @@
 import { FaDiscord } from "react-icons/fa";
-// Shared controls for Discord in Playhub. Keyboard and gamepad focus use Core's
-// lift (a slight raise and brighten, never an outline ring), without scaling a
-// row beyond its scroll container.
+// Shared controls for Discord in Core. Keyboard and gamepad focus use Core's one
+// focus standard (see focusHalo), never a lift, a glow or an outline ring.
 import { DialogButton } from "@decky/ui";
 import { useCallback, useState, type ReactNode } from "react";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown } from "./Icons";
 import { steamClassNames } from "../steamCompat";
-import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, LIFT_SHADOW, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
+import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
+import { focusCssText } from "../coreFocus";
+import { focusHalo } from "../focusStyle";
 
 const Btn = DialogButton as any;
 
@@ -183,13 +184,13 @@ export function SteamcordModalFrame({ children, maxWidth = 720 }:
     <div ref={chromeHideMarkerRef} style={{ display: "none" }} />
     <div style={{
       width: "100%", maxWidth, margin: "0 auto", boxSizing: "border-box",
-      borderRadius: RADIUS_FLOAT, overflow: "hidden", color: "#C9D1D9",
+      borderRadius: RADIUS_FLOAT, overflow: "hidden", color: "#D6DCE4",
       background: "#000000", border: "1px solid rgba(255,255,255,.10)",
       boxShadow: "0 22px 60px rgba(0,0,0,.55)",
     }}>
       <div style={{
         display: "flex", alignItems: "center", gap: 9, padding: "12px 16px",
-        background: "#1A1D21", borderBottom: "2px solid #D7263D",
+        background: "#1A1D21", borderBottom: "2px solid #E0314A",
         fontSize: 16, fontWeight: 800,
       }}><FaDiscord size={27} /> Discord</div>
       {children}
@@ -255,35 +256,21 @@ export const SURFACE_RAISED = GUNMETAL_RAISED;
 
 // The Steam DialogButton's native focus paints a light background + dark text
 // → our forced-white text becomes unreadable. Every control drives its own
-// focus instead: Core's lift. The control rises 2 px over a soft black shadow
-// (callers also swap gunmetal for raised gunmetal); a control filled with a
-// solid colour (`filled`) brightens instead. No outline ring, no glow.
-// `focusHalo` is the single source of truth for that look, spread into a
-// control's style.
-export function focusHalo(_color: string, focused: boolean, _scale = 1, filled = false) {
-  return {
-    boxShadow: focused ? LIFT_SHADOW : "none",
-    transform: focused ? "translateY(-2px)" : "none",
-    filter: focused && filled ? "brightness(1.15)" : "none",
-    transition: "transform .08s ease, box-shadow .08s ease, filter .08s ease",
-    // position:relative makes zIndex effective so a focused control (and its
-    // shadow) lifts above tightly-packed flex siblings instead of being overpainted.
-    position: "relative" as const,
-    zIndex: focused ? 1 : 0,
-  };
-}
+// focus instead, in Core's one focus standard (../coreFocus.ts, a copy of
+// Core's): `row` for list rows (the focus grey with the crimson bar inside the
+// left edge), `under` for what cannot take a bar (tabs, buttons in a row, icon
+// buttons, fields: the focus grey with a crimson line along the bottom), `tile`
+// for art (the crimson ring following its corners). A control filled with a
+// solid colour (`filled`: a live, muted or chosen state) keeps its fill and
+// takes a white line. Nothing lifts, glows or brightens. `focusHalo` is the
+// single source of truth for that look, spread into a control's style AFTER its
+// own `background` (it replaces that one shorthand while focused).
+export { focusBackground, focusHalo, type FocusKind } from "../focusStyle";
 
-// Variante pour les listes de la vue agrandie (#43) : ces tuiles vivent dans une
-// zone qui défile et qui rogne tout ce qui dépasse, so a focused row does not
-// move: it is raised (callers paint raised gunmetal) and carries Core's square
-// crimson bar on its left edge, plus the lift shadow under it.
+// Lists (the QAM's rows, the expanded view's tiles): Core's row form. The row does not move (the expanded view's
+// lists scroll and clip whatever leaves them).
 export function listHalo(focused: boolean) {
-  return {
-    boxShadow: focused ? `inset 4px 0 0 ${CRIMSON}, ${LIFT_SHADOW}` : "none",
-    transition: "box-shadow .08s ease, background-color .08s ease",
-    position: "relative" as const,
-    zIndex: focused ? 1 : 0,
-  };
+  return focusHalo(CRIMSON, focused, 1, false, "row");
 }
 
 // Clickable card: colored background when active, white halo + colored glow on
@@ -398,7 +385,7 @@ export function Pill({ color, children, title }: any) {
       title={title}
       style={{
         display: "inline-flex", alignItems: "center", gap: px(3), flexShrink: 0,
-        fontSize: px(10), fontWeight: 700, lineHeight: 1.4, color: c === CRIMSON ? CRIMSON_TEXT : c,
+        fontSize: px(12), fontWeight: 700, lineHeight: 1.4, color: c === CRIMSON ? CRIMSON_TEXT : c,
         background: hexA(c, 0.16), borderRadius: px(8),
         padding: `${px(1)}px ${px(6)}px`,
       }}
@@ -451,7 +438,7 @@ const SLIDER_FIX_CSS =
   // Game / Discord sound slider: the left (filled, drawn by ::before with
   // --left-track-color) is the game in crimson; the rest of the track is
   // Discord in steel. Brand colours stay on the two logos only.
-  ".steamcord-mix .SliderTrack{background:#C9D1D9!important;--left-track-color:#D7263D!important}" +
+  ".steamcord-mix .SliderTrack{background:#D6DCE4!important;--left-track-color:#E0314A!important}" +
   // Graduations : la piste est rentrée de 10 px dans le champ, pas leur rangée
   // (mesuré au CDP le 30/09 : crans à x=80/312 pour un champ 82→314) → elles
   // débordaient du halo et ne tombaient plus aux bouts de la piste.
@@ -471,8 +458,9 @@ export function useSliderClipFix() {
 }
 
 // Native Decky fields inside Assemble's QAM (the Browse dropdown, the forum
-// search) drawn in Core's look: square gunmetal, steel text, raised with the
-// crimson bar when focused, never Steam's grey box or ring. Scoped to our own
+// search) drawn in Core's look: gunmetal with the 9 px control corners, platinum
+// text, and Core's line form when focused (the focus grey, the crimson line
+// underneath), never Steam's grey box or ring. Scoped to our own
 // classes so Steam's and other plugins' fields are untouched; injected into the
 // element's own document, like the slider fix above. Core may repaint native
 // Decky controls itself; these rules use the same colours.
@@ -480,8 +468,8 @@ const coreFieldCss = () => {
   const cls = (name: string) => ":is(" + steamClassNames(name).map((n) => "." + CSS.escape(n)).join(",") + ")";
   const focus = ":is(.gpfocus,.gpfocuswithin,:focus,:focus-visible,:focus-within)";
   return [
-    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")}){background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}`,
-    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")})${focus}{background:${GUNMETAL_RAISED}!important;color:#fff!important;box-shadow:inset 4px 0 0 ${CRIMSON},${LIFT_SHADOW}!important}`,
+    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")}){background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:9px!important;box-shadow:none!important;outline:none!important}`,
+    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")})${focus}{${focusCssText("under", { important: true })}}`,
     `.assemble-search,.assemble-search *{min-width:0!important}`,
     `.assemble-search ${cls("Field")}{padding:0!important;margin:0!important;background:transparent!important;border:none!important}`,
     `.assemble-search ${cls("Field")}::before,.assemble-search ${cls("Field")}::after{display:none!important}`,
@@ -489,7 +477,7 @@ const coreFieldCss = () => {
     `.assemble-search ${cls("FieldChildren")}{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}`,
     `.assemble-search input{display:block!important;width:100%!important;box-sizing:border-box!important;background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:0!important;outline:none!important;box-shadow:none!important;padding:8px 10px!important}`,
     `.assemble-search input::placeholder{color:${HINT}!important;opacity:1!important}`,
-    `.assemble-search ${focus} input,.assemble-search input${focus}{background:${GUNMETAL_RAISED}!important;color:#fff!important;box-shadow:inset 4px 0 0 ${CRIMSON}!important}`,
+    `.assemble-search ${focus} input,.assemble-search input${focus}{${focusCssText("under", { important: true })}}`,
   ].join("");
 };
 
@@ -565,7 +553,8 @@ export function RowBtn({
         // `flex` : la rangée partage sa ligne avec des puces (mode réorganisation).
         width: flex ? 0 : "100%", flex: flex ? "1 1 0%" : undefined,
         minWidth: 0, margin: 0, boxSizing: "border-box",
-        padding: sub ? `${px(5)}px ${px(9)}px` : `${px(6)}px ${px(9)}px`,
+        // The left side leaves room for Core's focus bar (6 px in, 3 px wide).
+        padding: sub ? `${px(5)}px ${px(9)}px ${px(5)}px ${px(15)}px` : `${px(6)}px ${px(9)}px ${px(6)}px ${px(16)}px`,
         minHeight: px(minHeight ?? (sub ? 32 : 42)),
         // Core: rows and their highlights are square.
         borderRadius: px(radius ?? 0),
@@ -574,7 +563,7 @@ export function RowBtn({
         opacity: disabled ? 0.5 : 1,
         // Core selection: raised gunmetal plus the square bar in the row's colour.
         background: active || focused ? GUNMETAL_RAISED : embedded ? "transparent" : GUNMETAL,
-        // Core focus for rows: raised, crimson bar on the left, no movement —
+        // Core focus for rows: the focus grey, the crimson bar on the left, no movement —
         // ces rangées vivent dans des listes qui défilent, où tout ce qui dépasse
         // est coupé net (#43, moi952).
         ...listHalo(focused),
@@ -651,7 +640,7 @@ export function MiniBtn({ onClick, disabled, title, compact, dmAction, onGamepad
       style={{
           margin: 0, padding: compact ? px(4) : `${px(3)}px ${px(9)}px`, minHeight: px(compact ? 28 : 26), minWidth: compact ? px(28) : 0,
           width: compact ? px(28) : undefined, flex: compact ? `0 0 ${px(28)}px` : undefined,
-        boxSizing: "border-box", borderRadius: 0, fontSize: px(11), lineHeight: 1.2,
+        boxSizing: "border-box", borderRadius: 0, fontSize: px(12), lineHeight: 1.2,
         color: "#fff", overflow: "visible", opacity: disabled ? 0.5 : 1,
           display: "flex", alignItems: "center", justifyContent: compact ? "center" : undefined, flexShrink: compact ? 0 : undefined, gap: px(5),
           background: focused ? GUNMETAL_RAISED : compact ? "transparent" : GUNMETAL,
@@ -669,7 +658,7 @@ export function SectionLabel({ children, style }: any) {
   const { px } = useQamUi();
   return (
     <div style={{
-      fontSize: px(10), fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase",
+      fontSize: px(12), fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase",
       color: HINT, marginBottom: px(3), display: "flex", alignItems: "center", gap: px(5),
       ...(style || {}),
     }}>

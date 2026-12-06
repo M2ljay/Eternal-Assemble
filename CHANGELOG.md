@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.2
+
+- Quick Access: the button beside your name (it opens the expanded Discord view) shows its icon, a window
+  with the Discord logo, instead of a blank white square. It is a raised button with rounded corners and
+  says what it does to screen readers.
+- The reorder and refresh buttons above the server list are the same size, with centred icons, and sit at
+  the list's right edge instead of floating in the middle.
+- Core's colours: crimson #E0314A and platinum #D6DCE4 replace the older crimson and steel everywhere; the
+  smallest text (times, counts, labels) is at least 12 px.
+- Core's focus look everywhere in Assemble: lists (servers, conversations, your name) show the grey fill with
+  a crimson bar at the left; tabs, buttons, the Browse menu and the search field the grey fill with a crimson
+  line underneath; a crimson or coloured button keeps its colour and takes a white line; screenshots and
+  clips a crimson ring. Nothing lifts or glows any more.
+
 ## 1.1.1
 
 - The Steam menu entry is now called **Assemble**, like the Quick Access tab (it still opens Discord).

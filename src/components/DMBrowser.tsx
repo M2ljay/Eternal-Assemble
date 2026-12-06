@@ -75,7 +75,7 @@ function DMRow({ ch }: { ch: DMChannel }) {
               {ch.name}
             </div>
             {ch.type === 3 && ch.recipients.length > 0 && (
-              <div style={{ fontSize: px(10), opacity: 0.5 }}>{t("members", { count: ch.recipients.length + 1 })}</div>
+              <div style={{ fontSize: px(12), opacity: 0.5 }}>{t("members", { count: ch.recipients.length + 1 })}</div>
             )}
           </div>
           {ch.active_call && <Pill color={ONLINE}>{t("in_call")}</Pill>}

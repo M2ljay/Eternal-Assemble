@@ -4,12 +4,13 @@
 export const BLACK = "#000000";
 export const GUNMETAL = "#1A1D21";       // surfaces, rows, cards, unselected buttons
 export const GUNMETAL_RAISED = "#2A2F36"; // nested surfaces, borders, focused surface
-export const STEEL = "#C9D1D9";          // secondary text, icons, outlines
+// Mark IV: platinum (#D6DCE4) replaced the old steel; Core crimson is #E0314A (was #D7263D).
+export const STEEL = "#D6DCE4";          // secondary text, icons, outlines (platinum)
 export const HINT = "#9AA4AE";           // muted hint text
 export const WHITE = "#FFFFFF";
 export const TEXT = "#E6EAEE";
-export const CRIMSON = "#D7263D";        // the one accent: selected, focused, active, and problems
-// Crimson words: #D7263D as text on black/gunmetal is under 4.5:1. Keep
+export const CRIMSON = "#E0314A";        // the one accent: selected, focused, active, and problems
+// Crimson words: #E0314A as text on black/gunmetal is under 4.5:1. Keep
 // CRIMSON for fills, bars, dots and rings.
 export const CRIMSON_TEXT = "#EA5A68";
 
@@ -17,7 +18,7 @@ export const CRIMSON_TEXT = "#EA5A68";
 // RADIUS_FLOAT only for things that float (cards, toasts, popovers, the
 // expanded view's window).
 export const RADIUS_FLOAT = 10;
-// Focus is a lift: a slight raise over this shadow, never an outline ring.
+// A floating thing's shadow (popovers). Focus never lifts: see focusHalo (Core's one focus standard).
 export const LIFT_SHADOW = "0 6px 14px rgba(0, 0, 0, 0.6)";
 
 // Status colours: dots, bars and fills next to a text label.

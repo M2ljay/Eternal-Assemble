@@ -249,7 +249,7 @@ function CaptchaSolverModal({ closeModal, context }: { closeModal?: () => void; 
                 borderRadius: "50%",
                 border: `2px solid ${ACCENT}`,
                 boxShadow: "0 0 0 2px rgba(0,0,0,0.55), 0 0 10px rgba(0,0,0,0.5)",
-                background: "rgba(215,38,61,0.22)",
+                background: "rgba(224,49,74,0.22)",
                 transform: clicking ? "scale(0.7)" : "scale(1)",
                 transition: "transform 90ms",
               }}

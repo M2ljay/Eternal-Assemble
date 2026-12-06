@@ -50,7 +50,7 @@ function Member({ m }: { m: MemberRow }) {
           <span style={{ display: "block", fontWeight: 650, color: m.color || undefined, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
             {name}{m.bot ? " · BOT" : ""}
           </span>
-          <span style={{ display: "block", marginTop: 2, fontSize: 11, fontWeight: 400, opacity: .62, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{sub}</span>
+          <span style={{ display: "block", marginTop: 2, fontSize: 12, fontWeight: 400, opacity: .62, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{sub}</span>
         </span>
         {!m.self && <IcChat />}
       </Btn>
@@ -107,7 +107,7 @@ export function GuildMembers({ guildId }: { guildId: string }) {
     {/* Seule la liste défile (même règle que le reste de la vue). */}
     <Focusable flow-children="column" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "3px 8px 3px 3px" }}>
       {rows.map((row, i) => row.type === "group"
-        ? <div key={`g${row.id}-${i}`} style={{ fontSize: 11, fontWeight: 800, letterSpacing: .7, opacity: .5, margin: `${i ? 12 : 2}px 0 6px` }}>{row.title.toUpperCase()} — {row.count}</div>
+        ? <div key={`g${row.id}-${i}`} style={{ fontSize: 12, fontWeight: 800, letterSpacing: .7, opacity: .5, margin: `${i ? 12 : 2}px 0 6px` }}>{row.title.toUpperCase()} — {row.count}</div>
         : <Member key={row.id} m={row} />)}
       {rows.length === 0 && <div style={{ opacity: .6, margin: "6px 4px" }}>{t("members_empty")}</div>}
       {end < totalRows && <Btn onClick={() => load(end)}>{loading ? "…" : t("members_more")}</Btn>}

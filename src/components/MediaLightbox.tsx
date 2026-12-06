@@ -75,7 +75,7 @@ function SaveButton({ item }: { item: MediaItem }) {
         {label}
       </Btn>
       {where ? (
-        <div style={{ fontSize: 11, opacity: 0.7, wordBreak: "break-all", maxWidth: "80vw" }}>{where}</div>
+        <div style={{ fontSize: 12, opacity: 0.7, wordBreak: "break-all", maxWidth: "80vw" }}>{where}</div>
       ) : null}
     </Focusable>
   );

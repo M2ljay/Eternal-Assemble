@@ -18,7 +18,7 @@ export const DiscordSignIn = ({ qr_login, qr_scanned, captcha_needed }: { qr_log
         <div style={{ textAlign: "center", padding: "12px 0" }}>
           <div style={{ fontSize: 26, marginBottom: 8, display: "flex", gap: 8, justifyContent: "center" }}><IcSmartphone /><IcCheckCircle color="#6FA37F" /></div>
           <p style={{ fontSize: 13, fontWeight: 600, margin: "0 0 4px" }}>{t("qr_scanned_title")}</p>
-          <p style={{ fontSize: 11, opacity: 0.65, margin: 0, lineHeight: 1.4 }}>{t("qr_scanned_body")}</p>
+          <p style={{ fontSize: 12, opacity: 0.65, margin: 0, lineHeight: 1.4 }}>{t("qr_scanned_body")}</p>
         </div>
       ) : qr ? (
         <div style={{ textAlign: "center" }}>
@@ -26,7 +26,7 @@ export const DiscordSignIn = ({ qr_login, qr_scanned, captcha_needed }: { qr_log
             {t("qr_scan")}
           </p>
           <img src={qr} alt={t("qr_scan")} style={{ width: 160, height: 160, borderRadius: 8, background: "#fff", padding: 4 }} />
-          <p style={{ fontSize: 11, opacity: 0.55, margin: "8px 0 0", lineHeight: 1.4 }}>
+          <p style={{ fontSize: 12, opacity: 0.55, margin: "8px 0 0", lineHeight: 1.4 }}>
             {t("qr_explain")}
           </p>
         </div>

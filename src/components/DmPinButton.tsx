@@ -27,7 +27,7 @@ export function DmPinButton({ channel }: { channel: { id: string; pinned?: boole
       <MiniBtn compact dmAction="down" onClick={() => move(1)} title={t('server_move_down')}><BsArrowDown size={13} /></MiniBtn>
     </>}
     <MiniBtn compact dmAction="pin" onClick={toggle} title={failed ? t("dm_pin_failed") : t(channel.pinned ? "dm_unpin" : "dm_pin")}>
-    <span style={{ color: failed ? "#D7263D" : channel.pinned ? "#D7263D" : undefined }}>
+    <span style={{ color: failed ? "#E0314A" : channel.pinned ? "#E0314A" : undefined }}>
       {channel.pinned ? <BsPinAngleFill size={14} /> : <BsPinAngle size={14} />}
     </span>
   </MiniBtn></>;

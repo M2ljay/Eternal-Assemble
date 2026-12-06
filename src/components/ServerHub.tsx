@@ -49,12 +49,12 @@ function ThreadRow({ thread, onOpen }: { thread: ThreadInfo; onOpen: (t: ThreadI
   return <div style={{ marginLeft: 22 }}><Row onClick={() => onOpen(thread)}>
     <span style={{ width: 22, display: "flex", justifyContent: "center", opacity: .6 }}><IcThread /></span>
     <span style={{ ...ellipsis, opacity: thread.archived ? .6 : 1 }}>{thread.name}</span>
-    {thread.archived ? <span style={{ opacity: .5, fontSize: 11 }}>{t("thread_archived")}</span>
+    {thread.archived ? <span style={{ opacity: .5, fontSize: 12 }}>{t("thread_archived")}</span>
       : thread.count ? <span style={{ opacity: .5, fontSize: 12 }}>{thread.count}</span> : null}
   </Row></div>;
 }
 
-const sectionTitle = (label: string, first?: boolean) => <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#9AA4AE", margin: `${first ? 4 : 12}px 0 7px` }}>{label}</div>;
+const sectionTitle = (label: string, first?: boolean) => <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#9AA4AE", margin: `${first ? 4 : 12}px 0 7px` }}>{label}</div>;
 
 export function ServerHub() {
   const openChat = useOpenChat();
@@ -227,7 +227,7 @@ export function ServerHub() {
                     <span style={{ display: "block", fontWeight: 650, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                       {live && <span style={{ color: CRIMSON_TEXT, fontSize: 12, fontWeight: 700 }}>● {t("event_live")} </span>}{ev.name}
                     </span>
-                    {meta && <span style={{ display: "block", fontSize: 11, opacity: .58, marginTop: 2, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{meta}</span>}
+                    {meta && <span style={{ display: "block", fontSize: 12, opacity: .58, marginTop: 2, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{meta}</span>}
                   </span>
                 </Row>
                 {live && ev.channel_id && <ToolBtn onClick={() => join(ev.channel_id as string, ev.guild_id)}>{t("event_join")}</ToolBtn>}

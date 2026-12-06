@@ -33,12 +33,12 @@ function TileLabel({ user, kind }: { user: any; kind?: string }) {
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: 5,
-      fontSize: 11, fontWeight: 600, padding: "3px 8px", borderRadius: 6,
+      fontSize: 12, fontWeight: 600, padding: "3px 8px", borderRadius: 6,
       background: "rgba(0,0,0,0.55)", color: "#fff", maxWidth: "100%", boxSizing: "border-box",
     }}>
       {kindIcon(kind)}
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.username}</span>
-      {(user.is_muted || user.is_deafened) && <IcMicMuteFill color="#D7263D" size={11} />}
+      {(user.is_muted || user.is_deafened) && <IcMicMuteFill color="#E0314A" size={11} />}
       <div style={{
         width: 7, height: 7, borderRadius: "50%", background: "#FFFFFF", flexShrink: 0,
         opacity: user.is_speaking ? 1 : 0, transition: "opacity 0.08s ease-out",

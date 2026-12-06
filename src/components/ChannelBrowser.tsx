@@ -33,7 +33,7 @@ export function MemberAvatars({ members }: { members: ChannelMember[] }) {
           style={{ borderRadius: "50%", border: "1px solid #2A2F36", objectFit: "cover", flexShrink: 0 }}
         />
       ))}
-      {extra > 0 && <span style={{ fontSize: px(11), opacity: 0.5 }}>+{extra}</span>}
+      {extra > 0 && <span style={{ fontSize: px(12), opacity: 0.5 }}>+{extra}</span>}
       <span style={{ fontSize: px(12), opacity: 0.5, marginLeft: px(2) }}>{members.length}</span>
     </div>
   );
@@ -44,12 +44,15 @@ export function MemberAvatars({ members }: { members: ChannelMember[] }) {
 // l'onglet textuel réutilise le même mécanisme réordonner/masquer (mêmes prefs
 // backend, cf. main.py _apply_guild_prefs).
 // `tool` : bouton de la barre au-dessus d'une liste (réorganiser, rafraîchir).
-// Core : carré en relief (#2A2F36) à la taille d'un vrai bouton ; le focus le
-// soulève et pose la barre crimson en bas.
+// Core: a raised button (#2A2F36, the 9 px control corners) the height of the
+// Browse menu's text line, its icon centred; focus is Core's line form (the
+// focus grey, the crimson line underneath). TOOL_BUTTON_PX / TOOL_ICON_PX.
+export const TOOL_BUTTON_PX = 36;
+export const TOOL_ICON_PX = 18;
 export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onClick: () => void; disabled?: boolean; title?: string; tool?: boolean; children: any }) {
   const { px } = useQamUi();
   const [focused, setFocused] = useState(false);
-  const s = px(tool ? 40 : 28);
+  const s = px(tool ? TOOL_BUTTON_PX : 28);
   const halo = focusHalo(ACCENT, focused, 1.06);
   return (
     <Btn noFocusRing
@@ -63,14 +66,13 @@ export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onCl
       style={{
         width: s, minWidth: s, height: s, padding: 0, margin: 0, minHeight: s,
         display: "flex", alignItems: "center", justifyContent: "center",
-        overflow: "visible", lineHeight: 1, borderRadius: 0, color: "#fff",
-        opacity: disabled ? 0.25 : 1, fontSize: px(tool ? 18 : 13), flexShrink: 0,
-        background: tool || focused ? "#2A2F36" : "#1A1D21",
+        overflow: "visible", lineHeight: 1, borderRadius: tool ? 9 : 0, color: "#fff",
+        opacity: disabled ? 0.25 : 1, fontSize: px(tool ? TOOL_ICON_PX : 13), flexShrink: 0,
+        background: tool ? "#2A2F36" : "#1A1D21",
         ...halo,
-        ...(tool && focused ? { boxShadow: `inset 0 -${px(3)}px 0 ${ACCENT}, ${halo.boxShadow}` } : {}),
       }}
     >
-      {children}
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 0 }}>{children}</span>
     </Btn>
   );
 }
@@ -156,7 +158,7 @@ export function FolderRowBtn({ folder, guilds, open, badge, onClick }: {
       <span style={{ flex: 1, textAlign: "left", fontSize: px(13), fontWeight: open ? 600 : 500,
                      overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{folderLabel(folder, guilds)}</span>
       {!!badge && <Pill color={ONLINE}>{badge}</Pill>}
-      <span style={{ opacity: 0.45, flexShrink: 0, fontSize: px(11) }}>{guilds.length}</span>
+      <span style={{ opacity: 0.45, flexShrink: 0, fontSize: px(12) }}>{guilds.length}</span>
       <span style={{ opacity: 0.45, flexShrink: 0, display: "flex" }}>{open ? <IcChevronUp /> : <IcChevronDown />}</span>
     </RowBtn>
   );
@@ -198,7 +200,7 @@ function ChannelRowBtn({ channel, joining, onClick }: {
   return (
     <div style={{ marginTop: px(2) }}>
       <RowBtn sub active={joining} onClick={onClick}>
-        <span style={{ opacity: 0.55, fontSize: px(11), flexShrink: 0, display: "flex" }}><IcSpeaker /></span>
+        <span style={{ opacity: 0.55, fontSize: px(12), flexShrink: 0, display: "flex" }}><IcSpeaker /></span>
         <span style={{ flex: 1, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {joining ? t("connecting") : channel.name}
         </span>
@@ -311,7 +313,8 @@ export function ChannelBrowser() {
 
   return (
     <div>
-      <Focusable flow-children="row" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8 }}>
+      {/* The list's tools sit at its right edge, in line with the rows under them. */}
+      <Focusable flow-children="row" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 8 }}>
         {(showHidden || hiddenCount > 0) && (
           <MiniBtn
             onClick={() => setShowHidden(s => !s)}
