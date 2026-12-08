@@ -113,7 +113,7 @@ function PagerBtn({ label, title, disabled, onClick }: {
         minWidth: 44, padding: "2px 10px", minHeight: 0, borderRadius: 0, margin: 0,
         fontSize: 18, lineHeight: "24px", opacity: disabled ? 0.35 : 1,
         color: "#fff", overflow: "visible",
-        background: focused ? "#2A2F36" : "#1A1D21",
+        background: "rgba(35, 40, 46, 0.44)", // 1.1.5 (Option B)
         ...focusHalo(ACCENT, focused),
       }}
     >{label}</Btn>
@@ -169,7 +169,7 @@ function ClipPickerModal({ channelId, closeModal }: { channelId: string; closeMo
       <div style={{ maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center", marginBottom: 10,
-          padding: "8px 12px", borderRadius: 0, background: "#1A1D21",
+          padding: "8px 12px", borderRadius: 0, background: "transparent", borderBottom: "1px solid rgba(255, 255, 255, 0.06)", // 1.1.5 (Option B): no title slab
         }}>{t("share_clip")}</div>
 
         {clips === null && (

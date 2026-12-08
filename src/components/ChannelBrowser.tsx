@@ -3,7 +3,7 @@ import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { t, errCode, errText } from "../i18n";
 import { guildRetryDelay, guildRetryStoppedKey, isTransientGuildError } from "../guildRetry";
-import { useFillHeight, shortHalo, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE } from "./Styled";
+import { useFillHeight, shortHalo, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE, OPTION_B } from "./Styled";
 import { useQamUi } from "../qamUi";
 import { useBackHandler } from "../backNav";
 import { IcRefresh, IcSpeaker, IcChevronUp, IcChevronDown, IcEye, IcEyeSlash, IcReorder, IcFolder } from "./Icons";
@@ -44,7 +44,7 @@ export function MemberAvatars({ members }: { members: ChannelMember[] }) {
 // l'onglet textuel réutilise le même mécanisme réordonner/masquer (mêmes prefs
 // backend, cf. main.py _apply_guild_prefs).
 // `tool` : bouton de la barre au-dessus d'une liste (réorganiser, rafraîchir).
-// Core: a raised button (#2A2F36, the 9 px control corners) the height of the
+// Core: a translucent gunmetal button (1.1.5 Option B, the 9 px control corners) the height of the
 // Browse menu's text line, its icon centred; focus is Core's line form (the
 // focus grey, the crimson line underneath). TOOL_BUTTON_PX / TOOL_ICON_PX.
 export const TOOL_BUTTON_PX = 36;
@@ -54,7 +54,8 @@ export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onCl
   const [focused, setFocused] = useState(false);
   const s = px(tool ? TOOL_BUTTON_PX : 28);
   // 1.1.3 (Core 3.4.15 queue, item 23): square icon buttons take the short line underneath, inside the box.
-  const halo = shortHalo(focused, { rest: tool ? "#2A2F36" : "#1A1D21", widthPx: tool ? 20 : 14 });
+  // 1.1.5 (Option B): translucent gunmetal at rest.
+  const halo = shortHalo(focused, { rest: OPTION_B.button, widthPx: tool ? 20 : 14 });
   return (
     <Btn noFocusRing
       onClick={(e: any) => { e?.stopPropagation?.(); if (!disabled) onClick(); }}
@@ -67,7 +68,7 @@ export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onCl
       style={{
         width: s, minWidth: s, height: s, padding: 0, margin: 0, minHeight: s,
         display: "flex", alignItems: "center", justifyContent: "center",
-        overflow: "visible", lineHeight: 1, borderRadius: tool ? 9 : 0, color: "#fff",
+        overflow: "visible", lineHeight: 1, borderRadius: tool ? 9 : 6, color: "#fff",
         opacity: disabled ? 0.25 : 1, fontSize: px(tool ? TOOL_ICON_PX : 13), flexShrink: 0,
         ...halo,
       }}

@@ -2,8 +2,10 @@
 // Discord's own logo may keep its colours; Discord's brand colours are not
 // used as interface accents.
 export const BLACK = "#000000";
-export const GUNMETAL = "#1A1D21";       // surfaces, rows, cards, unselected buttons
-export const GUNMETAL_RAISED = "#2A2F36"; // nested surfaces, borders, focused surface
+// 1.1.5 (Option B): GUNMETAL and GUNMETAL_RAISED no longer paint rows, cards or sections (those sit on the starfield,
+// see focusStyle.ts OPTION_B); they remain for small solid details (an avatar's placeholder, a modal's own frame).
+export const GUNMETAL = "#1A1D21";
+export const GUNMETAL_RAISED = "#2A2F36";
 // Mark IV: platinum (#D6DCE4) replaced the old steel; Core crimson is #E0314A (was #D7263D).
 export const STEEL = "#D6DCE4";          // secondary text, icons, outlines (platinum)
 export const HINT = "#9AA4AE";           // muted hint text
@@ -22,7 +24,8 @@ export const RADIUS_FLOAT = 10;
 export const LIFT_SHADOW = "0 6px 14px rgba(0, 0, 0, 0.6)";
 
 // Status colours: dots, bars and fills next to a text label.
-export const STATUS_OK = "#6FA37F";      // online, connected, success
+// 1.1.5: Discord's own semantic green (#3AD28A), only for live, speaking, online and in-call states.
+export const STATUS_OK = "#3AD28A";      // online, speaking, live, in a call
 export const STATUS_WARN = "#C98B4A";    // idle, away, pending, warning
 export const STATUS_ERROR = CRIMSON;     // do not disturb, error, muted
 export const STATUS_NEUTRAL = STEEL;     // offline, invisible, unknown

@@ -5,7 +5,7 @@ import { errText, t } from "../i18n";
 import { Btn, ChipBtn, Message, MessageRow, draftByChannel, failReason, notifyTypingThrottled, isInteractingWithMessage, lastMessageInteractionAt, onMessageFocus, qamWatchedChannel } from "./TextChat";
 import { ScreenshotPickerButton } from "./ScreenshotPicker";
 import { ClipPickerButton } from "./ClipPicker";
-import { ActionCard, ACCENT, focusHalo, SteamcordModalFrame } from "./Styled";
+import { ActionCard, SteamcordModalFrame, CONTROL_RADIUS, PRIMARY, PRIMARY_CLASS, PrimaryLine, primaryLook } from "./Styled";
 import { useSteamcordState } from "../hooks/useSteamcordState";
 
 const ModalRootAny = ModalRoot as any;
@@ -20,6 +20,7 @@ export function SendBtn({ disabled, onClick, children }: { disabled?: boolean; o
   const [focused, setFocused] = useState(false);
   return (
     <Btn noFocusRing
+      className={PRIMARY_CLASS}
       disabled={disabled}
       onClick={onClick}
       onFocus={() => setFocused(true)}
@@ -27,15 +28,17 @@ export function SendBtn({ disabled, onClick, children }: { disabled?: boolean; o
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
       style={{
-        flex: "1 1 0", minWidth: 0, padding: "6px 0", fontSize: 13, minHeight: 0,
-        color: "#fff", textAlign: "center", boxSizing: "border-box",
-        borderRadius: 0, margin: 0, overflow: "visible",
-        background: focused ? "#2A2F36" : "#1A1D21",
+        flex: "1 1 0", minWidth: 0, padding: "6px 0 9px", fontSize: 13, minHeight: 0,
+        color: "#fff", textAlign: "center", boxSizing: "border-box", border: "none",
+        borderRadius: CONTROL_RADIUS, margin: 0, overflow: "visible",
         opacity: disabled ? 0.5 : 1,
-        ...focusHalo(ACCENT, focused),
+        // 1.1.5 (Option B, Gemini's Z35 spec): Send is a primary button: button gunmetal #23282E at rest, flat crimson
+        // with the short white line underneath when focused.
+        ...primaryLook(focused, PRIMARY.rest),
       }}
     >
       {children}
+      <PrimaryLine on={focused} />
     </Btn>
   );
 }
@@ -718,7 +721,7 @@ export function ChatView({ channelId, channelName, isDm, onClosed, embedded, foc
         {replyTarget && (
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginTop: 8, padding: "4px 8px",
-            borderRadius: 0, background: "#1A1D21", fontSize: 12,
+            borderRadius: CONTROL_RADIUS, background: "rgba(35, 40, 46, 0.44)", fontSize: 12,
           }}>
             <span style={{ flex: 1, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               ↩ {t("replying_to", { name: replyTarget.author })}

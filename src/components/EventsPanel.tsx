@@ -11,7 +11,7 @@ import { Focusable, ModalRoot, showModal } from "@decky/ui";
 import { call } from "@decky/api";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
-import { ACCENT, DANGER, focusHalo, Notice, Pill } from "./Styled";
+import { ACCENT, CONTROL_RADIUS, LivePill, OPTION_B, focusHalo, hairlineBackground, shortHalo, Notice } from "./Styled";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown, IcChevronUp, IcUser } from "./Icons";
 
@@ -80,10 +80,10 @@ export function EventDetail({ ev, closeModal }: { ev: SCEvent; closeModal?: () =
       onFocus={() => setFocused(key)} onBlur={() => setFocused((f) => (f === key ? null : f))}
       onGamepadFocus={() => setFocused(key)} onGamepadBlur={() => setFocused((f) => (f === key ? null : f))}
       style={{
-        padding: "6px 14px", borderRadius: 0, fontSize: 13, fontWeight: 600, color: "#fff",
+        padding: "6px 14px 8px", borderRadius: CONTROL_RADIUS, fontSize: 13, fontWeight: 600, color: "#fff",
         opacity: busy ? 0.5 : 1,
-        background: focused === key ? "#2A2F36" : "#1A1D21",
-        ...focusHalo(ACCENT, focused === key),
+        // 1.1.5 (Option B): a compact button on translucent gunmetal, the short line on focus.
+        ...shortHalo(focused === key, { rest: OPTION_B.button }),
       }}
     >
       {label}
@@ -101,7 +101,7 @@ export function EventDetail({ ev, closeModal }: { ev: SCEvent; closeModal?: () =
           />
         ) : null}
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          {live && <Pill color={DANGER}>{t("event_live")}</Pill>}
+          {live && <LivePill>{t("event_live")}</LivePill>}
           <span style={{ fontSize: 17, fontWeight: 700, flex: 1, minWidth: 0 }}>{ev.name}</span>
         </div>
         <div style={{ fontSize: 12, opacity: 0.65 }}>
@@ -176,7 +176,8 @@ function EventRow({ ev }: { ev: SCEvent }) {
       onActivate={onClick} onClick={onClick}
       onFocus={() => setFocused(key)} onBlur={() => setFocused((f) => (f === key ? null : f))}
       onGamepadFocus={() => setFocused(key)} onGamepadBlur={() => setFocused((f) => (f === key ? null : f))}
-      style={{ ...style, ...focusHalo(ACCENT, focused === key, 1.0) }}
+      // 1.1.5 (Option B): the event is a wide row (hairline at rest, Core's row focus); Join a compact button.
+      style={{ ...style, ...(key === "open" ? focusHalo(ACCENT, focused === key, 1, false, "row") : shortHalo(focused === key, { rest: OPTION_B.button, widthPx: 16 })) }}
     >
       {children}
     </Focusable>
@@ -185,16 +186,12 @@ function EventRow({ ev }: { ev: SCEvent }) {
   return (
     <Focusable flow-children="row" style={{ display: "flex", gap: px(4), marginBottom: px(3), minWidth: 0 }}>
       {focusable("open", open, {
-        flex: 1, minWidth: 0, padding: `${px(5)}px ${px(7)}px`, borderRadius: 0,
-        background: focused === "open" ? "#2A2F36" : "#1A1D21",
+        flex: 1, minWidth: 0, padding: `${px(5)}px ${px(7)}px ${px(6)}px ${px(16)}px`, borderRadius: CONTROL_RADIUS,
+        background: hairlineBackground(),
       }, (
         <>
           <div style={{ display: "flex", alignItems: "baseline", gap: px(5), minWidth: 0 }}>
-            {live && (
-              <span style={{ fontSize: px(12), fontWeight: 700, color: "#EA5A68", flexShrink: 0 }}>
-                ● {t("event_live")}
-              </span>
-            )}
+            {live && <LivePill>{t("event_live")}</LivePill>}
             <span style={{ flex: 1, fontSize: px(12), fontWeight: 600, ...ONE_LINE }}>{ev.name}</span>
           </div>
           {meta ? (
@@ -205,9 +202,8 @@ function EventRow({ ev }: { ev: SCEvent }) {
       {/* Raccourci : un événement EN COURS se rejoint sans passer par la fiche. */}
       {live && ev.channel_id ? focusable("join", join, {
         flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center",
-        padding: `0 ${px(9)}px`, borderRadius: 0, fontSize: px(12), fontWeight: 700,
+        padding: `0 ${px(9)}px`, borderRadius: CONTROL_RADIUS, fontSize: px(12), fontWeight: 700,
         color: "#fff", opacity: busy ? 0.5 : 1,
-        background: focused === "join" ? "#2A2F36" : "#1A1D21",
       }, t("event_join")) : null}
     </Focusable>
   );
@@ -241,15 +237,16 @@ export function EventsPanel() {
         onGamepadFocus={() => setFocused(true)}
         onGamepadBlur={() => setFocused(false)}
         style={{
-          display: "flex", alignItems: "center", gap: 6, padding: `${px(4)}px ${px(6)}px`,
-          borderRadius: 0, fontSize: px(12), fontWeight: 600,
-          background: focused ? "#2A2F36" : "#1A1D21",
-          ...focusHalo(ACCENT, focused, 1.0),
+          display: "flex", alignItems: "center", gap: 6, padding: `${px(6)}px ${px(8)}px ${px(7)}px ${px(16)}px`,
+          borderRadius: CONTROL_RADIUS, fontSize: px(12), fontWeight: 600,
+          // 1.1.5 (Option B): a header row over a hairline; Core's row focus.
+          background: hairlineBackground(),
+          ...focusHalo(ACCENT, focused, 1, false, "row"),
         }}
       >
         <span style={{ flex: 1 }}>
           {t("events")} · {events.length}
-          {live ? <span style={{ color: "#EA5A68" }}> · {live} {t("event_live")}</span> : null}
+          {live ? <> <LivePill>{live} {t("event_live")}</LivePill></> : null}
         </span>
         {open ? <IcChevronUp /> : <IcChevronDown />}
       </Focusable>

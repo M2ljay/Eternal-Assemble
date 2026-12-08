@@ -29,14 +29,15 @@ test('the expanded-view button: a filled-shape icon, a label, a raised 9 px butt
   assert.match(button, /aria-label=\{t\("open_discord_full"\)\}/);
   // 1.1.3: the control radius by name, and the short line underneath (test-core-look-113.cjs).
   assert.match(button, /borderRadius: CONTROL_RADIUS,/);
-  assert.match(button, /\.\.\.shortHalo\(focused, \{ rest: "#2A2F36" \}\),/);
+  // 1.1.5 (Option B): translucent gunmetal at rest (test-core-look-115.cjs).
+  assert.match(button, /\.\.\.shortHalo\(focused, \{ rest: OPTION_B\.button \}\),/);
 });
 
 test('sort and refresh: 36 px raised buttons with 18 px icons, at the list\'s right edge', () => {
   const browser = read('src/components/ChannelBrowser.tsx');
   assert.match(browser, /export const TOOL_BUTTON_PX = 36;/);
   assert.match(browser, /export const TOOL_ICON_PX = 18;/);
-  assert.match(browser, /borderRadius: tool \? 9 : 0/);
+  assert.match(browser, /borderRadius: tool \? 9 : 6/);
   assert.match(browser, /justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 8/);
   assert.doesNotMatch(browser, /justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8/);
   assert.doesNotMatch(browser, /inset 0 -\$\{px\(3\)\}px 0 \$\{ACCENT\}, \$\{halo\.boxShadow\}/, 'no second focus mark on the tools');

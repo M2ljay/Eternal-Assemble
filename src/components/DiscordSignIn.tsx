@@ -38,7 +38,7 @@ export const DiscordSignIn = ({ qr_login, qr_scanned, captcha_needed }: { qr_log
         // pas résolu il n'émet aucun ticket, et le QR se régénère en boucle
         // sans le moindre indice (#37). On le dit, et on propose de le résoudre
         // ici même — le miroir de la page se pilote à la manette.
-        <div style={{ marginTop: 10, padding: "8px 10px", background: "#1A1D21", borderLeft: "3px solid #C98B4A" }}>
+        <div style={{ marginTop: 10, padding: "8px 10px", background: "transparent", borderLeft: "3px solid #C98B4A" }}>
           <p style={{ fontSize: 12, color: "#E6EAEE", margin: 0, lineHeight: 1.4 }}>
             <IcWarn /> {t("captcha_needed")}
           </p>

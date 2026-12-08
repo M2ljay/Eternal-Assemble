@@ -82,7 +82,8 @@ export const SHORT_CLASS = "assemble-short";
 // crimson fill. Focused, it turns flat crimson #E0314A with a solid white line underneath: 28 x 3 px, centred, 4 px
 // up from the bottom, inside the box. The line is an element (PRIMARY_LINE_STYLE), not gradient layers, and nothing
 // draws a ring or an outline. Primary buttons never carry SHORT_CLASS (its stylesheet would paint the grey plate).
-export const PRIMARY = { fill: "#E0314A", line: "#FFFFFF", text: "#FFFFFF", short: { widthPx: 28, heightPx: 3, bottomPx: 4 } } as const;
+// 1.1.5 (Option B): a primary button rests on Core's button gunmetal #23282E (PRIMARY.rest).
+export const PRIMARY = { fill: "#E0314A", line: "#FFFFFF", text: "#FFFFFF", rest: "#23282E", short: { widthPx: 28, heightPx: 3, bottomPx: 4 } } as const;
 export const PRIMARY_CLASS = "assemble-primary";
 
 // The button: `rest` (and `restText`) are its ordinary resting look; focused, flat crimson with white words.
@@ -102,3 +103,49 @@ export const PRIMARY_LINE_STYLE = {
   position: "absolute" as const, left: "50%", bottom: bottomPx, width: widthPx, height: heightPx, marginLeft: -widthPx / 2,
   borderRadius: heightPx, background: PRIMARY.line, pointerEvents: "none" as const, zIndex: 2,
 } as const;
+
+// Assemble 1.1.5 (Core 3.4.22, Option B, Gemini's Z35 spec): no opaque #1A1D21 / #2A2F36 slabs. Rows and sections sit
+// straight on the starfield, divided by a 1 px hairline; translucent gunmetal is kept for compact buttons, call
+// participant tiles and the voice strip only. The hairline is a background layer inset 10 px from each side (it never
+// bends round a row's rounded corners) and is dropped while the row is focused (the grey plate takes its place).
+export const OPTION_B = {
+  hairline: "rgba(255, 255, 255, 0.06)",
+  // The expanded view's side panel: a light black veil over the stars and a 1 px rule on its right edge.
+  sidebar: "rgba(0, 0, 0, 0.42)",
+  sidebarRule: "rgba(255, 255, 255, 0.07)",
+  // Translucent gunmetal (35, 40, 46), 0.36 to 0.56: compact buttons, call tiles, the voice strip.
+  button: "rgba(35, 40, 46, 0.44)",
+  tile: "rgba(35, 40, 46, 0.36)",
+  strip: "rgba(35, 40, 46, 0.44)",
+  // Small grey caps over a list.
+  sectionGrey: "#6E7782",
+  hairlineInsetPx: 10,
+} as const;
+
+// Discord's own semantic green: live, speaking, online, in a call. Never an interface accent (crimson is).
+export const LIVE = { color: "#3AD28A", fill: "rgba(58, 210, 138, 0.18)", edge: "rgba(58, 210, 138, 0.25)" } as const;
+
+// The hairline as one background layer (put it before the fill).
+export function hairlineLayer(color: string = OPTION_B.hairline): string {
+  const inset = OPTION_B.hairlineInsetPx;
+  return `linear-gradient(${color}, ${color}) 50% 100% / calc(100% - ${2 * inset}px) 1px no-repeat`;
+}
+
+// A wide row's resting background: its fill with the hairline under it.
+export function hairlineBackground(fill: string = "transparent"): string {
+  return `${hairlineLayer()}, ${fill}`;
+}
+
+// Core's toggle (Steam's own ToggleField, its shape and animation kept): crimson track and white knob when on, button
+// gunmetal #23282E when off, a true pill radius. Colours and the radius only; Styled.tsx's controls stylesheet writes them.
+export const CORE_TOGGLE = { onTrack: "#E0314A", onKnob: "#FFFFFF", offTrack: "#23282E", offKnob: "#D6DCE4", radius: "9999px" } as const;
+
+// Core's slider: a 4 px track, flat crimson fill up to the value, a 15 px round white knob.
+export const CORE_SLIDER = { trackPx: 4, fill: "#E0314A", rest: "rgba(255, 255, 255, 0.16)", knobPx: 15, knob: "#FFFFFF" } as const;
+
+// The class that scopes the controls stylesheet (toggles, sliders, Steam's field separators, hairline rows): the Quick
+// Access panel's root and the expanded view's page carry it. HAIRLINE_CLASS marks a row made of several controls
+// (a conversation with its pin and Call buttons): its hairline is drawn by the stylesheet and hidden while anything
+// in it has the focus.
+export const CORE_CONTROLS_CLASS = "assemble-core-controls";
+export const HAIRLINE_CLASS = "assemble-hairline";

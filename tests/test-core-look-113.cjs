@@ -64,7 +64,7 @@ test('compact controls in Quick Access take the short line and carry the class t
   assert.match(browser.slice(browser.indexOf('export function TinyIconBtn')), /const halo = shortHalo\(focused/);
   const voice = read('src/components/VoicePanel.tsx');
   assert.match(voice, /\.\.\.shortHalo\(focused, \{ filled: active \? CRIMSON : undefined/);
-  assert.match(voice, /const panelStyle = \{ margin: "12px 0 16px", padding: 12, borderRadius: 10,/, 'the status card is rounded');
+  assert.match(voice, /const panelStyle = \{ margin: "10px 0 6px", padding: "10px 10px 8px", borderRadius: 10,/, 'the voice strip is rounded (1.1.5: translucent, test-core-look-115.cjs)');
   assert.doesNotMatch(voice, /borderLeft: `3px solid/, 'no square stripes on rounded rows');
 });
 
@@ -82,7 +82,7 @@ test('expanded view: rounded rows and side entries, bar in the gutter, short tit
   const styled = read('src/components/Styled.tsx');
   const rowLook = styled.slice(styled.indexOf('export function rowLook'));
   assert.match(rowLook, /borderRadius: CONTROL_RADIUS,/);
-  assert.match(rowLook, /export function rowLook\(active: boolean, focused: boolean, rest: string = "transparent"\)/);
+  assert.match(rowLook, /export function rowLook\(active: boolean, focused: boolean, rest: string = "transparent", hairline = false\)/);
   assert.match(rowLook, /background: selectedRowBackground\(rest\)/);
   assert.doesNotMatch(rowLook.slice(0, 400), /inset 4px 0 0/);
   assert.match(styled, /borderRadius: px\(radius \?\? CONTROL_RADIUS\),/, 'RowBtn rounded');
@@ -94,8 +94,9 @@ test('expanded view: rounded rows and side entries, bar in the gutter, short tit
   const call = xv.slice(xv.indexOf('function CallSquare'), xv.indexOf('function EventRow'));
   assert.match(call, /className=\{SHORT_CLASS\}/);
   assert.match(call, /borderRadius: CONTROL_RADIUS,/);
-  assert.match(call, /shortHalo\(focused, \{ rest: "transparent", widthPx: 20 \}\)/);
-  assert.doesNotMatch(xv, /borderRight: `1px solid/, 'no thin vertical divider');
+  assert.match(call, /shortHalo\(focused, \{ rest: OPTION_B\.button, widthPx: 20 \}\)/);
+  // 1.1.5 (Gemini's Z35 spec): the side panel's 1 px rule is back, Option B's rgba(255, 255, 255, 0.07) (test-core-look-115.cjs).
+  assert.match(xv, /borderRight: `1px solid \$\{OPTION_B\.sidebarRule\}`/);
   assert.doesNotMatch(xv, /inset 0 -3px 0 \$\{CRIMSON\}/, 'no full-width title underline');
   assert.doesNotMatch(xv, /borderBottom: `1px solid \$\{GUNMETAL\}`/);
   assert.match(xv, /<span aria-hidden="true" style=\{\{ position: "absolute", left: 0, bottom: 2, width: 28, height: 3, borderRadius: 2, background: CRIMSON \}\} \/>/);
@@ -108,9 +109,10 @@ test('no large gunmetal boxes in the expanded view: items on the starfield, only
   assert.doesNotMatch(xv, /\bGUNMETAL\b(?!_)/);
   const styled = read('src/components/Styled.tsx');
   assert.match(read('src/components/onStarfield.ts'), /export const OnStarfield = createContext\(false\);/);
-  assert.match(styled, /const rest = starfield \|\| embedded \? "transparent" : GUNMETAL;/, 'RowBtn');
-  assert.match(styled, /background: active \? hexA\(c, 0\.14\) : starfield \? "transparent" : GUNMETAL,/, 'Card');
-  assert.match(styled, /background: starfield \? "transparent" : open \? GUNMETAL_RAISED : GUNMETAL,/, 'CollapseHeader');
+  // 1.1.5 (Option B): no gunmetal box anywhere, Quick Access included; a hairline under rows (test-core-look-115.cjs).
+  assert.match(styled, /const rest = embedded \? "transparent" : hairlineBackground\(\);/, 'RowBtn');
+  assert.match(styled, /background: active \? hexA\(c, 0\.14\) : hairlineBackground\(\),/, 'Card');
+  assert.match(styled, /background: open \? selectedRowBackground\("transparent"\) : hairlineBackground\(\),/, 'CollapseHeader');
   assert.match(read('src/components/ServerHub.tsx'), /\.\.\.compactLook\(!!on, focused\)/);
   assert.match(read('src/components/FriendsHub.tsx'), /grow \? rowLook\(!!on, focused\) : compactLook\(!!on, focused\)/);
   assert.doesNotMatch(read('src/components/ClubCompletion.tsx'), /background: GUNMETAL \}/);

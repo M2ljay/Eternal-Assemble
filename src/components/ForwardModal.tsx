@@ -43,7 +43,7 @@ function TargetRow({ target, busy, onPick }: { target: Target; busy: boolean; on
       style={{
         display: "flex", alignItems: "center", gap: 6, padding: "5px 8px",
         borderRadius: 0, marginBottom: 2, opacity: busy ? 0.5 : 1,
-        background: focused ? "#2A2F36" : "#1A1D21",
+        background: "rgba(35, 40, 46, 0.44)", // 1.1.5 (Option B)
         ...focusHalo(ACCENT, focused, 1.0),
       }}
     >

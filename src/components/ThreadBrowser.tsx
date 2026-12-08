@@ -5,10 +5,10 @@
 import { DialogButton, Focusable, ModalRoot, showModal, TextField } from "@decky/ui";
 import { useState } from "react";
 import { t, errCode, errText } from "../i18n";
-import { ACCENT, focusHalo, useCoreFieldLook } from "./Styled";
+import { shortHalo, useCoreFieldLook } from "./Styled";
 import { IcThread } from "./Icons";
 import { ForumTag, ThreadInfo, ThreadParent, createThread, useDebounced, useThreads } from "../threads";
-import { CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, STEEL } from "../palette";
+import { CRIMSON_TEXT, HINT, STEEL } from "../palette";
 
 export type RowComp = (p: { onClick: () => void; active?: boolean; children: any }) => any;
 export type BtnComp = (p: { onClick: () => void; on?: boolean; disabled?: boolean; children: any }) => any;
@@ -33,10 +33,10 @@ function Chip({ on, onClick, size, children }: { on: boolean; onClick: () => voi
     onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)}
     // Core: a square gunmetal chip with steel text. Chosen = raised, white text
     // and the crimson bar; focus = the lift.
-    style={{ padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.7)}px`, borderRadius: 0, fontSize: size, lineHeight: 1.2, maxWidth: "100%", ...ONE_LINE,
+    // 1.1.5 (Option B): a compact chip on translucent gunmetal; chosen = the short crimson line, focus = the plate too.
+    style={{ padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.7)}px ${Math.round(size * 0.3) + 3}px`, borderRadius: 9, fontSize: size, lineHeight: 1.2, maxWidth: "100%", ...ONE_LINE,
       color: on || focused ? "#fff" : STEEL, fontWeight: on ? 700 : 400,
-      background: on || focused ? GUNMETAL_RAISED : GUNMETAL, ...focusHalo(ACCENT, focused),
-      ...(on && !focused ? { boxShadow: `inset 3px 0 0 ${ACCENT}` } : {}) }}>
+      ...shortHalo(focused, { marked: on, rest: "rgba(35, 40, 46, 0.44)", widthPx: 16 }) }}>
     {children}
   </Focusable>;
 }

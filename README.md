@@ -46,7 +46,7 @@ The panel provides:
 - Settings grouped into Account, Status, Sound, Alerts, Video and General.
 - A voice panel at the top of the Quick Access tab: the channel and server,
   everyone in it with a live speaking dot and their mute and deafen state
-  (yours or a server moderator's), large Mute, Deafen and Leave buttons, and
+  (yours or a server moderator's), Mute, Deafen, Go Live and Leave buttons, and
   each member's volume one press away. On Windows it also has a Game ↔ Chat
   balance, like a PlayStation's party chat mix. Outside a call, the Voice tab shows
   "Not in a voice channel" with your recent server voice channels to join.

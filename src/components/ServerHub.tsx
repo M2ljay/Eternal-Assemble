@@ -7,7 +7,7 @@ import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { useOpenChat, useOpenMembers } from "./ExpandedNav";
 import { FaUsers } from "react-icons/fa";
-import { ONLINE, compactLook, rowLook } from "./Styled";
+import { LivePill, ONLINE, OPTION_B, compactLook, rowLook } from "./Styled";
 import { IcChat, IcChevronDown, IcChevronUp, IcEye, IcEyeSlash, IcForum, IcRefresh, IcReorder, IcSpeaker, IcThread } from "./Icons";
 import { GuildFolder, folderLabel, folderMarks, groupByFolder, folderColor, useOpenFolders } from "../guildFolders";
 import { ThreadInfo, isForumChannel } from "../threads";
@@ -16,7 +16,6 @@ import { FolderIcon, MemberAvatars } from "./ChannelBrowser";
 import { EVENT_ACTIVE, EventDetail, SCEvent, whenLabel } from "./EventsPanel";
 import { t, errCode, errText } from "../i18n";
 import { guildRetryDelay, guildRetryStoppedKey, isTransientGuildError } from "../guildRetry";
-import { CRIMSON_TEXT } from "../palette";
 
 type Member = { id: string; avatar: string | null };
 type TextChannel = { id: string; name: string; type?: number; threads?: ThreadInfo[] };
@@ -34,7 +33,7 @@ function ServerIcon({ guild, open }: { guild: Guild; open: boolean }) {
 
 function Row({ children, onClick, active, flex }: { children: any; onClick: () => void; active?: boolean; flex?: boolean }) {
   const [focused, setFocused] = useState(false);
-  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : {}), display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "8px 11px", marginBottom: 4, ...rowLook(!!active, focused) }}>{children}</Focusable>;
+  return <Focusable noFocusRing onClick={onClick} onActivate={onClick} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onGamepadFocus={() => setFocused(true)} onGamepadBlur={() => setFocused(false)} style={{ ...(flex ? { flex: 1, minWidth: 0 } : {}), display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "8px 11px", marginBottom: 4, ...rowLook(!!active, focused, "transparent", true) }}>{children}</Focusable>;
 }
 
 function ToolBtn({ onClick, disabled, on, children }: { onClick: () => void; disabled?: boolean; on?: boolean; children: any }) {
@@ -54,7 +53,8 @@ function ThreadRow({ thread, onOpen }: { thread: ThreadInfo; onOpen: (t: ThreadI
   </Row></div>;
 }
 
-const sectionTitle = (label: string, first?: boolean) => <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "#9AA4AE", margin: `${first ? 4 : 12}px 0 7px` }}>{label}</div>;
+// 1.1.5 (Option B): small grey caps (0.1em tracking, #6E7782); 12 px, Core's smallest text.
+const sectionTitle = (label: string, first?: boolean) => <div style={{ fontSize: 12, fontWeight: 650, letterSpacing: "0.1em", textTransform: "uppercase", color: OPTION_B.sectionGrey, margin: `${first ? 4 : 12}px 0 7px` }}>{label}</div>;
 
 export function ServerHub() {
   const openChat = useOpenChat();
@@ -200,7 +200,7 @@ export function ServerHub() {
         const row = <Row flex={editMode || showHidden} active={isOpen} onClick={toggleOpen}>
           <ServerIcon guild={guild} open={isOpen} />
           <span style={{ flex: 1, minWidth: 0, fontWeight: 750, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{guild.name}</span>
-          {liveEvents > 0 ? <span style={{ color: CRIMSON_TEXT, fontSize: 12, fontWeight: 700 }}>● {t("event_live")}</span>
+          {liveEvents > 0 ? <LivePill>{t("event_live")}</LivePill>
             : evs.length > 0 ? <span style={{ opacity: .6, fontSize: 12 }}>{t("events")} · {evs.length}</span> : null}
           {inVoice > 0 && <span style={{ color: ONLINE, fontSize: 12, fontWeight: 700 }}><IcSpeaker /> {inVoice}</span>}
           <span style={{ opacity: .55, display: "flex" }}>{isOpen ? <IcChevronUp /> : <IcChevronDown />}</span>
@@ -214,7 +214,7 @@ export function ServerHub() {
             </>}
             <ToolBtn onClick={() => toggleHidden(guild)}>{guild.hidden ? <IcEye /> : <IcEyeSlash />}</ToolBtn>
           </Focusable> : row}
-          {isOpen && <div style={{ margin: "3px 0 9px 19px", padding: "6px 0 3px 15px", borderLeft: "2px solid #2A2F36" }}>
+          {isOpen && <div style={{ margin: "3px 0 9px 19px", padding: "6px 0 3px 15px", borderLeft: `1px solid ${OPTION_B.sidebarRule}` }}>
             {/* Les membres du serveur, comme le panneau de droite de Discord. */}
             {openMembers && <Row onClick={() => openMembers(guild.id, guild.name)}><span style={{ width: 28, display: "flex", justifyContent: "center", opacity: .75 }}><FaUsers /></span><span style={{ flex: 1 }}>{t("xv_members")}</span><span style={{ opacity: .55 }}>›</span></Row>}
             {evs.length > 0 && sectionTitle(t("events").toUpperCase(), true)}
@@ -225,7 +225,7 @@ export function ServerHub() {
                 <Row flex onClick={() => showModal(<EventDetail ev={ev} />)}>
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={{ display: "block", fontWeight: 650, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                      {live && <span style={{ color: CRIMSON_TEXT, fontSize: 12, fontWeight: 700 }}>● {t("event_live")} </span>}{ev.name}
+                      {live && <><LivePill>{t("event_live")}</LivePill>{" "}</>}{ev.name}
                     </span>
                     {meta && <span style={{ display: "block", fontSize: 12, opacity: .58, marginTop: 2, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{meta}</span>}
                   </span>

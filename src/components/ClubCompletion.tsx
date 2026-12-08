@@ -5,13 +5,14 @@
 // composer can only post plain text. The QR code opens the same thread in the
 // Discord phone app, where the user runs the command themselves.
 import { call } from "@decky/api";
-import { DialogButton, Focusable } from "@decky/ui";
+import { Focusable } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { CLUB_EVENT_LABELS, ClubEvent, commandParts } from "../clubCompletion";
 import { ChatView } from "./ChatFullscreen";
 import { BtnComp, RowComp, ThreadBrowser } from "./ThreadBrowser";
-import { GUNMETAL_RAISED, HINT, STEEL } from "../palette";
+import { HINT, STEEL } from "../palette";
+import { MiniBtn, OPTION_B, RowBtn, SectionCaps, hairlineBackground } from "./Styled";
 
 export type ClubTarget =
   | { type: "thread"; id: string; name: string }
@@ -30,10 +31,12 @@ export type ClubPageData = {
 const ONE_LINE = { overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } as const;
 const QR_OK = /^data:image\/(svg\+xml|png);base64,[A-Za-z0-9+/=]+$/;
 
+// 1.1.5 (Option B): thread choices are hairline rows on the starfield with Core's row focus; the list's own buttons
+// are compact translucent buttons with the short line.
 const Row: RowComp = ({ onClick, active, children }) =>
-  <DialogButton onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "8px 12px", minWidth: 0, width: "100%", marginBottom: 4, background: active ? GUNMETAL_RAISED : undefined }}>{children}</DialogButton>;
+  <RowBtn active={active} onClick={onClick} minHeight={40}>{children}</RowBtn>;
 const Btn: BtnComp = ({ onClick, disabled, children }) =>
-  <DialogButton disabled={disabled} onClick={onClick} style={{ width: "auto", minWidth: 0, padding: "6px 12px", flexShrink: 0 }}>{children}</DialogButton>;
+  <MiniBtn disabled={disabled} onClick={onClick}>{children}</MiniBtn>;
 
 function useQr(guildId: string, channelId: string): string | null {
   const [qr, setQr] = useState<string | null>(null);
@@ -51,16 +54,24 @@ function useQr(guildId: string, channelId: string): string | null {
 function Instructions({ data, inThread }: { data: ClubPageData; inThread: boolean }) {
   const qr = useQr(data.guildId, data.target.id);
   const parts = commandParts({ event: data.event, title: data.title, raUsername: data.raUsername });
-  const chip = (name: string, value: string | null, fallback: string) =>
-    <span key={name} style={{ display: "inline-block", margin: "0 6px 4px 0", padding: "2px 8px", borderRadius: 6, background: GUNMETAL_RAISED, fontSize: 12 }}>
-      <span style={{ color: HINT }}>{name}:</span> {value ?? <i style={{ color: STEEL }}>{fallback}</i>}
-    </span>;
-  return <div style={{ flexShrink: 0, display: "flex", gap: 14, alignItems: "flex-start", padding: "10px 0", marginBottom: 10, background: "transparent" }}>
+  // 1.1.5 (Gemini's Z35 spec, Option B): the command's options as clean summary rows over hairlines (Event,
+  // RetroAchievements username, Screenshot), the option's own name small at the right. Nothing here sends: the
+  // command is run from the phone (see the QR code), so there is no Post button.
+  const label: Record<string, string> = { event: t("club_row_event"), ra_username: t("club_row_ra"), screenshot: t("club_row_screenshot") };
+  const row = (name: string, value: string | null, fallback: string) =>
+    <div key={name} data-club-row={name} style={{ display: "flex", alignItems: "baseline", gap: 12, padding: "7px 10px 8px", background: hairlineBackground() }}>
+      <span style={{ width: 190, flexShrink: 0, fontSize: 13, color: HINT }}>{label[name] ?? name}</span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: value ? 650 : 400, color: value ? "#fff" : STEEL, fontStyle: value ? "normal" : "italic",
+        overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{value ?? fallback}</span>
+      <span style={{ flexShrink: 0, fontSize: 12, color: OPTION_B.sectionGrey, fontFamily: "monospace" }}>{name}:</span>
+    </div>;
+  return <div style={{ flexShrink: 0, display: "flex", gap: 14, alignItems: "flex-start", padding: "4px 0 10px", marginBottom: 6, background: "transparent" }}>
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontSize: 12, color: HINT, marginBottom: 4 }}>{CLUB_EVENT_LABELS[data.event]} · {data.guildName}</div>
-      <div style={{ fontSize: 13, marginBottom: 6 }}>{t(inThread ? "club_run" : "club_run_channel", { cmd: "/completed" })}</div>
+      <div style={{ fontSize: 13, marginBottom: 2 }}>{t(inThread ? "club_run" : "club_run_channel", { cmd: "/completed" })}</div>
+      <SectionCaps style={{ margin: "8px 0 2px" }}>{t("club_summary")}</SectionCaps>
       <div>
-        {parts.map((p) => chip(p.name, p.value, t(p.name === "screenshot" ? "club_opt_screenshot" : "club_opt_ra_missing")))}
+        {parts.map((p) => row(p.name, p.value, t(p.name === "screenshot" ? "club_opt_screenshot" : "club_opt_ra_missing")))}
       </div>
       <div style={{ fontSize: 12, color: STEEL, lineHeight: 1.45, marginTop: 4 }}>{t(inThread ? "club_phone" : "club_phone_channel")}</div>
     </div>

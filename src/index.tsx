@@ -44,9 +44,10 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, CONTROL_RADIUS, Notice, PRIMARY_CLASS, PrimaryLine, SHORT_CLASS, focusHalo, listHalo, primaryLook, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
+import { ACCENT, CONTROL_RADIUS, CORE_CONTROLS_CLASS, CoreControlsStyle, LIVE, SectionCaps, Notice, OPTION_B, PRIMARY, PRIMARY_CLASS, PrimaryLine, SHORT_CLASS, focusHalo, hexA, listHalo, primaryLook, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
 import { CRIMSON_TEXT, HINT, STEEL } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
+import { VoiceBalance } from "./components/VoiceBalance";
 
 // Même contournement que dans VoiceChatViews : les types publiés par @decky/ui
 // pour SliderField ne décrivent pas `bottomSeparator`.
@@ -141,6 +142,7 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
   // 1.1.3 (Core 3.4.15 queue, items 12 and 23): one marker per tab, short and
   // inside the tab's box. The open tab is the short crimson line alone; a
   // focused tab is the focus grey with the same short line (never a second one).
+  // 1.1.5 (Option B, Gemini's Z35 spec): text-only, uppercase tabs, no box at rest; the one marker stays the short line.
   const halo = shortHalo(focused, { marked: active, rest: "transparent" });
   return (
   <BtnTab noFocusRing className={SHORT_CLASS}
@@ -151,11 +153,11 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
     onGamepadBlur={onBlur}
     style={{
       flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(8)}px 0`,
-      fontSize: fontSize ?? px(13), minHeight: px(40), boxSizing: "border-box",
-      overflow: "visible", lineHeight: 1.2,
-      borderRadius: CONTROL_RADIUS,
+      fontSize: fontSize ?? px(12), minHeight: px(40), boxSizing: "border-box",
+      overflow: "visible", lineHeight: 1.2, border: "none",
+      borderRadius: CONTROL_RADIUS, textTransform: "uppercase", letterSpacing: "0.08em",
       color: active || focused ? "#fff" : "#9AA4AE",
-      fontWeight: active ? 700 : 400,
+      fontWeight: active ? 700 : 500,
       ...halo,
     }}
   >
@@ -169,12 +171,15 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
 // boutons bruts ne navigue que dans un sens à la manette), plus la règle qui
 // ferme la barre et donne au soulignement de l'onglet actif quelque chose à
 // interrompre.
+// 1.1.5 (Option B): the row stands over one subtle full-width hairline (a background layer, not a border: the open
+// tab's short line is the only crimson marker).
+const TAB_ROW_HAIRLINE = `linear-gradient(${OPTION_B.hairline}, ${OPTION_B.hairline}) 50% 100% / 100% 1px no-repeat`;
 const TabRow = ({ children }: any) => (
   <Focusable
     flow-children="row"
     style={{
       display: "flex", gap: 4, marginBottom: 6, width: "100%", boxSizing: "border-box",
-      padding: 3, borderRadius: 0, background: "transparent",
+      padding: "3px 3px 4px", borderRadius: 0, background: TAB_ROW_HAIRLINE,
     }}
   >
     {children}
@@ -195,7 +200,8 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
       width: "100%", margin: 0, padding: `${px(8)}px 0`, fontSize: px(13), minHeight: px(40),
       boxSizing: "border-box", overflow: "visible", lineHeight: 1.2, color: "#fff",
       // 1.1.3: a wide text button: rounded like every control, the bar in its left gutter on focus.
-      borderRadius: CONTROL_RADIUS, background: focused ? "#2A2F36" : "#1A1D21",
+      // 1.1.5 (Option B): translucent gunmetal at rest.
+      borderRadius: CONTROL_RADIUS, background: OPTION_B.button, border: "none",
       ...focusHalo(ACCENT, focused, 1, false, "row"),
     }}
   >
@@ -205,7 +211,7 @@ const WideBtn = ({ onClick, focused, onFocus, onBlur, children }: any) => {
 };
 
 const STATUSES: { id: string; color: string }[] = [
-  { id: "online", color: "#6FA37F" },
+  { id: "online", color: "#3AD28A" },
   { id: "idle", color: "#C98B4A" },
   { id: "dnd", color: "#E0314A" },
   { id: "invisible", color: "#D6DCE4" },
@@ -481,7 +487,8 @@ const ExpandDiscordBtn = ({ onClick }: { onClick: () => void }) => {
         display: "flex", alignItems: "center", justifyContent: "center",
         boxSizing: "border-box", overflow: "visible", color: STEEL, borderRadius: CONTROL_RADIUS,
         // 1.1.3 (Core 3.4.15 queue, item 23): a square button takes the short line underneath, never a left bar.
-        ...shortHalo(focused, { rest: "#2A2F36" }),
+        // 1.1.5 (Option B): translucent gunmetal at rest.
+        ...shortHalo(focused, { rest: OPTION_B.button }),
       }}
     >
       <DiscordWindowIcon size={px(26)} />
@@ -581,7 +588,8 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
                   borderRadius: CONTROL_RADIUS, border: "none",
                   opacity: selected || isF ? 1 : 0.6,
                   // One short line inside the tile: the chosen status, or the focus.
-                  ...shortHalo(isF, { marked: selected, rest: selected ? "#2A2F36" : "#1A1D21" }),
+                  // 1.1.5 (Option B): translucent gunmetal; the chosen one carries the short line.
+                  ...shortHalo(isF, { marked: selected, rest: OPTION_B.button }),
                 }}
               >
                 <IcStatus id={s.id} color={s.color} />
@@ -1078,6 +1086,7 @@ const openExpandedView = (initialPage?: ExternalPage) => {
       settingsContent={<ConfigPanel />}
       callContent={<ExpandedCallSlot />}
       initialPage={initialPage}
+      statusSource={{ get: () => currentDiscordStatus, listeners: statusListeners }}
       // Closed (B, button, or Steam closing it): hand control back to the
       // panel and do not reopen it on our own.
       onClosed={() => { unwatch(); bigOpen = false; bigSuppress = true; }}
@@ -1147,18 +1156,48 @@ const ExpandedCallPanel = () => {
       </WideBtn>
     </div>
     {/* Vue agrandie : contrôles et nom du salon centrés (demande user 30/09),
-        comme dans le QAM. */}
+        comme dans le QAM. 1.1.5 (Gemini's Z35 spec): four actions in one row, Mute, Deafen, Go Live, Disconnect
+        (Disconnect is the primary button); the Game / Voice balance under them; the people as a three-column grid
+        of tiles. */}
     <Focusable flow-children="row" style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 12 }}>
-      <MuteButton /><DeafenButton /><DisconnectButton />
+      <MuteButton /><DeafenButton /><GoLiveButton inRow /><DisconnectButton />
     </Focusable>
     <div style={{ textAlign: "center" }}><VoiceChatChannel /></div>
+    <div className="assemble-call-balance" style={{ maxWidth: 560, margin: "4px auto 8px" }}><VoiceBalance /></div>
     <SoundboardPanel />
     <ChatMixPanel />
-    <VoiceChatMembers />
-    <div style={{ marginTop: 8 }}><GoLiveButton /></div>
+    <SectionCaps>{t("xv_in_call")}</SectionCaps>
+    <VoiceChatMembers grid />
     {shareEnv !== "desktop" && screenCam.visible && <div style={{ marginTop: 8 }}><ScreenCameraButton /></div>}
     <div style={{ marginTop: 8 }}><GameAudioShare /></div>
   </>;
+};
+
+// Servers | DMs (Gemini's Z35 spec): a compact two-part segmented strip on a faint track (rgba(255, 255, 255, 0.05));
+// the chosen part is filled crimson at 22 %. Focus is Core's compact form (the grey plate, the short crimson line).
+const SEGMENT_TRACK = "rgba(255, 255, 255, 0.05)";
+const SEGMENT_ON = hexA("#E0314A", 0.22);
+const SourceSwitch = ({ value, onChange }: { value: OpenSrc; onChange: (v: OpenSrc) => void }) => {
+  const { px } = useQamUi();
+  const [focus, setFocus] = useState<OpenSrc | null>(null);
+  const parts: { id: OpenSrc; label: string }[] = [{ id: "servers", label: t("tab_servers") }, { id: "dms", label: t("tab_dms") }];
+  return (
+    <Focusable flow-children="row" role="tablist" style={{ display: "flex", gap: 3, padding: 3, borderRadius: CONTROL_RADIUS + 2, background: SEGMENT_TRACK, boxSizing: "border-box", width: "100%" }}>
+      {parts.map((p) => {
+        const on = value === p.id, focused = focus === p.id;
+        return <BtnTab key={p.id} noFocusRing className={SHORT_CLASS} role="tab" aria-selected={on}
+          onClick={() => onChange(p.id)}
+          onFocus={() => setFocus(p.id)} onBlur={() => setFocus((f) => (f === p.id ? null : f))}
+          onGamepadFocus={() => setFocus(p.id)} onGamepadBlur={() => setFocus((f) => (f === p.id ? null : f))}
+          style={{ flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(7)}px 0 ${px(9)}px`, minHeight: px(34), boxSizing: "border-box",
+            border: "none", borderRadius: CONTROL_RADIUS, fontSize: px(13), fontWeight: on ? 700 : 500, lineHeight: 1.2,
+            color: on || focused ? "#fff" : "#9AA4AE", overflow: "visible",
+            ...shortHalo(focused, { rest: on ? SEGMENT_ON : "transparent", widthPx: 22 }) }}>
+          {p.label}
+        </BtnTab>;
+      })}
+    </Focusable>
+  );
 };
 
 const ContentBody = () => {
@@ -1180,7 +1219,6 @@ const ContentBody = () => {
     return () => { alive = false; };
   }, []);
   const [tabFocus, setTabFocus] = useState<string | null>(null);
-  const coreFieldLook = useCoreFieldLook();
   // En appel : la vue par défaut est l'appel en cours. « Parcourir Discord »
   // bascule browsing=true pour révéler la navigation SANS quitter l'appel.
   const [browsing, setBrowsing] = useState(false);
@@ -1238,21 +1276,24 @@ const ContentBody = () => {
   } else if (!state?.logged_in) {
     return <DiscordSignIn qr_login={state?.qr_login} qr_scanned={state?.qr_scanned} captcha_needed={state?.captcha_needed} />;
   }
+  // 1.1.5 (Option B): the panel carries CORE_CONTROLS_CLASS and its stylesheet comes first, so Steam's toggles,
+  // sliders and field lines inside it are Core's on the first paint.
   return <SP>
     <DeckyTitleAbove />
-    <div style={{ minWidth: 0, padding: "4px 0 10px" }}>
+    <div className={CORE_CONTROLS_CLASS} style={{ minWidth: 0, padding: "4px 0 10px" }}>
+      <CoreControlsStyle />
       <UserStatusButton me={state.me} onExpand={openExpanded} />
       <NowPlayingRow />
       {voiceAvailable && <VoicePanel idle={topTab === "voice"} />}
       <TabRow>
         {([
-          ...(voiceAvailable ? [{ id: "voice", label: t("tab_voice"), icon: <IcHeadphones /> }] : []),
-          { id: "text", label: t("tab_text"), icon: <IcChat /> },
-          { id: "config", label: t("xv_settings"), icon: <IcGear /> },
+          ...(voiceAvailable ? [{ id: "voice", label: t("tab_voice") }] : []),
+          { id: "text", label: t("tab_text") },
+          { id: "config", label: t("tab_config") },
         ] as const).map(tab => <TabBtn key={tab.id} active={topTab === tab.id}
           focused={tabFocus === tab.id} onClick={() => setTopTab(tab.id as typeof topTab)}
           onFocus={() => setTabFocus(tab.id)} onBlur={() => setTabFocus(null)}>
-          {tab.icon} {tab.label}
+          {tab.label}
         </TabBtn>)}
       </TabRow>
       <div style={{ paddingTop: 12, minWidth: 0 }}>
@@ -1260,8 +1301,8 @@ const ContentBody = () => {
           <VoiceChatMembers />
           <SoundboardPanel />
           <ChatMixPanel />
+          {/* 1.1.5: Go Live is the strip's Live button (VoicePanel); the other sharing controls stay here. */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "12px 0" }}>
-            <GoLiveButton />
             {shareEnv !== "desktop" && screenCam.visible && <ScreenCameraButton />}
             <GameAudioShare />
           </div>
@@ -1274,12 +1315,9 @@ const ContentBody = () => {
             focused={tabFocus === "back"} onFocus={() => setTabFocus("back")} onBlur={() => setTabFocus(null)}>
             ← {t("back_to_call")}
           </WideBtn>}
-          <div style={{ fontSize: 12, color: HINT, marginBottom: 7 }}>{t("discord_browse")}</div>
-          <div className="assemble-dropdown" ref={coreFieldLook}>
-            <Dropdown rgOptions={[
-              { data: "servers", label: t("tab_servers") }, { data: "dms", label: t("tab_dms") },
-            ]} selectedOption={srcTab} onChange={(option: any) => setSrcTab(option.data)} />
-          </div>
+          <div style={{ fontSize: 12, color: HINT, margin: "4px 0 7px" }}>{t("discord_browse")}</div>
+          {/* 1.1.5 (Gemini's Z35 spec): Servers | DMs as a two-part segmented strip instead of a drop-down. */}
+          <SourceSwitch value={srcTab} onChange={setSrcTab} />
           <div style={{ marginTop: 12 }}>
             <EventsPanel />
             {topTab === "voice" ? srcTab === "servers" ? <ChannelBrowser /> : <DMBrowser />
@@ -1456,7 +1494,7 @@ const LogoutSection = () => {
       style: {
         margin: 0, padding: "5px 0", minHeight: 0, fontSize: 12, fontWeight: 600,
         borderRadius: CONTROL_RADIUS, color: "#fff",
-        ...(primary ? primaryLook(on, "#1A1D21", CRIMSON_TEXT) : { background: "#1A1D21", ...focusHalo(ACCENT, on) }),
+        ...(primary ? primaryLook(on, PRIMARY.rest, CRIMSON_TEXT) : { background: OPTION_B.button, ...focusHalo(ACCENT, on) }),
         ...extra,
       },
     };
@@ -1835,6 +1873,38 @@ const DeckyTitleAbove = () => {
   return <div ref={ref} style={{ display: "none" }} />;
 };
 
+// 1.1.5 (Gemini's Z35 spec): the Quick Access header. Decky (and Core, which shows it as the tab's own title) draws
+// titleView in place of the plain title: the Assemble mark in crimson, the name, and a pill with your Discord status
+// (Discord's green for Online). Nothing in it is focusable (a title row is not part of the panel's focus tree); the
+// status is changed from your name in the panel, and the expanded view opens from the button beside it.
+// It never grows (Core's tab column: see Awesome Mix's QAM_TITLE_STYLE) and shrinks with an ellipsis.
+const STATUS_PILL: Record<string, string> = { online: LIVE.color, idle: "#C98B4A", dnd: "#E0314A", invisible: "#D6DCE4" };
+const AssembleTitle = () => {
+  const state = useSteamcordState();
+  const [status, setStatus] = useState<string>(currentDiscordStatus);
+  useEffect(() => {
+    const fn = (s: string) => setStatus(s);
+    statusListeners.add(fn);
+    setStatus(currentDiscordStatus);
+    return () => { statusListeners.delete(fn); };
+  }, []);
+  const signedIn = !!(state?.loaded && state?.logged_in);
+  const c = STATUS_PILL[status] || STATUS_PILL.online;
+  return (
+    <div aria-label={PLUGIN_NAME} style={{ flex: "0 1 auto", minWidth: 0, maxWidth: "calc(100% - 64px)", alignSelf: "stretch", display: "flex",
+      alignItems: "center", gap: 9, paddingInline: 16, boxSizing: "border-box", fontSize: 22, fontWeight: "bold", lineHeight: 1.2,
+      whiteSpace: "nowrap", overflow: "hidden" }}>
+      <FaDiscord aria-hidden="true" style={{ color: "#E0314A", flexShrink: 0 }} />
+      <span style={{ color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{PLUGIN_NAME}</span>
+      {signedIn && <span data-assemble-status-pill={status} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5,
+        fontSize: 12, fontWeight: 700, lineHeight: 1.4, padding: "1px 8px", borderRadius: 9999, color: c, background: hexA(c, 0.18) }}>
+        <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: c }} />
+        {t("status_" + status)}
+      </span>}
+    </div>
+  );
+};
+
 const ScreenCamSetting = () => {
   const { enabled } = useShowScreenCam();
   return (
@@ -2007,15 +2077,11 @@ const ConfigPanel = () => {
   const [cat, setCatState] = useState<CfgCat>(readCfgCat);
   const [focus, setFocus] = useState<string | null>(null);
   const setCat = (c: CfgCat) => { setCatState(c); try { localStorage.setItem(CFG_CAT_KEY, c); } catch {} };
-  const icons: Record<CfgCat, any> = {
-    account: <IcUser />, status: <IcController />, sound: <IcHeadphones />,
-    notifs: <IcBell />, video: <IcCameraVideo />, general: <IcGear />,
-  };
   const btn = (c: CfgCat) => (
     <TabBtn key={c} active={cat === c} focused={focus === c} fontSize={12}
       onClick={() => setCat(c)} onFocus={() => setFocus(c)}
       onBlur={() => setFocus((f) => (f === c ? null : f))}>
-      {icons[c]} {t("cfg_cat_" + c)}
+      {t("cfg_cat_" + c)}
     </TabBtn>
   );
   return (
@@ -2324,6 +2390,7 @@ export default definePlugin(() => {
 
   return {
     title: <div className={staticClasses.Title}>{PLUGIN_NAME}</div>,
+    titleView: <AssembleTitle />,
     content: <Suspense fallback={<div style={{ padding: 8 }}>{t("loading")}</div>}><ContentErrorBoundary><Content /></ContentErrorBoundary></Suspense>,
     icon: <FaDiscord />,
     onDismount() {

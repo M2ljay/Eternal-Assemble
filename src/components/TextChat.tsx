@@ -3,7 +3,7 @@ import { addEventListener, call, removeEventListener } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { t, errText } from "../i18n";
 import { CRIMSON_TEXT } from "../palette";
-import { useFillHeight, focusHalo, ACCENT, InlineBtn, MiniBtn, Notice, PRIMARY_CLASS, PrimaryLine, Rail, RowBtn, primaryLook } from "./Styled";
+import { useFillHeight, focusHalo, focusBackground, shortHalo, ACCENT, InlineBtn, MiniBtn, Notice, PRIMARY, PRIMARY_CLASS, PrimaryLine, Rail, RowBtn, primaryLook, OPTION_B, HAIRLINE_CLASS, CONTROL_RADIUS } from "./Styled";
 import { useChatPanelHeight } from "../chatPanelLayout";
 import { useQamUi } from "../qamUi";
 import { useBackHandler } from "../backNav";
@@ -316,7 +316,7 @@ function FileRow({ file, passive }: { file: MsgFile; passive?: boolean }) {
       onGamepadBlur={() => setFocused(false)}
       style={{
         display: "block", marginTop: 2, padding: `${px(2)}px ${px(4)}px`, borderRadius: 4,
-        background: focused ? "#2A2F36" : "transparent",
+        background: "transparent",
         ...focusHalo(ACCENT, focused, 1.0),
       }}
     >
@@ -517,10 +517,12 @@ export function MessageRow({ m, channelId, isMine, passive, preferred, onLocalUp
   const rowStyle = {
     display: "block", textAlign: "left" as const, width: "100%", color: "#fff",
     marginBottom: 8, marginTop: 0, fontSize: px(14), lineHeight: 1.35, minHeight: 0,
-    borderRadius: 0, padding: `${px(4)}px ${px(6)}px`, boxSizing: "border-box" as const,
-    background: focused ? "#2A2F36" : "transparent",
-    boxShadow: focused ? "inset 3px 0 0 #E0314A" : "none",
-    transition: "background .08s ease, box-shadow .08s ease",
+    padding: `${px(4)}px ${px(6)}px ${px(4)}px ${px(16)}px`, boxSizing: "border-box" as const,
+    // 1.1.5: Core's row focus (the grey plate, the crimson bar in its own gutter), nothing at rest.
+    borderRadius: CONTROL_RADIUS,
+    background: focused ? focusBackground("row") : "transparent",
+    boxShadow: "none",
+    transition: "background-color .08s ease",
   };
 
   const body = (
@@ -779,7 +781,7 @@ function ReactionPill({ r, disabled, onClick }: { r: MsgReaction; disabled?: boo
       style={{
         ...CHIP_SIZING,
         padding: "2px 9px", fontSize: 12, lineHeight: "16px", minHeight: 0, borderRadius: 10, display: "flex", gap: 4, alignItems: "center",
-        background: r.me ? "rgba(224,49,74,.28)" : "#1A1D21",
+        background: r.me ? "rgba(224,49,74,.28)" : OPTION_B.button,
         border: r.me ? "1px solid " + ACCENT : "1px solid transparent",
         ...focusHalo(ACCENT, focused),
       }}
@@ -816,8 +818,8 @@ export function ChipBtn({ disabled, onClick, color, children }: { disabled?: boo
         padding: "2px 7px", fontSize: 12, lineHeight: "16px", minHeight: 0, borderRadius: 10, color: "#fff",
         opacity: disabled ? 0.5 : 1,
         ...(primary
-          ? primaryLook(focused, "#1A1D21", CRIMSON_TEXT)
-          : { background: focused ? "#2A2F36" : "#1A1D21", ...focusHalo(ACCENT, focused) }),
+          ? primaryLook(focused, PRIMARY.rest, CRIMSON_TEXT)
+          : shortHalo(focused, { rest: OPTION_B.button, widthPx: 14 })),
       }}
     >
       {children}
@@ -1216,7 +1218,7 @@ export function TextChat({ source }: { source: "servers" | "dms" }) {
             // défilement), rendus par la marge négative : la liste reste alignée.
             margin: "4px -3px 0", padding: 3, boxSizing: "border-box", WebkitOverflowScrolling: "touch" } as any}>
             {dms.map((ch) => (
-              <Focusable key={ch.id} flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} style={{ display: "flex", alignItems: "center", paddingRight: px(5), borderRadius: 0, background: "#1A1D21", marginBottom: px(4) }}>
+              <Focusable key={ch.id} flow-children="row" navEntryPreferPosition={NavEntryPositionPreferences.FIRST} {...({ resetNavOnEntry: true } as any)} className={HAIRLINE_CLASS} style={{ display: "flex", alignItems: "center", paddingRight: px(5), borderRadius: CONTROL_RADIUS, marginBottom: px(2) }}>
                 <RowBtn flex embedded onClick={() => openChannel(ch.id, ch.name, true)}>
                   <DMAvatar ch={ch} />
                   <span style={{ flex: 1, textAlign: "left", fontSize: px(13), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ch.name}</span>

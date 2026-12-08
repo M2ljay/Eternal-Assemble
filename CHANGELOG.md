@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.1.5
+
+Ships with Core 3.4.22. Core's Option B look in the expanded Discord view and in Quick Access: rows sit straight on
+the starfield with thin dividing lines, and the solid dark boxes are gone.
+
+- Lists (conversations, friends, servers, events, settings, the club page and every Quick Access list) have no box
+  behind them: each row stands on the stars over a faint 1 px line, which disappears while the row has the focus.
+  Only small buttons, the call tiles and the voice strip keep a see-through dark fill.
+- Focus follows Core everywhere: a wide row turns grey with Core's crimson bar in its left margin; small buttons and
+  tabs turn grey with a short crimson line underneath. Primary buttons (Send, Disconnect, Join the last channel, Log
+  out) rest dark gunmetal and turn flat crimson with a short white line when focused. No rings, no gradients, no glow.
+- Switches are Core's: crimson with a white knob when on, dark gunmetal when off, fully rounded. Sliders are Core's:
+  a thin 4 px track, crimson up to the value, a small round white knob.
+- Discord's green (#3AD28A) now marks only what Discord marks green: online, speaking, live and calls in progress
+  (status dots, the Live pills, speaking rings and tiles).
+- Expanded view: the side panel has a light black veil and a thin line on its right, the Assemble mark in crimson with
+  "ASSEMBLE by Eternal", green Live pills on Call (while you are in one) and Events (while one is live), and at the
+  bottom a Voice Connected strip (Open, Mic, Deaf, Leave) above your avatar, status and name. Conversations show the
+  person's status dot. Events are grouped under Live now and Upcoming. The call page has Mute, Deafen, Go Live and
+  Disconnect in one row, the Game / Voice balance under them, and the people as a three-column grid of tiles that
+  turn green while someone speaks. The club page lists Event, RetroAchievements username and Proof screenshot as
+  clean rows.
+- Quick Access: the tab title shows the Assemble mark, the name and your Discord status as a pill (green for
+  Online). In a call, the voice strip is a compact see-through card with Mic, Deaf, Live (Go Live) and Leave and the
+  Game / Voice mix under them; the members follow as rows. The Voice / Text / Config tabs are plain uppercase text
+  over a faint line, with one short crimson line on the open or focused tab. Servers / DMs is a two-part switch
+  instead of a drop-down.
+
 ## 1.1.4
 
 - Expanded Discord view: when Core is not drawing its starfield behind the view, Assemble now draws Core's own

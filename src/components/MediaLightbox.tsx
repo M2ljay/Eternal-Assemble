@@ -67,7 +67,7 @@ function SaveButton({ item }: { item: MediaItem }) {
         style={{
           margin: 0, padding: "6px 18px", minHeight: 0, fontSize: 13, fontWeight: 600,
           color: "#fff", borderRadius: 0,
-          background: focused ? "#2A2F36" : "#1A1D21",
+          background: "rgba(35, 40, 46, 0.44)", // 1.1.5 (Option B)
           opacity: state === "busy" ? 0.6 : 1,
           ...focusHalo(ACCENT, focused),
         }}

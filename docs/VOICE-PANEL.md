@@ -5,23 +5,26 @@ The voice panel sits at the top of the plugin's Quick Access tab. It answers
 
 ## In a call
 
-- The channel name and server (or the other people in a private call), and
-  how many are in the channel.
-- **Mute**, **Deafen** and **Leave**, as large buttons in one row. A button
-  turns crimson while it is on. The buttons send the command to Discord and
+- A compact strip (translucent, edged in Discord's green) with the channel name
+  and server (or the other people in a private call), and how many are in the
+  channel.
+- **Mute**, **Deafen**, **Go Live** and **Leave**, as four buttons in one row
+  inside the strip. A button turns crimson while it is on. **Go Live** starts
+  or stops sharing your screen, with the same short wait between presses as
+  the call view's button; stopping asks whether to keep sharing game audio. The buttons send the command to Discord and
   show the state Discord reports back. They never assume the change worked: a
   refused command shows an error line.
-- Every member, you first, then by name. The order never changes when someone
-  speaks, so the controller focus stays on the same row. A white dot shows who
-  is speaking. Crimson labels show **Muted**, **Deafened**, **Server muted** and
+- Every member, you first, then by name, as rows under the strip. The order
+  never changes when someone speaks, so the controller focus stays on the same
+  row. A green dot (Discord's speaking colour) shows who is speaking. Crimson labels show **Muted**, **Deafened**, **Server muted** and
   **Server deafened**. A server mute is set by a moderator. Your own Mute
   button cannot lift it, so the panel explains it under the buttons.
 - Press a member's row to open their volume (0–200 %), and press again to close
   it. This is the same Discord setting as the slider in the Voice tab. Your own
   row has no volume: Discord does not apply a local volume to your own voice.
 
-- On Windows, a **Game ↔ Chat** slider under the buttons balances the game
-  against the call in your headset. See [Game ↔ Chat balance](VOICE-BALANCE.md).
+- On Windows, a **Game ↔ Chat** slider under the buttons, inside the strip,
+  balances the game against the call in your headset. See [Game ↔ Chat balance](VOICE-BALANCE.md).
 
 The Voice tab below the panel still has the detailed participant cards, with
 streams, cameras, stream volume, local mute and the soundboard.

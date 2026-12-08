@@ -1,7 +1,7 @@
 # Game ↔ Chat balance (Windows)
 
-One slider in the Quick Access voice panel, under Mute, Deafen and Leave,
-works like the party chat mix on a PlayStation.
+One slider in the Quick Access voice panel, under Mute, Deafen, Go Live and
+Leave (and in the expanded view's call page, under its buttons), works like the party chat mix on a PlayStation.
 
 - **Centre**: the game and the call both at 100 %.
 - **Towards Chat**: the game gets quieter (Chat end: the game is silent).

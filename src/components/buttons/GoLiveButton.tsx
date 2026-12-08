@@ -1,36 +1,17 @@
-import { ConfirmModal, DialogButton, showModal } from "@decky/ui";
+import { DialogButton } from "@decky/ui";
 import { useState } from "react";
 import { useSteamcordState } from "../../hooks/useSteamcordState";
 import { FaDesktop, FaStop } from "react-icons/fa";
 import { call } from "@decky/api";
 import { t } from "../../i18n";
-import { focusHalo, ACCENT, DANGER, SURFACE, SURFACE_RAISED } from "../Styled";
+import { askKeepGameAudio, GO_LIVE_COOLDOWN_MS } from "../../goLive";
+import { shortHalo, CONTROL_RADIUS, DANGER, SURFACE } from "../Styled";
 import { useQamUi } from "../../qamUi";
 
 const Btn = DialogButton as any;
 
-// Le partage du son du jeu est un bouton À PART (il sert aussi sans Go Live) :
-// l'arrêt du stream ne le coupe pas d'office, il DEMANDE. B / Annuler = garder,
-// le choix qui ne change rien ; OK = arrêter le partage du son.
-async function askKeepGameAudio() {
-  try {
-    const r = await call<[], { active: boolean }>("get_game_audio");
-    if (!r?.active) return;
-  } catch { return; }
-  showModal(<ConfirmModal
-    strTitle={t("golive_ga_title")}
-    strDescription={t("golive_ga_text")}
-    strOKButtonText={t("game_audio_stop")}
-    strCancelButtonText={t("golive_ga_keep")}
-    onOK={() => {
-      call("stop_game_audio")
-        .then(() => window.dispatchEvent(new Event("steamcord-game-audio-changed")))
-        .catch(() => {});
-    }}
-  />);
-}
-
-export function GoLiveButton() {
+// `inRow`: one of the call view's four action buttons (Mute, Deafen, Go Live, Disconnect), sized like them.
+export function GoLiveButton({ inRow }: { inRow?: boolean } = {}) {
   const state = useSteamcordState();
   // Focus géré nous-mêmes : le focus natif du DialogButton met un fond clair +
   // texte sombre → texte illisible/disparu. On force le texte blanc + un simple
@@ -48,8 +29,8 @@ export function GoLiveButton() {
   // pw-dump coincé par le churn précédent, `Start` en 14 s au lieu de 30 ms,
   // budget du client dépassé, Go Live perdu. Mieux vaut un bouton grisé un peu
   // plus longtemps qu'un partage qui échoue silencieusement.
-  const START_COOLDOWN_MS = 2500;
-  const STOP_COOLDOWN_MS = 6000;
+  const START_COOLDOWN_MS = GO_LIVE_COOLDOWN_MS.start;
+  const STOP_COOLDOWN_MS = GO_LIVE_COOLDOWN_MS.stop;
   const [coolingDown, setCoolingDown] = useState(false);
 
   // Seulement en vocal — channel_id et NON channel_name : un appel en MP
@@ -62,6 +43,8 @@ export function GoLiveButton() {
 
   return (
     <Btn noFocusRing
+      aria-label={live ? t("go_live_stop") : t("go_live_start")}
+      title={live ? t("go_live_stop") : t("go_live_start")}
       disabled={coolingDown}
       onClick={() => {
         if (coolingDown) return;
@@ -76,18 +59,19 @@ export function GoLiveButton() {
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
       style={{
-        width: "100%", margin: 0, padding: `${px(8)}px 0`, minHeight: px(40),
+        ...(inRow ? { width: "auto", flex: "0 1 auto", minWidth: px(52), height: px(48), padding: `0 ${px(14)}px` } : { width: "100%", padding: `${px(8)}px 0` }),
+        margin: 0, minHeight: px(inRow ? 48 : 40),
         boxSizing: "border-box", overflow: "visible",
         display: "flex", alignItems: "center", justifyContent: "center", gap: px(8),
         fontSize: px(13), fontWeight: 600,
-        color: "#fff", borderRadius: 0,
-        background: live ? DANGER : (focused ? SURFACE_RAISED : SURFACE),
+        color: "#fff", borderRadius: px(CONTROL_RADIUS), border: "none",
         opacity: coolingDown ? 0.5 : 1,
-        ...focusHalo(live ? DANGER : ACCENT, focused, 1, live),
+        // 1.1.5 (Option B): a compact button on translucent gunmetal, crimson while live; focus is the short line.
+        ...shortHalo(focused, { filled: live ? DANGER : undefined, rest: live ? DANGER : SURFACE }),
       }}
     >
       {live ? <FaStop /> : <FaDesktop />}
-      {live ? t("go_live_stop") : t("go_live_start")}
+      {inRow ? (live ? t("voice_live_stop") : t("voice_live")) : live ? t("go_live_stop") : t("go_live_start")}
     </Btn>
   );
 }

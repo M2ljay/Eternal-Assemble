@@ -2,14 +2,15 @@ import { FaDiscord } from "react-icons/fa";
 // Shared controls for Discord in Core. Keyboard and gamepad focus use Core's one
 // focus standard (see focusHalo), never a lift, a glow or an outline ring.
 import { DialogButton } from "@decky/ui";
-import { useCallback, useContext, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { OnStarfield } from "./onStarfield";
 import { useQamUi } from "../qamUi";
 import { IcChevronDown } from "./Icons";
 import { steamClassNames } from "../steamCompat";
-import { CRIMSON, CRIMSON_TEXT, GUNMETAL, GUNMETAL_RAISED, HINT, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
+import { CRIMSON, CRIMSON_TEXT, GUNMETAL_RAISED, HINT, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
 import { focusCssText } from "../coreFocus";
-import { focusHalo, selectedRowBackground, shortBackground, shortHalo, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook } from "../focusStyle";
+import { focusHalo, selectedRowBackground, shortBackground, shortHalo, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook,
+  OPTION_B, LIVE as LIVE_TOKENS, CORE_TOGGLE, CORE_SLIDER, CORE_CONTROLS_CLASS, HAIRLINE_CLASS, hairlineBackground } from "../focusStyle";
 
 const Btn = DialogButton as any;
 
@@ -252,7 +253,7 @@ export const DANGER = CRIMSON;      // stop / disconnect / logout / errors
 export const ONLINE = STATUS_OK;    // active / online / connected
 export const WARN = STATUS_WARN;    // idle / pending / warnings
 export const OFFLINE = STATUS_NEUTRAL;
-export const SURFACE = GUNMETAL;
+export const SURFACE = "rgba(35, 40, 46, 0.44)"; // 1.1.5: compact buttons on translucent gunmetal (OPTION_B.button)
 export const SURFACE_RAISED = GUNMETAL_RAISED;
 
 // The Steam DialogButton's native focus paints a light background + dark text
@@ -266,7 +267,8 @@ export const SURFACE_RAISED = GUNMETAL_RAISED;
 // takes a white line. Nothing lifts, glows or brightens. `focusHalo` is the
 // single source of truth for that look, spread into a control's style AFTER its
 // own `background` (it replaces that one shorthand while focused).
-export { focusBackground, focusHalo, shortHalo, shortBackground, selectedRowBackground, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook, type FocusKind } from "../focusStyle";
+export { focusBackground, focusHalo, shortHalo, shortBackground, selectedRowBackground, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook, type FocusKind,
+  OPTION_B, LIVE, CORE_TOGGLE, CORE_SLIDER, CORE_CONTROLS_CLASS, HAIRLINE_CLASS, hairlineBackground } from "../focusStyle";
 
 // 1.1.4: a primary button's white focus line (28 x 3 px, centred, 4 px up, inside the box), drawn only while focused.
 export function PrimaryLine({ on }: { on: boolean }) {
@@ -298,11 +300,11 @@ export function CardBtn({ active, focused, color, disabled, center, big, onClick
         padding: big ? `${px(12)}px ${px(14)}px` : `${px(8)}px ${px(10)}px`,
         margin: 0, minHeight: px(big ? 44 : 36), boxSizing: "border-box",
         overflow: "visible", lineHeight: 1.2,
-        borderRadius: 0, color: active ? textOn(c) : "#fff", fontSize: px(big ? 14 : 13), fontWeight: active ? 700 : 400,
-        background: active ? c : focused ? GUNMETAL_RAISED : GUNMETAL,
-        border: active ? "1px solid " + c : "1px solid transparent",
+        borderRadius: px(CONTROL_RADIUS), color: active ? textOn(c) : "#fff", fontSize: px(big ? 14 : 13), fontWeight: active ? 700 : 400,
+        border: "none",
         opacity: disabled ? 0.5 : 1,
-        ...focusHalo(c, focused, 1, !!active),
+        // 1.1.5 (Option B): a compact button on translucent gunmetal; focus is the short line underneath.
+        ...shortHalo(focused, { filled: active ? c : undefined, rest: active ? c : OPTION_B.button }),
       }}
     >
       {children}
@@ -359,10 +361,9 @@ export function IconBtn({ color, active, disabled, title, onClick, children }: a
         ...toolbarBtnStyle(px),
         marginRight: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        borderRadius: 0, color: active ? textOn(c) : "#fff",
-        background: active ? c : focused ? GUNMETAL_RAISED : GUNMETAL,
+        borderRadius: px(CONTROL_RADIUS), color: active ? textOn(c) : "#fff",
         opacity: disabled ? 0.5 : 1,
-        ...focusHalo(c, focused, 1.06, !!active),
+        ...shortHalo(focused, { filled: active ? c : undefined, rest: active ? c : OPTION_B.button }),
       }}
     >
       {children}
@@ -441,10 +442,8 @@ export function hexA(hex: string, a: number): string {
 const SLIDER_FIX_CSS =
   ".steamcord-slider *{min-width:0!important}" +
   ".steamcord-slider .SliderTrack{overflow:visible!important}" +
-  // Game / Discord sound slider: the left (filled, drawn by ::before with
-  // --left-track-color) is the game in crimson; the rest of the track is
-  // Discord in steel. Brand colours stay on the two logos only.
-  ".steamcord-mix .SliderTrack{background:#D6DCE4!important;--left-track-color:#E0314A!important}" +
+  // 1.1.5: the Game / Discord sound slider is Core's slider like every other (coreControlsCss): crimson up to the
+  // value, no second colour for the rest of the track.
   // Graduations : la piste est rentrée de 10 px dans le champ, pas leur rangée
   // (mesuré au CDP le 30/09 : crans à x=80/312 pour un champ 82→314) → elles
   // débordaient du halo et ne tombaient plus aux bouts de la piste.
@@ -476,14 +475,14 @@ const coreFieldCss = () => {
   const cls = (name: string) => ":is(" + steamClassNames(name).map((n) => "." + CSS.escape(n)).join(",") + ")";
   const focus = ":is(.gpfocus,.gpfocuswithin,:focus,:focus-visible,:focus-within)";
   return [
-    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")}){background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:9px!important;box-shadow:none!important;outline:none!important}`,
+    `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")}){background:${OPTION_B.button}!important;color:${STEEL}!important;border:none!important;border-radius:9px!important;box-shadow:none!important;outline:none!important}`,
     `.assemble-dropdown :is(button,.DialogButton,${cls("DropDownControlButton")})${focus}{${focusCssText("under", { important: true })}}`,
     `.assemble-search,.assemble-search *{min-width:0!important}`,
     `.assemble-search ${cls("Field")}{padding:0!important;margin:0!important;background:transparent!important;border:none!important}`,
     `.assemble-search ${cls("Field")}::before,.assemble-search ${cls("Field")}::after{display:none!important}`,
     `.assemble-search ${cls("FieldLabelRow")}{display:block!important;padding:0!important}`,
     `.assemble-search ${cls("FieldChildren")}{display:block!important;width:100%!important;max-width:100%!important;margin:0!important}`,
-    `.assemble-search input{display:block!important;width:100%!important;box-sizing:border-box!important;background:${GUNMETAL}!important;color:${STEEL}!important;border:none!important;border-radius:0!important;outline:none!important;box-shadow:none!important;padding:8px 10px!important}`,
+    `.assemble-search input{display:block!important;width:100%!important;box-sizing:border-box!important;background:${OPTION_B.button}!important;color:${STEEL}!important;border:none!important;border-radius:${CONTROL_RADIUS}px!important;outline:none!important;box-shadow:none!important;padding:8px 10px!important}`,
     `.assemble-search input::placeholder{color:${HINT}!important;opacity:1!important}`,
     `.assemble-search ${focus} input,.assemble-search input${focus}{${focusCssText("under", { important: true })}}`,
     // 1.1.3 (Core 3.4.15 queue, item 23: the expanded-view button showed a left bar on the TV): compact controls carry
@@ -509,9 +508,96 @@ export function useCoreFieldLook() {
   }, []);
 }
 
+// 1.1.5 (Core 3.4.22, Option B): Steam's own toggles and sliders, and the separators of Steam's fields, inside Assemble
+// (the Quick Access panel and the expanded view, both carrying CORE_CONTROLS_CLASS). Rendered as a <style> element in
+// the tree (CoreControlsStyle), so it is there on the first paint: no flash, no JS pass, no interval.
+//   Toggles: Steam's ToggleField (its size, knob travel and animation kept), in Core's colours: on, a crimson track and
+//   a white knob; off, button gunmetal #23282E; a true pill radius. No ring on the toggle: the row carries the focus.
+//   Sliders: a 4 px track, flat crimson up to the value (Steam's --normalized-slider-value, two hard stops, no blend),
+//   a 15 px round white knob. Steam writes the plain SliderTrack / SliderHandle classes as well as hashed ones.
+//   Fields: the line under a field is the Option B hairline, hidden while the field has the focus.
+//   Rows made of several controls (HAIRLINE_CLASS): the hairline under them, hidden while anything in them is focused.
+// Class names come from the loader's class maps (hashed names; substring selectors would match nothing). The scope is
+// doubled and rooted at html so these rules outrank Core's own (html[data-core-ui] .x) recolouring of the same parts.
+const CONTROLS_SCOPE = `html .${CORE_CONTROLS_CLASS}.${CORE_CONTROLS_CLASS}`;
+export function coreControlsCss(classNames: (name: string) => string[] = steamClassNames): string {
+  const esc = (n: string) => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(n) : n.replace(/[^\w-]/g, "\\$&"));
+  const cls = (name: string) => ":is(" + classNames(name).map((n) => "." + esc(n)).join(",") + ")";
+  const imp = (d: Record<string, string>) => Object.entries(d).map(([k, v]) => `${k}:${v}!important`).join(";");
+  const S = CONTROLS_SCOPE, T = CORE_TOGGLE, L = CORE_SLIDER;
+  const focus = ":is(.gpfocus,.gpfocuswithin,:focus-visible,:focus-within)";
+  const value = "calc(var(--normalized-slider-value, 0) * 100%)";
+  return [
+    // Toggles.
+    `${S} ${cls("ToggleRail")}{${imp({ "background-color": T.offTrack, "background-image": "none", "border-radius": T.radius, "box-shadow": "none", border: "none" })}}`,
+    `${S} ${cls("ToggleRail")}::before,${S} ${cls("ToggleRail")}::after{${imp({ "background-image": "none", "box-shadow": "none", "border-radius": T.radius })}}`,
+    `${S} ${cls("ToggleSwitch")}{${imp({ "background-color": T.offKnob, "background-image": "none", "border-radius": "50%", "box-shadow": "none" })}}`,
+    `${S} ${cls("Toggle")},${S} ${cls("Toggle")}${focus}{${imp({ outline: "none", "box-shadow": "none" })}}`,
+    `${S} ${cls("Toggle")}${cls("On")} ${cls("ToggleRail")},${S} ${cls("ToggleRail")}${cls("On")}{${imp({ "background-color": T.onTrack, "background-image": "none", "border-color": T.onTrack })}}`,
+    `${S} ${cls("Toggle")}${cls("On")} ${cls("ToggleRail")}::before,${S} ${cls("Toggle")}${cls("On")} ${cls("ToggleRail")}::after{${imp({ "background-color": "transparent", "background-image": "none" })}}`,
+    `${S} ${cls("Toggle")}${cls("On")} ${cls("ToggleSwitch")}{${imp({ "background-color": T.onKnob })}}`,
+    // Sliders.
+    `${S} ${cls("SliderTrack")}{${imp({ height: `${L.trackPx}px`, "min-height": `${L.trackPx}px`, "border-radius": `${L.trackPx / 2}px`, border: "0", "box-shadow": "none",
+      "background-color": L.rest, "background-image": `linear-gradient(90deg, ${L.fill} 0%, ${L.fill} ${value}, ${L.rest} ${value}, ${L.rest} 100%)` })}}`,
+    `${S} ${cls("SliderTrack")}::before,${S} ${cls("SliderTrack")}::after{${imp({ "background-color": "transparent", "background-image": "none", "box-shadow": "none" })}}`,
+    `${S} ${cls("SliderTrackDark")}{${imp({ "background-color": L.rest })}}`,
+    `${S} ${cls("SliderHandle")}{${imp({ width: `${L.knobPx}px`, height: `${L.knobPx}px`, "min-width": `${L.knobPx}px`, "min-height": `${L.knobPx}px`, "border-radius": "50%",
+      "background-color": L.knob, "background-image": "none", border: "none", "box-shadow": "none", outline: "none" })}}`,
+    `${S} ${cls("SliderNotchTick")}{${imp({ "background-color": L.rest })}}`,
+    `${S} ${cls("TickActive")}{${imp({ "background-color": L.fill })}}`,
+    // Steam's field separators: the hairline.
+    `${S} :is(${cls("WithBottomSeparatorStandard")},${cls("WithBottomSeparatorThick")}){${imp({ "border-bottom-color": OPTION_B.hairline })}}`,
+    `${S} :is(${cls("WithBottomSeparatorStandard")},${cls("WithBottomSeparatorThick")})::after{${imp({ "background-color": OPTION_B.hairline, "border-color": OPTION_B.hairline })}}`,
+    `${S} :is(${cls("WithBottomSeparatorStandard")},${cls("WithBottomSeparatorThick")})${focus}::after{${imp({ "background-color": "transparent", "border-color": "transparent" })}}`,
+    // Rows of several controls.
+    `${S} .${HAIRLINE_CLASS}{${imp({ background: hairlineBackground() })}}`,
+    `${S} .${HAIRLINE_CLASS}:has(.gpfocus,:focus-visible){${imp({ background: "transparent" })}}`,
+    // Focus animates only when the user moves it: until the first button press, key or pointer press inside the page,
+    // nothing in it transitions (the focus Steam puts on the first control when the page or tab opens appears at once).
+    `${S}:not([${NAV_ATTRIBUTE}]),${S}:not([${NAV_ATTRIBUTE}]) *{${imp({ transition: "none" })}}`,
+  ].join("");
+}
+
+// Set on the CORE_CONTROLS_CLASS element by the first press inside it (CoreControlsStyle).
+export const NAV_ATTRIBUTE = "data-assemble-nav";
+const NAV_EVENTS = ["vgp_onbuttondown", "keydown", "pointerdown"] as const;
+
+// Discord's live state (an event running, a call in progress) as a pill: Discord's green at 18 % behind its own
+// green words, a true pill radius. 1.1.5: green is used only for this meaning (live, speaking, online).
+export function LivePill({ children, title }: { children: ReactNode; title?: string }) {
+  const LIVE_GREEN = LIVE_TOKENS.color, LIVE_FILL = LIVE_TOKENS.fill;
+  return <span title={title} data-assemble-live="1" style={{ display: "inline-flex", alignItems: "center", gap: 5, flexShrink: 0, fontSize: 12,
+    fontWeight: 700, lineHeight: 1.4, padding: "1px 8px", borderRadius: 9999, color: LIVE_GREEN, background: LIVE_FILL }}>
+    <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: LIVE_GREEN, flexShrink: 0 }} />{children}
+  </span>;
+}
+
+// The stylesheet as an element: put it first inside the element carrying CORE_CONTROLS_CLASS.
+// Its ref marks that element once the user presses something inside it (Steam's gamepad events, a key, a pointer),
+// which lets focus changes animate from then on.
+export function CoreControlsStyle() {
+  const css = useMemo(() => coreControlsCss(), []);
+  const watch = useCallback((el: HTMLStyleElement | null) => {
+    const root = el?.parentElement;
+    if (!root || (root as any).__assembleNavWatch) return;
+    (root as any).__assembleNavWatch = true;
+    const moved = () => {
+      root.setAttribute(NAV_ATTRIBUTE, "1");
+      for (const type of NAV_EVENTS) root.removeEventListener(type, moved, true);
+    };
+    for (const type of NAV_EVENTS) root.addEventListener(type, moved, true);
+  }, []);
+  return <style ref={watch} data-assemble-core-controls="1">{css}</style>;
+}
+
+// Small grey caps over a list (Option B section header): uppercase, 0.1em tracking, #6E7782. 12 px, Core's smallest text.
+export function SectionCaps({ children, style }: any) {
+  return <div style={{ fontSize: 12, fontWeight: 650, letterSpacing: "0.1em", textTransform: "uppercase", color: OPTION_B.sectionGrey,
+    margin: "14px 0 6px", ...(style || {}) }}>{children}</div>;
+}
+
 export function Card({ tint, active, children, style }: any) {
   const { px } = useQamUi();
-  const starfield = useContext(OnStarfield);
   const c = tint || ACCENT;
   return (
     <div
@@ -519,9 +605,10 @@ export function Card({ tint, active, children, style }: any) {
         // A card floats over the page: Core's one radius for floating things.
         borderRadius: px(RADIUS_FLOAT), boxSizing: "border-box", width: "100%", maxWidth: "100%",
         overflow: "visible",
-        // On the starfield (expanded view) a card is no box: its content sits on the stars.
-        background: active ? hexA(c, 0.14) : starfield ? "transparent" : GUNMETAL,
-        border: `1px solid ${active ? hexA(c, 0.4) : starfield ? "transparent" : GUNMETAL_RAISED}`,
+        // 1.1.5 (Option B): a card is no box anywhere (Quick Access too): its content sits on the stars over a hairline.
+        // A live card (a call in progress, someone speaking) keeps its tint, Discord's semantic colour.
+        background: active ? hexA(c, 0.14) : hairlineBackground(),
+        border: `1px solid ${active ? hexA(c, 0.4) : "transparent"}`,
         transition: "background .12s ease, border-color .12s ease",
         ...(style || {}),
       }}
@@ -555,10 +642,11 @@ export function RowBtn({
 }: any) {
   const [focused, setFocused] = useState(false);
   const { px } = useQamUi();
-  const starfield = useContext(OnStarfield);
   const c = color || ACCENT;
-  const rest = starfield || embedded ? "transparent" : GUNMETAL;
-  const picked = starfield ? "transparent" : GUNMETAL_RAISED;
+  // 1.1.5 (Option B): every row sits on the starfield over a hairline (embedded rows, inside another row, have none);
+  // only the focused one takes the grey plate, and a selected one is its bar alone, in the gutter.
+  const rest = embedded ? "transparent" : hairlineBackground();
+  const picked = "transparent";
   return (
     <Btn noFocusRing
       disabled={disabled}
@@ -581,7 +669,6 @@ export function RowBtn({
         overflow: "visible", lineHeight: 1.2, color: "#fff",
         fontSize: px(sub ? 12 : 13),
         opacity: disabled ? 0.5 : 1,
-        // Core selection: raised gunmetal plus the square bar in the row's colour.
         background: active || focused ? picked : rest,
         // Core focus for rows: the focus grey, the crimson bar on the left, no movement —
         // ces rangées vivent dans des listes qui défilent, où tout ce qui dépasse
@@ -604,10 +691,11 @@ export function RowBtn({
 // bar as focus, drawn as background layers so it follows the corner), never a square inset stripe.
 // Core 3.4.15 (owner decision): no large gunmetal boxes. In the expanded view items sit straight on the starfield;
 // only the focused item takes the grey plate (with its bar). A selected entry is its bar alone, in the gutter.
-export function rowLook(active: boolean, focused: boolean, rest: string = "transparent") {
+export function rowLook(active: boolean, focused: boolean, rest: string = "transparent", hairline = false) {
   return {
     borderRadius: CONTROL_RADIUS,
-    background: rest,
+    // 1.1.5 (Option B): a list row (not a side-panel entry) takes the hairline under it while it is not focused.
+    background: hairline && !active ? hairlineBackground(rest) : rest,
     ...listHalo(focused),
     ...(active && !focused ? { background: selectedRowBackground(rest) } : {}),
   };
@@ -616,7 +704,7 @@ export function rowLook(active: boolean, focused: boolean, rest: string = "trans
 // A compact control in the expanded view (filters, tool buttons): on the starfield at rest, the short crimson line
 // underneath when chosen, the grey plate with that same line when focused.
 export function compactLook(on: boolean, focused: boolean) {
-  return { borderRadius: CONTROL_RADIUS, ...shortHalo(focused, { marked: on, rest: "transparent", widthPx: 20 }) };
+  return { borderRadius: CONTROL_RADIUS, ...shortHalo(focused, { marked: on, rest: OPTION_B.button, widthPx: 20 }) };
 }
 
 export { OnStarfield };
@@ -632,7 +720,8 @@ export function InlineBtn({ on, color, tone, big, disabled, onClick, title, chil
   // sits in crimson at 45 %) and turns crimson with the white line only when focused. Switched on, it is a state,
   // shown in its colour as before.
   const primary = tone === "accent" && !on;
-  const rest = GUNMETAL;
+  // 1.1.5 (Option B): translucent gunmetal at rest; a primary button rests on button gunmetal #23282E.
+  const rest = primary ? PRIMARY.rest : OPTION_B.button;
   return (
     <Btn noFocusRing
       className={primary ? PRIMARY_CLASS : undefined}
@@ -684,7 +773,7 @@ export function MiniBtn({ onClick, disabled, title, compact, dmAction, onGamepad
         color: "#fff", overflow: "visible", opacity: disabled ? 0.5 : 1,
           display: "flex", alignItems: "center", justifyContent: compact ? "center" : undefined, flexShrink: compact ? 0 : undefined, gap: px(5),
         // 1.1.3: tiny buttons take a short line too (14 px on a 28 px square, so it never runs edge to edge).
-        ...shortHalo(focused, { rest: compact ? "transparent" : GUNMETAL, widthPx: compact ? 14 : undefined }),
+        ...shortHalo(focused, { rest: compact ? "transparent" : OPTION_B.button, widthPx: compact ? 14 : undefined }),
       }}
     >
       {children}
@@ -729,18 +818,11 @@ export function Notice({ tone, children }: any) {
 // (dont deux caractères « ▴/▾ ») — c'est exactement ce que #45 reproche.
 export function CollapseHeader({ open, icon, right, onClick, children }: any) {
   const [focused, setFocused] = useState(false);
-  const starfield = useContext(OnStarfield);
   const { px } = useQamUi();
-  // Vue agrandie (ligne de ~1100 px) : le grossissement de 2 % y fait 11 px de
-  // chaque côté et la lueur sort de la colonne, qui les rogne (30/09 : Soundboard,
-  // Sons Jeu / Discord, Overlays en jeu). Au-delà de 600 px → anneau seul, comme
-  // les listes de cette vue (listHalo). Le QAM (~270 px) garde le halo complet.
-  const [wide, setWide] = useState(false);
-  const measure = useCallback((el: HTMLElement | null) => {
-    if (el) setWide(el.getBoundingClientRect().width > 600);
-  }, []);
+  // 1.1.5: one look at every width (Core's row form), so nothing is measured after mount and nothing changes after
+  // the first paint.
   return (
-    <div ref={measure} style={{ width: "100%" }}>
+    <div style={{ width: "100%" }}>
     <Btn noFocusRing
       onClick={onClick}
       onFocus={() => setFocused(true)}
@@ -749,12 +831,14 @@ export function CollapseHeader({ open, icon, right, onClick, children }: any) {
       onGamepadBlur={() => setFocused(false)}
       style={{
         width: "100%", padding: `${px(6)}px ${px(9)}px`, fontSize: px(12),
-        minHeight: px(34), margin: 0, boxSizing: "border-box", borderRadius: 0,
+        minHeight: px(34), margin: 0, boxSizing: "border-box", borderRadius: px(CONTROL_RADIUS), paddingLeft: px(16),
         display: "flex", gap: px(7), alignItems: "center", overflow: "visible",
         color: "#fff", fontWeight: open ? 700 : 500, lineHeight: 1.2,
-        background: starfield ? "transparent" : open ? GUNMETAL_RAISED : GUNMETAL,
-        border: "none", borderLeft: starfield ? "none" : `${px(3)}px solid ${open ? ACCENT : "transparent"}`,
-        ...(wide ? listHalo(focused) : focusHalo(ACCENT, focused)),
+        // 1.1.5 (Option B): a header row on the starfield with the hairline under it (open: the bar in its gutter),
+        // in Quick Access as in the expanded view; focused, Core's row form.
+        background: open ? selectedRowBackground("transparent") : hairlineBackground(),
+        border: "none",
+        ...listHalo(focused),
       }}
     >
       {icon}
@@ -780,7 +864,7 @@ export function CollapseBody({ children }: any) {
   return (
     <div style={{
       marginTop: px(4), padding: `${px(6)}px ${px(6)}px ${px(2)}px`,
-      borderRadius: 0, background: "#000000",
+      borderRadius: 0, background: "transparent",
       display: "flex", flexDirection: "column", gap: px(6),
     }}>
       {children}

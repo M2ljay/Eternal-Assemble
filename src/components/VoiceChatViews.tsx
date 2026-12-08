@@ -13,9 +13,9 @@ import { SliderField, DialogButton, Dropdown, Focusable, ModalRoot, showModal, T
 import { watchVideo, stopVideo, isWatching, getStream, getTrackKind, subscribe } from "../videoRelay";
 import { isScreenCamOn, subscribeScreenCam, startSelfPreview } from "../screenCam";
 import {
-  focusHalo, ACCENT, DANGER, ONLINE, ActionCard, VIDEO_FULL_BLEED, videoFullscreenMarkerRef,
+  ACCENT, DANGER, ONLINE, ActionCard, VIDEO_FULL_BLEED, videoFullscreenMarkerRef,
   Card, CollapseBody, CollapseHeader, InlineBtn, Notice, Pill, SectionLabel, hexA,
-  useSliderClipFix,
+  useSliderClipFix, shortHalo, CONTROL_RADIUS, OPTION_B,
 } from "./Styled";
 import { useQamUi } from "../qamUi";
 import { VideoGridModal } from "./VideoGridFullscreen";
@@ -393,12 +393,12 @@ function SoundTile({ sound, playing, onClick }: { sound: SoundboardSound; playin
       onGamepadBlur={() => setFocused(false)}
       style={{
         flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(6)}px ${px(4)}px`, minHeight: px(46),
-        boxSizing: "border-box", borderRadius: 0, overflow: "visible",
+        boxSizing: "border-box", borderRadius: px(CONTROL_RADIUS), overflow: "visible", border: "none",
         display: "flex", flexDirection: "column", alignItems: "center", gap: px(2),
         color: "#fff", fontSize: px(12), lineHeight: 1.2,
-        background: playing ? ACCENT : focused ? "#2A2F36" : "#1A1D21",
         opacity: playing ? 0.75 : 1,
-        ...focusHalo(ACCENT, focused, 1, playing),
+        // 1.1.5 (Option B): a compact button on translucent gunmetal, crimson while it plays; the short line on focus.
+        ...shortHalo(focused, { filled: playing ? ACCENT : undefined, rest: playing ? ACCENT : OPTION_B.button, widthPx: 16 }),
       }}
     >
       <span style={{ fontSize: px(16) }}>{sound.emoji || "🔊"}</span>
@@ -511,7 +511,10 @@ export const SoundboardPanel = memo(function SoundboardPanel() {
   );
 });
 
-function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
+// `tile`: the expanded call view's three-column grid (1.1.5, Gemini's Z35 spec): each person a starfield-native tile
+// on translucent gunmetal (rgba(35, 40, 46, 0.36)), edged and tinted in Discord's green while speaking. Otherwise
+// (Quick Access) a row over a hairline, tinted green while speaking.
+function UserRow({ user, isSelf, tile }: { user: any; isSelf?: boolean; tile?: boolean }) {
   const sliderFix = useSliderClipFix();
   const [volume, setVolume] = useState<number>(100);
   // Mute LOCAL : on ne l'entend plus, de NOTRE côté seulement (lui ne le sait pas).
@@ -604,13 +607,17 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
 
   const { px } = useQamUi();
   const av = px(32);
+  // A tile is its own column in the grid's row of tiles (Right / Left between people, Down within one person).
+  const Item = tile ? TileItem : "li";
   // Le bloc d'un participant est une Card comme les autres surfaces du plugin
   // (#45) : même arrondi, même liseré. Il se teinte de vert PENDANT la prise de
   // parole — le halo de l'avatar disait déjà qui parle, la carte le dit sans
   // qu'on ait à viser l'avatar sur un écran de télé.
   return (
-    <li style={{ listStyle: "none", marginBottom: px(6), width: "100%", maxWidth: "100%" }}>
-    <Card tint={ONLINE} active={!!speaking} style={{ padding: `${px(8)}px 0` }}>
+    <Item style={{ listStyle: "none", marginBottom: tile ? 0 : px(6), width: "100%", maxWidth: "100%", minWidth: 0 }}>
+    <Card tint={ONLINE} active={!!speaking} style={{ padding: `${px(8)}px 0`,
+      ...(tile ? { height: "100%", borderRadius: px(CONTROL_RADIUS), background: speaking ? hexA(ONLINE, 0.14) : OPTION_B.tile,
+        border: `1px solid ${speaking ? ONLINE : "transparent"}` } : {}) }}>
       <div style={{ display: "flex", alignItems: "center", gap: px(8), padding: `0 ${px(8)}px` }}>
         <div style={{ position: "relative", flexShrink: 0, width: av, height: av }}>
           <img
@@ -622,9 +629,9 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
               borderRadius: "50%",
               display: "block",
               objectFit: "cover",
-              // Speaking: white ring, no glow (as in the voice panel)
+              // Speaking: a ring in Discord's speaking green, no glow (as in the voice panel)
               boxShadow: speaking
-                ? "0 0 0 2px #FFFFFF"
+                ? `0 0 0 2px ${ONLINE}`
                 : "0 0 0 2px transparent",
               transition: "box-shadow 0.08s ease-out",
             }}
@@ -653,7 +660,6 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
             garder une géométrie fixe évite le reflow qui le déclenche. */}
         <div style={{
           width: px(8), height: px(8), borderRadius: "50%", background: ONLINE, flexShrink: 0,
-          boxShadow: `0 0 ${px(6)}px 1px ${hexA(ONLINE, 0.8)}`,
           opacity: speaking ? 1 : 0,
           transition: "opacity 0.08s ease-out",
         }} />
@@ -752,7 +758,7 @@ function UserRow({ user, isSelf }: { user: any; isSelf?: boolean }) {
         </div>
       )}
     </Card>
-    </li>
+    </Item>
   );
 }
 
@@ -1009,7 +1015,11 @@ function ChatMixPanelContent() {
   );
 }
 
-export function VoiceChatMembers() {
+function TileItem({ style, children }: { style?: any; children: any }) {
+  return <Focusable flow-children="column" role="listitem" style={style}>{children}</Focusable>;
+}
+
+export function VoiceChatMembers({ grid }: { grid?: boolean } = {}) {
   const state = useSteamcordState();
   if (!state?.vc?.users) return <div />;
   const meId = state?.me?.id;
@@ -1033,11 +1043,16 @@ export function VoiceChatMembers() {
           qui est aussi laid que la coupe d'avant : on garde donc le rognage
           ici, et c'est la marge intérieure des curseurs (20 px, ci-dessous)
           qui lui fait la place dont elle a besoin. */}
-      <ul style={{ margin: 0, padding: "0 4px", boxSizing: "border-box", width: "100%", listStyle: "none", overflow: "hidden" }}>
+      {grid ? <Focusable flow-children="row" role="list" data-assemble-call-tiles="1" style={{ margin: 0, padding: "0 4px", boxSizing: "border-box", width: "100%",
+        display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, alignItems: "stretch" }}>
+        {state.vc.users.map((user: any) => (
+          <UserRow key={user.id} user={user} isSelf={user.id === meId} tile />
+        ))}
+      </Focusable> : <ul style={{ margin: 0, padding: "0 4px", boxSizing: "border-box", width: "100%", listStyle: "none", overflow: "hidden" }}>
         {state.vc.users.map((user: any) => (
           <UserRow key={user.id} user={user} isSelf={user.id === meId} />
         ))}
-      </ul>
+      </ul>}
     </>
   );
 }

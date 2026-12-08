@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useHost } from "../host";
 import { t } from "../i18n";
 import { balanceLevels, balanceReasonKey, clampBalance } from "../voicePanelModel";
-import { CRIMSON, GUNMETAL, HINT, STEEL, STATUS_WARN } from "../palette";
+import { HINT, STEEL, STATUS_WARN } from "../palette";
 
 const Slider = SliderField as any;
 
@@ -60,8 +60,10 @@ function VoiceBalanceContent() {
   const value = mix ?? clampBalance(status.mix);
   const { game, chat } = balanceLevels(value);
   const waiting = value !== 50 && status.game_found === false;
-  return <div className="steamcord-slider" style={{ marginTop: 10, padding: "2px 12px 4px", background: GUNMETAL,
-    borderRadius: 0, borderLeft: `3px solid ${value === 50 ? "transparent" : CRIMSON}`, boxSizing: "border-box" }}>
+  // 1.1.5 (Option B): the slim mix slider sits straight in the voice strip, no slab and no side stripe; the slider
+  // itself is Core's (4 px track, crimson fill, 15 px white knob: Styled.tsx coreControlsCss).
+  return <div className="steamcord-slider" style={{ marginTop: 8, padding: "0 4px 2px", background: "transparent",
+    boxSizing: "border-box" }}>
     <Slider label={t("voice_balance_title")} value={value} min={0} max={100} step={5}
       notchCount={3} notchTicksVisible
       notchLabels={[{ notchIndex: 0, label: t("voice_balance_game") }, { notchIndex: 1, label: "" },

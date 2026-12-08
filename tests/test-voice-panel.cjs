@@ -51,7 +51,8 @@ function fixture(state, {responses = {}, deferred = false} = {}) {
     addEventListener: (name, fn) => listeners.set(name, fn),
     removeEventListener: name => listeners.delete(name),
   };
-  const context = {exports: {}, Fragment: 'fragment',
+  const timers = [];
+  const context = {exports: {}, Fragment: 'fragment', setTimeout: fn => { timers.push(fn); return timers.length; },
     h: (type, props, ...children) => typeof type === 'function'
       ? type({...(props || {}), children}) : {type, props: props || {}, children},
     require: name => {
@@ -63,6 +64,7 @@ function fixture(state, {responses = {}, deferred = false} = {}) {
       if (name.includes('voicePanelModel')) return model;
       if (name.includes('VoiceBalance')) return {VoiceBalance: () => null};
       if (name.includes('focusStyle')) return focusStyle;
+      if (name.includes('goLive')) return {askKeepGameAudio: async () => { calls.push(['askKeepGameAudio']); }, GO_LIVE_COOLDOWN_MS: {start: 2500, stop: 6000}};
       if (name.startsWith('react-icons')) return new Proxy({}, {get: (_, key) => String(key)});
       throw Error(name);
     }};
@@ -72,7 +74,7 @@ function fixture(state, {responses = {}, deferred = false} = {}) {
   const nodes = node => !node || typeof node !== 'object' ? [] : [node, ...node.children.flat(Infinity).flatMap(nodes)];
   const text = node => !node ? '' : typeof node !== 'object' ? String(node) : node.children.flat(Infinity).map(text).join('');
   const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
-  return {render, runEffects, nodes, text, calls, memoized, listeners, renders, flush, resolve: () => resolve?.()};
+  return {render, runEffects, nodes, text, calls, memoized, listeners, renders, flush, timers, resolve: () => resolve?.()};
 }
 
 const call = (users, extra = {}) => ({me: {id: '1', is_muted: false, is_deafened: false, ...extra.me},
@@ -146,7 +148,7 @@ test('voice strip keeps explicit labels and confirmed Discord state while comman
   const state = {vc: {channel_id: 'fixture', channel_name: 'A long channel name'}, me: {is_muted: false}};
   const f = fixture(state, {deferred: true});
   const buttons = f.nodes(f.render()).filter(n => n.type === 'button');
-  assert.deepEqual(buttons.map(n => n.props['aria-label']), ['voice_mute', 'voice_deafen', 'voice_leave']);
+  assert.deepEqual(buttons.map(n => n.props['aria-label']), ['voice_mute', 'voice_deafen', 'voice_live', 'voice_leave']);
   const command = buttons[0].props.onClick();
   buttons[0].props.onClick();
   assert.deepEqual(f.calls, [['toggle_mute']]);
@@ -253,4 +255,43 @@ test('a refused join is reported', async () => {
   f.nodes(f.render({idle: true})).find(n => n.type === 'button').props.onClick(); await f.flush();
   const alert = f.nodes(f.render({idle: true})).find(n => n.props.role === 'alert');
   assert.equal(f.text(alert), 'voice_join_failed');
+});
+
+// Assemble 1.1.5 (Gemini's Z35 spec): the live voice strip has Mic, Deaf, Live and End; Live starts or stops Go Live
+// with the call view's cooldown, and stopping asks about game audio as the call view's button does.
+test('Live in the strip starts Go Live, then stops it and asks about game audio; held off by the cooldown', async () => {
+  const state = call([user('1', 'me')]);
+  const f = fixture(state);
+  const live = () => f.nodes(f.render()).filter(n => n.type === 'button').find(n => /voice_live/.test(n.props['aria-label']));
+  assert.equal(live().props['aria-label'], 'voice_live');
+  assert.equal(live().props['aria-pressed'], false);
+  live().props.onClick();
+  await f.flush();
+  assert.deepEqual(f.calls.at(-1), ['go_live']);
+  assert.equal(live().props.disabled, true, 'cooldown after starting');
+  assert.equal(f.timers.length, 1);
+  f.timers.shift()();
+  state.me.is_live = true;
+  assert.equal(live().props['aria-label'], 'voice_live_stop');
+  assert.equal(live().props['aria-pressed'], true);
+  live().props.onClick();
+  await f.flush();
+  assert.deepEqual(f.calls.slice(-2), [['stop_go_live'], ['askKeepGameAudio']]);
+});
+
+test('the strip: translucent gunmetal edged in green, members below it on the starfield, no opaque slab', () => {
+  const f = fixture(call([user('1', 'me'), user('2', 'Kirito', {is_speaking: true})]));
+  const tree = f.render();
+  const strip = f.nodes(tree).find(n => n.type === 'div' && n.props.style?.background === 'rgba(35, 40, 46, 0.44)');
+  assert.ok(strip, 'the strip card');
+  assert.equal(strip.props.style.border, '1px solid rgba(58, 210, 138, 0.25)');
+  assert.equal(f.nodes(strip).filter(n => n.type === 'li').length, 0, 'members are not inside the card');
+  assert.deepEqual(f.nodes(strip).filter(n => n.type === 'button').map(n => n.props['aria-label']), ['voice_mute', 'voice_deafen', 'voice_live', 'voice_leave']);
+  const rows = f.nodes(tree).filter(n => n.type === 'li');
+  assert.equal(rows.length, 2);
+  const row = f.nodes(rows[1]).find(n => n.type === 'button');
+  assert.match(row.props.style.background, /^linear-gradient\(rgba\(255, 255, 255, 0\.06\)/, 'a hairline row');
+  const dot = f.nodes(rows[1]).find(n => n.type === 'span' && n.props['aria-hidden'] === 'true' && n.props.style?.width === 10);
+  assert.equal(dot.props.style.background, '#3AD28A', "speaking is Discord's green");
+  assert.doesNotMatch(JSON.stringify(tree, (k, v) => (k === 'children' && Array.isArray(v) ? v : v)), /#1A1D21|#2A2F36/);
 });

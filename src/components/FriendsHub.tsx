@@ -4,7 +4,7 @@ import { Focusable, TextField } from "@decky/ui";
 import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { useOpenChat } from "./ExpandedNav";
-import { DANGER, ONLINE, compactLook, rowLook } from "./Styled";
+import { CONTROL_RADIUS, DANGER, HAIRLINE_CLASS, ONLINE, compactLook, rowLook } from "./Styled";
 import { IcChat, IcPhone, IcRefresh } from "./Icons";
 import { t, errText } from "../i18n";
 import { openPersonMenu } from "./PersonMenu";
@@ -74,8 +74,9 @@ function PersonRow({ person, pending, onDone }: { person: Person; pending?: "inc
     const r: any = await call(method, person.id);
     if (r?.ok) onDone(); else setError(r?.message || t("friend_add_failed"));
   });
-  return <div style={{ marginBottom: 5 }}>
-    <Focusable flow-children="row" style={{ display: "flex", gap: 6 }}>
+  // 1.1.5 (Option B): the row and its buttons on the starfield over one hairline, hidden while any of them is focused.
+  return <div style={{ marginBottom: 2 }}>
+    <Focusable flow-children="row" className={HAIRLINE_CLASS} style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 3, borderRadius: CONTROL_RADIUS }}>
       <Btn grow onClick={pending ? () => {} : message} onSecondary={() => openPersonMenu({ id: person.id, name, relationship: pending === "incoming" ? 3 : pending === "outgoing" ? 4 : 1 }, openChat, onDone)}>
         <Avatar person={person} />
         <span style={{ minWidth: 0, flex: 1 }}>

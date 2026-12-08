@@ -119,7 +119,7 @@ function ScreenshotPickerModal({ channelId, closeModal }: { channelId: string; c
       <div style={{ maxWidth: 720, margin: "0 auto", width: "100%" }}>
         <div style={{
           fontSize: 16, fontWeight: 600, textAlign: "center", marginBottom: 10,
-          padding: "8px 12px", borderRadius: 0, background: "#1A1D21",
+          padding: "8px 12px", borderRadius: 0, background: "transparent", borderBottom: "1px solid rgba(255, 255, 255, 0.06)", // 1.1.5 (Option B): no title slab
         }}>{t("select_screenshot")}</div>
 
         {shots === null && <div style={{ opacity: 0.6, fontSize: 13, textAlign: "center", padding: 12 }}>{t("loading")}</div>}

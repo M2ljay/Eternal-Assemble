@@ -164,7 +164,8 @@ test('the expanded view: the canvas replaces the still tiled dots, shown only wi
   assert.match(source, /<style>\{CORE_PAGE_CSS\}<\/style>\r?\n\s*<CoreStars coreBehind=\{coreStarfieldBehind\} \/>\r?\n/);
   assert.match(source, /const CORE_PAGE_CSS = `\.\$\{CORE_FRAME_CLASS\}:has\(> \.\$\{CORE_PAGE_CLASS\}\[data-core-ui-host="1"\]\) > \[data-assemble-stars\] \{\r?\n\s*display: none !important;\r?\n\}`;/);
   assert.match(source, /getAttribute\("data-core-ui-host"\) === "1"/);
-  assert.match(source, /className=\{CORE_PAGE_CLASS\} style=\{\{[^}]*position: "relative", zIndex: 1,/, 'the page sits above the canvas');
+  // 1.1.5: the page also carries the controls stylesheet's class (test-core-look-115.cjs).
+  assert.match(source, /className=\{`\$\{CORE_PAGE_CLASS\} \$\{CORE_CONTROLS_CLASS\}`\} style=\{\{[^}]*position: "relative", zIndex: 1,/, 'the page sits above the canvas');
   const stars = read('src/components/CoreStars.tsx');
   assert.match(stars, /prepareSurface\(element, width, height, Number\(view\.devicePixelRatio\) \|\| 1\)/);
   assert.match(stars, /field\.advanceTo\(time\);\r?\n/);
@@ -194,12 +195,13 @@ test('the primary look: rest as given, focused flat crimson; the line 28 x 3 px,
 test('every crimson primary button rests like the others and takes the primary focus', () => {
   const voice = read('src/components/VoicePanel.tsx');
   assert.doesNotMatch(voice, /index === 0 \? CRIMSON : RAISED/);
-  assert.match(voice, /\.\.\.\(primary \? primaryLook\(focused, RAISED\) : \{ background: RAISED, \.\.\.lift\(focused, null, "row"\) \}\)/);
+  // 1.1.5 (Option B): the primary rests on button gunmetal #23282E, older channels are hairline rows.
+  assert.match(voice, /\.\.\.\(primary \? primaryLook\(focused, PRIMARY\.rest\) : \{ background: hairlineBackground\(\), \.\.\.lift\(focused, null, "row"\) \}\)/);
   assert.match(voice, /\{primary && focused && <span aria-hidden="true" data-assemble-primary-line="1" style=\{PRIMARY_LINE_STYLE\} \/>\}\r?\n/);
 
   const index = read('src/index.tsx');
   assert.doesNotMatch(index, /rgba\(224,49,74,0\.6\)|btn\("yes", "#E0314A"/);
-  assert.match(index, /primaryLook\(on, "#1A1D21", CRIMSON_TEXT\)/);
+  assert.match(index, /primaryLook\(on, PRIMARY\.rest, CRIMSON_TEXT\)/);
   assert.match(index, /btn\("out", true, \{ width: "100%" \}\)\}>\r?\n\s*<IcLogout \/> \{t\("logout_discord"\)\}\r?\n\s*<PrimaryLine on=\{focused === "out"\} \/>/);
   assert.match(index, /<PrimaryLine on=\{focused === "yes"\} \/>/);
 
@@ -210,7 +212,7 @@ test('every crimson primary button rests like the others and takes the primary f
   assert.match(styled, /`html \$\{PRIMARY_SELECTOR\}:is\(\.gpfocus,:focus-visible\)\{background:\$\{PRIMARY\.fill\}!important;/);
 
   const chat = read('src/components/TextChat.tsx');
-  assert.match(chat, /\? primaryLook\(focused, "#1A1D21", CRIMSON_TEXT\)\r?\n/);
+  assert.match(chat, /\? primaryLook\(focused, PRIMARY\.rest, CRIMSON_TEXT\)\r?\n/);
   assert.doesNotMatch(chat, /background: color \? c :/);
 
   for (const file of ['src/components/VoicePanel.tsx', 'src/index.tsx', 'src/components/Styled.tsx', 'src/components/TextChat.tsx']) {
@@ -220,7 +222,7 @@ test('every crimson primary button rests like the others and takes the primary f
   }
 });
 
-test('version 1.1.4 with its changelog section', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '1.1.4');
-  assert.match(read('CHANGELOG.md'), /^# Changelog\r?\n\r?\n## 1\.1\.4\r?\n/);
+test('the 1.1.4 changelog section stays', () => {
+  // 1.1.5 is the current version (test-core-look-115.cjs); 1.1.4's notes keep their section.
+  assert.match(read('CHANGELOG.md'), /\r?\n## 1\.1\.4\r?\n/);
 });
