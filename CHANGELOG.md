@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.7
+
+Ships with Core 3.4.24.
+
+- The expanded view (Direct messages, servers, the call) closes when Steam moves to another page, so it no longer stays
+  painted over The Collector's console page or the Store after you leave it. It still closes with B and the
+  "Back to panel" button as before; an ongoing call, Go Live or stream is not touched.
+
 ## 1.1.6
 
 Ships with Core 3.4.23. Quick Access, from the TV photo of 3.4.22: the title fits, and the last light blue-grey boxes

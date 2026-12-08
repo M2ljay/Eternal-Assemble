@@ -59,6 +59,7 @@ import { startVideoVisibility, stopVideoVisibility } from "./videoVisibility";
 import { initVideoRelay } from "./videoRelay";
 import { initKeepAwake, releaseKeepAwake, setKeepAwakeEnabled, setKeepAwakeReason } from "./keepAwake";
 import { DiscordExpandedModal } from "./components/DiscordExpanded";
+import { watchRouteLeave } from "./routeLeave";
 import { ChatFullscreenModal } from "./components/ChatFullscreen";
 import { openIncomingCall } from "./components/IncomingCall";
 import { EventsPanel } from "./components/EventsPanel";
@@ -1081,6 +1082,21 @@ const ExpandedCallSlot = () => {
 // gamepad navigation tree: same technique as useQuickAccessVisible for the QAM.
 
 
+// Steam's main window history: the same locations vibe-nexus and Core read.
+const mainRouteHistory = (): any => {
+  try {
+    const r = Router as any;
+    return r.WindowStore?.GamepadUIMainWindowInstance?.m_history ?? r.m_history ?? null;
+  } catch { return null; }
+};
+const readMainRoute = (): string | undefined => {
+  try {
+    const r = Router as any;
+    return mainRouteHistory()?.location?.pathname
+      ?? r.WindowStore?.GamepadUIMainWindowInstance?.BrowserWindow?.location?.pathname;
+  } catch { return undefined; }
+};
+
 // Opens the expanded view from anywhere (QAM panel, Steam main menu).
 // Not exported: the rollup entry (exports: "default") only allows the default export.
 const openExpandedView = (initialPage?: ExternalPage) => {
@@ -1090,6 +1106,7 @@ const openExpandedView = (initialPage?: ExternalPage) => {
   // The Steam button opens the main menu ON TOP of the view: close the view so
   // the menu is shown alone; a second press then returns to the game.
   let unwatch = () => {};
+  let stopRouteWatch = () => {};
   const menuWin = getMainMenuWindow();
   const modal = showModal(
     <DiscordExpandedModal
@@ -1100,9 +1117,16 @@ const openExpandedView = (initialPage?: ExternalPage) => {
       statusSource={{ get: () => currentDiscordStatus, listeners: statusListeners }}
       // Closed (B, button, or Steam closing it): hand control back to the
       // panel and do not reopen it on our own.
-      onClosed={() => { unwatch(); bigOpen = false; bigSuppress = true; }}
+      onClosed={() => { unwatch(); stopRouteWatch(); bigOpen = false; bigSuppress = true; }}
     />
   );
+  // 3.4.24 P0 #5: a modal outlives route changes, so the view stayed painted
+  // over the next page (The Collector's console page, the Store). Close it the
+  // first time Steam shows another page than the one it opened over.
+  stopRouteWatch = watchRouteLeave(() => { try { modal.Close(); } catch {} }, {
+    read: readMainRoute,
+    history: mainRouteHistory(),
+  });
   if (menuWin) {
     const onVisible = () => { if (!menuWin.document.hidden) modal.Close(); };
     menuWin.addEventListener("visibilitychange", onVisible);

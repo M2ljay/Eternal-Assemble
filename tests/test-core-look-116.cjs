@@ -194,7 +194,6 @@ test("green stays Discord's: nothing in the Quick Access look uses it", () => {
   assert.doesNotMatch(css, /3AD28A|58, 210, 138/i);
 });
 
-test('version 1.1.6 with its changelog section first, shipping with Core 3.4.23', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '1.1.6');
-  assert.match(read('CHANGELOG.md'), /^# Changelog\r?\n\r?\n## 1\.1\.6\r?\n\r?\nShips with Core 3\.4\.23\./);
+test('version 1.1.6 has its changelog section (the current version: test-route-leave.cjs)', () => {
+  assert.match(read('CHANGELOG.md'), /\r?\n## 1\.1\.6\r?\n\r?\nShips with Core 3\.4\.23\./);
 });
