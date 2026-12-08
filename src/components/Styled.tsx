@@ -10,7 +10,8 @@ import { steamClassNames } from "../steamCompat";
 import { CRIMSON, CRIMSON_TEXT, GUNMETAL_RAISED, HINT, RADIUS_FLOAT, STATUS_NEUTRAL, STATUS_OK, STATUS_WARN, STEEL, textOn } from "../palette";
 import { focusCssText } from "../coreFocus";
 import { focusHalo, selectedRowBackground, shortBackground, shortHalo, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook,
-  OPTION_B, LIVE as LIVE_TOKENS, CORE_TOGGLE, CORE_SLIDER, CORE_CONTROLS_CLASS, HAIRLINE_CLASS, hairlineBackground } from "../focusStyle";
+  OPTION_B, LIVE as LIVE_TOKENS, CORE_TOGGLE, CORE_SLIDER, CORE_CONTROLS_CLASS, HAIRLINE_CLASS, hairlineBackground,
+  qamLookCss, QAM_TOOL, QAM_BARE, QAM_ROW, QAM_ROW_FLAT } from "../focusStyle";
 
 const Btn = DialogButton as any;
 
@@ -268,7 +269,8 @@ export const SURFACE_RAISED = GUNMETAL_RAISED;
 // single source of truth for that look, spread into a control's style AFTER its
 // own `background` (it replaces that one shorthand while focused).
 export { focusBackground, focusHalo, shortHalo, shortBackground, selectedRowBackground, CONTROL_RADIUS, SHORT_CLASS, PRIMARY, PRIMARY_CLASS, PRIMARY_LINE_STYLE, primaryLook, type FocusKind,
-  OPTION_B, LIVE, CORE_TOGGLE, CORE_SLIDER, CORE_CONTROLS_CLASS, HAIRLINE_CLASS, hairlineBackground } from "../focusStyle";
+  OPTION_B, LIVE, CORE_TOGGLE, CORE_SLIDER, CORE_CONTROLS_CLASS, HAIRLINE_CLASS, hairlineBackground,
+  QAM_TAB, QAM_TABS, QAM_SEGMENTS, QAM_SEGMENT, QAM_TOOL, QAM_BARE, QAM_ROW, QAM_ROW_FLAT, QAM_ON, QAM_LOOK } from "../focusStyle";
 
 // 1.1.4: a primary button's white focus line (28 x 3 px, centred, 4 px up, inside the box), drawn only while focused.
 export function PrimaryLine({ on }: { on: boolean }) {
@@ -555,6 +557,8 @@ export function coreControlsCss(classNames: (name: string) => string[] = steamCl
     // Focus animates only when the user moves it: until the first button press, key or pointer press inside the page,
     // nothing in it transitions (the focus Steam puts on the first control when the page or tab opens appears at once).
     `${S}:not([${NAV_ATTRIBUTE}]),${S}:not([${NAV_ATTRIBUTE}]) *{${imp({ transition: "none" })}}`,
+    // 1.1.6: the Quick Access controls' own look (tabs, Servers | DMs, list tools, rows), above any DialogButton rule.
+    qamLookCss(S),
   ].join("");
 }
 
@@ -649,6 +653,9 @@ export function RowBtn({
   const picked = "transparent";
   return (
     <Btn noFocusRing
+      // 1.1.6: the stylesheet (qamLookCss) draws the same look with !important, so no DialogButton rule paints a slab.
+      className={embedded ? `${QAM_ROW} ${QAM_ROW_FLAT}` : QAM_ROW}
+      data-assemble-on={active ? "1" : undefined}
       disabled={disabled}
       onClick={onClick}
       title={title}
@@ -756,6 +763,8 @@ export function MiniBtn({ onClick, disabled, title, compact, dmAction, onGamepad
   const { px } = useQamUi();
   return (
     <Btn noFocusRing
+      // 1.1.6: compact gunmetal (a bare square when compact), Core's compact focus, from the stylesheet (qamLookCss).
+      className={`${compact ? QAM_BARE : QAM_TOOL} ${SHORT_CLASS}`}
       disabled={disabled}
       onClick={onClick}
       title={title}

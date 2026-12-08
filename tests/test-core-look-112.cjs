@@ -30,13 +30,13 @@ test('the expanded-view button: a filled-shape icon, a label, a raised 9 px butt
   // 1.1.3: the control radius by name, and the short line underneath (test-core-look-113.cjs).
   assert.match(button, /borderRadius: CONTROL_RADIUS,/);
   // 1.1.5 (Option B): translucent gunmetal at rest (test-core-look-115.cjs).
-  assert.match(button, /\.\.\.shortHalo\(focused, \{ rest: OPTION_B\.button \}\),/);
+  assert.match(button, /\.\.\.shortHalo\(focused, \{ rest: OPTION_B\.button, widthPx: QAM_LOOK\.toolLinePx \}\),/);
 });
 
-test('sort and refresh: 36 px raised buttons with 18 px icons, at the list\'s right edge', () => {
+test('sort and refresh: compact buttons (1.1.6: 32 px, 16 px icons), at the list\'s right edge', () => {
   const browser = read('src/components/ChannelBrowser.tsx');
-  assert.match(browser, /export const TOOL_BUTTON_PX = 36;/);
-  assert.match(browser, /export const TOOL_ICON_PX = 18;/);
+  assert.match(browser, /export const TOOL_BUTTON_PX = 32;/);
+  assert.match(browser, /export const TOOL_ICON_PX = 16;/);
   assert.match(browser, /borderRadius: tool \? 9 : 6/);
   assert.match(browser, /justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 8/);
   assert.doesNotMatch(browser, /justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8/);
@@ -71,8 +71,8 @@ test('no lift, glow or brighten on focus anywhere; tiles take the ring; the user
   assert.match(read('src/components/ClipPicker.tsx'), /focusHalo\(ACCENT, focused, 1, false, "tile"\)/);
   const index = read('src/index.tsx');
   assert.match(index, /\.\.\.listHalo\(focused === "name"\),/);
-  // 1.1.3: a tab's one marker is the short line inside its box (test-core-look-113.cjs).
-  assert.match(index, /const halo = shortHalo\(focused, \{ marked: active, rest: "transparent" \}\);/);
+  // 1.1.3: a tab's one marker is the short line inside its box (1.1.6: never a box, test-core-look-116.cjs).
+  assert.match(index, /const halo = \{ \.\.\.shortHalo\(false, \{ marked, rest: "transparent", widthPx: QAM_LOOK\.tabLinePx \}\)/);
 });
 
 test('Mark IV colours: crimson #E0314A and platinum #D6DCE4; small text at least 12 px', () => {

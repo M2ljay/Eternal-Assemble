@@ -44,7 +44,7 @@ class ContentErrorBoundary extends Component<{ children: any }, { hasError: bool
 
 import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menuPatch";
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
-import { ACCENT, CONTROL_RADIUS, CORE_CONTROLS_CLASS, CoreControlsStyle, LIVE, SectionCaps, Notice, OPTION_B, PRIMARY, PRIMARY_CLASS, PrimaryLine, SHORT_CLASS, focusHalo, hexA, listHalo, primaryLook, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
+import { ACCENT, CONTROL_RADIUS, CORE_CONTROLS_CLASS, CoreControlsStyle, QAM_LOOK, QAM_ROW, QAM_ROW_FLAT, QAM_SEGMENT, QAM_SEGMENTS, QAM_TAB, QAM_TABS, QAM_TOOL, SectionCaps, Notice, OPTION_B, PRIMARY, PRIMARY_CLASS, PrimaryLine, SHORT_CLASS, focusHalo, listHalo, primaryLook, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
 import { CRIMSON_TEXT, HINT, STEEL } from "./palette";
 import { VoicePanel } from "./components/VoicePanel";
 import { VoiceBalance } from "./components/VoiceBalance";
@@ -137,15 +137,19 @@ const BtnTab = DialogButton as any;
 // règle sous la rangée (voir TabRow), inactifs éteints. Le soulignement est un
 // boxShadow interne, donc il faut le composer à la main avec le halo de focus
 // (focusHalo écrit boxShadow) au lieu de laisser le spread l'écraser.
-const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children }: any) => {
+const TabBtn = ({ active, focused, rowFocused, onClick, onFocus, onBlur, fontSize, children }: any) => {
   const { px } = useQamUi();
   // 1.1.3 (Core 3.4.15 queue, items 12 and 23): one marker per tab, short and
   // inside the tab's box. The open tab is the short crimson line alone; a
   // focused tab is the focus grey with the same short line (never a second one).
   // 1.1.5 (Option B, Gemini's Z35 spec): text-only, uppercase tabs, no box at rest; the one marker stays the short line.
-  const halo = shortHalo(focused, { marked: active, rest: "transparent" });
+  // 1.1.6 (Core 3.4.23, the TV still showed three blue-grey slabs): no box when focused either. One crimson 28 x 3 line:
+  // on the focused tab while the row has the focus, otherwise on the open tab (the open tab keeps its bold white words).
+  // QAM_TAB lets the controls stylesheet draw it with !important (qamLookCss), over any DialogButton rule.
+  const marked = focused || (active && !rowFocused);
+  const halo = { ...shortHalo(false, { marked, rest: "transparent", widthPx: QAM_LOOK.tabLinePx }), zIndex: focused ? 1 : 0 };
   return (
-  <BtnTab noFocusRing className={SHORT_CLASS}
+  <BtnTab noFocusRing className={QAM_TAB} data-assemble-on={active ? "1" : undefined}
     onClick={onClick}
     onFocus={onFocus}
     onBlur={onBlur}
@@ -156,7 +160,7 @@ const TabBtn = ({ active, focused, onClick, onFocus, onBlur, fontSize, children 
       fontSize: fontSize ?? px(12), minHeight: px(40), boxSizing: "border-box",
       overflow: "visible", lineHeight: 1.2, border: "none",
       borderRadius: CONTROL_RADIUS, textTransform: "uppercase", letterSpacing: "0.08em",
-      color: active || focused ? "#fff" : "#9AA4AE",
+      color: active || focused ? "#fff" : QAM_LOOK.tabText,
       fontWeight: active ? 700 : 500,
       ...halo,
     }}
@@ -177,6 +181,7 @@ const TAB_ROW_HAIRLINE = `linear-gradient(${OPTION_B.hairline}, ${OPTION_B.hairl
 const TabRow = ({ children }: any) => (
   <Focusable
     flow-children="row"
+    className={QAM_TABS}
     style={{
       display: "flex", gap: 4, marginBottom: 6, width: "100%", boxSizing: "border-box",
       padding: "3px 3px 4px", borderRadius: 0, background: TAB_ROW_HAIRLINE,
@@ -472,9 +477,11 @@ const DiscordWindowIcon = ({ size }: { size: number }) => (
 const ExpandDiscordBtn = ({ onClick }: { onClick: () => void }) => {
   const { px } = useQamUi();
   const [focused, setFocused] = useState(false);
-  const s = px(48);
+  // 1.1.6: compact (44 px, the account row's height), compact gunmetal and Core's compact focus from the controls
+  // stylesheet (QAM_TOOL).
+  const s = px(44);
   return (
-    <BtnTab noFocusRing className={SHORT_CLASS}
+    <BtnTab noFocusRing className={`${QAM_TOOL} ${SHORT_CLASS}`}
       onClick={onClick}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
@@ -488,10 +495,10 @@ const ExpandDiscordBtn = ({ onClick }: { onClick: () => void }) => {
         boxSizing: "border-box", overflow: "visible", color: STEEL, borderRadius: CONTROL_RADIUS,
         // 1.1.3 (Core 3.4.15 queue, item 23): a square button takes the short line underneath, never a left bar.
         // 1.1.5 (Option B): translucent gunmetal at rest.
-        ...shortHalo(focused, { rest: OPTION_B.button }),
+        ...shortHalo(focused, { rest: OPTION_B.button, widthPx: QAM_LOOK.toolLinePx }),
       }}
     >
-      <DiscordWindowIcon size={px(26)} />
+      <DiscordWindowIcon size={px(24)} />
     </BtnTab>
   );
 };
@@ -517,20 +524,24 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
 
   const cur = STATUSES.find((x) => x.id === current) || STATUSES[0];
   const { px } = useQamUi();
-  const av = px(36);
+  const av = px(32);
 
   const coreFieldLook = useCoreFieldLook();
   return (
     <div ref={coreFieldLook}>
       {/* Pseudo à gauche, icône de la vue agrandie tout à droite (D-pad →). */}
       <Focusable flow-children="row" style={{ display: "flex", alignItems: "stretch", gap: px(6) }}>
-      <BtnTab noFocusRing
+      {/* 1.1.6: compact (44 px), straight on the starfield; focused, Core's row (the grey plate, the crimson bar in the
+          left gutter). QAM_ROW + QAM_ROW_FLAT let the controls stylesheet draw it with !important (qamLookCss). */}
+      <BtnTab noFocusRing className={`${QAM_ROW} ${QAM_ROW_FLAT}`}
         onClick={() => setOpen((o) => !o)}
         onFocus={() => setFocused("name")}
         onBlur={() => setFocused((f) => (f === "name" ? null : f))}
+        onGamepadFocus={() => setFocused("name")}
+        onGamepadBlur={() => setFocused((f) => (f === "name" ? null : f))}
         style={{
           display: "flex", alignItems: "center", gap: px(8), flex: 1, minWidth: 0,
-          padding: `${px(6)}px ${px(8)}px`, margin: 0, minHeight: px(48),
+          padding: `${px(5)}px ${px(8)}px`, margin: 0, minHeight: px(44),
           boxSizing: "border-box", overflow: "visible", lineHeight: 1,
           // Blanc forcé : le focus natif du DialogButton passe le texte en
           // sombre alors qu'on garde un fond foncé → pseudo illisible.
@@ -575,7 +586,7 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
             const selected = current === s.id;
             const isF = focused === s.id;
             return (
-              <BtnTab noFocusRing className={SHORT_CLASS}
+              <BtnTab noFocusRing className={`${QAM_TOOL} ${SHORT_CLASS}`} data-assemble-on={selected ? "1" : undefined}
                 key={s.id}
                 onClick={() => pick(s.id)}
                 onFocus={() => setFocused(s.id)}
@@ -589,7 +600,7 @@ const UserStatusButton = ({ me, onExpand }: { me: any; onExpand?: () => void }) 
                   opacity: selected || isF ? 1 : 0.6,
                   // One short line inside the tile: the chosen status, or the focus.
                   // 1.1.5 (Option B): translucent gunmetal; the chosen one carries the short line.
-                  ...shortHalo(isF, { marked: selected, rest: OPTION_B.button }),
+                  ...shortHalo(isF, { marked: selected, rest: OPTION_B.button, widthPx: QAM_LOOK.toolLinePx }),
                 }}
               >
                 <IcStatus id={s.id} color={s.color} />
@@ -1173,32 +1184,36 @@ const ExpandedCallPanel = () => {
   </>;
 };
 
-// Servers | DMs (Gemini's Z35 spec): a compact two-part segmented strip on a faint track (rgba(255, 255, 255, 0.05));
-// the chosen part is filled crimson at 22 %. Focus is Core's compact form (the grey plate, the short crimson line).
-const SEGMENT_TRACK = "rgba(255, 255, 255, 0.05)";
-const SEGMENT_ON = hexA("#E0314A", 0.22);
+// Servers | DMs (Gemini's Z35 spec): a compact two-part segmented strip on a faint track; the chosen part is tinted
+// crimson. Focus is Core's compact form (the grey plate, the short crimson line).
+// 1.1.6 (Core 3.4.23, the TV showed two big slabs): a subtler track (4 %), the chosen part crimson at 16 %, a slimmer
+// strip; QAM_SEGMENTS / QAM_SEGMENT let the controls stylesheet draw it with !important (qamLookCss).
+const SEGMENT_TRACK = QAM_LOOK.segmentTrack;
+const SEGMENT_ON = QAM_LOOK.segmentOn;
 const SourceSwitch = ({ value, onChange }: { value: OpenSrc; onChange: (v: OpenSrc) => void }) => {
   const { px } = useQamUi();
   const [focus, setFocus] = useState<OpenSrc | null>(null);
   const parts: { id: OpenSrc; label: string }[] = [{ id: "servers", label: t("tab_servers") }, { id: "dms", label: t("tab_dms") }];
   return (
-    <Focusable flow-children="row" role="tablist" style={{ display: "flex", gap: 3, padding: 3, borderRadius: CONTROL_RADIUS + 2, background: SEGMENT_TRACK, boxSizing: "border-box", width: "100%" }}>
+    <Focusable flow-children="row" role="tablist" className={QAM_SEGMENTS} style={{ display: "flex", gap: 2, padding: 2, borderRadius: CONTROL_RADIUS + 2, background: SEGMENT_TRACK, boxSizing: "border-box", width: "100%" }}>
       {parts.map((p) => {
         const on = value === p.id, focused = focus === p.id;
-        return <BtnTab key={p.id} noFocusRing className={SHORT_CLASS} role="tab" aria-selected={on}
+        return <BtnTab key={p.id} noFocusRing className={`${QAM_SEGMENT} ${SHORT_CLASS}`} role="tab" aria-selected={on} data-assemble-on={on ? "1" : undefined}
           onClick={() => onChange(p.id)}
           onFocus={() => setFocus(p.id)} onBlur={() => setFocus((f) => (f === p.id ? null : f))}
           onGamepadFocus={() => setFocus(p.id)} onGamepadBlur={() => setFocus((f) => (f === p.id ? null : f))}
-          style={{ flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(7)}px 0 ${px(9)}px`, minHeight: px(34), boxSizing: "border-box",
+          style={{ flex: "1 1 0", minWidth: 0, margin: 0, padding: `${px(5)}px 0 ${px(7)}px`, minHeight: px(30), boxSizing: "border-box",
             border: "none", borderRadius: CONTROL_RADIUS, fontSize: px(13), fontWeight: on ? 700 : 500, lineHeight: 1.2,
-            color: on || focused ? "#fff" : "#9AA4AE", overflow: "visible",
-            ...shortHalo(focused, { rest: on ? SEGMENT_ON : "transparent", widthPx: 22 }) }}>
+            color: on || focused ? "#fff" : QAM_LOOK.tabText, overflow: "visible",
+            ...shortHalo(focused, { rest: on ? SEGMENT_ON : "transparent", widthPx: QAM_LOOK.segmentLinePx }) }}>
           {p.label}
         </BtnTab>;
       })}
     </Focusable>
   );
 };
+
+const TOP_TAB_IDS = ["voice", "text", "config"];
 
 const ContentBody = () => {
   const host = useHost();
@@ -1291,7 +1306,8 @@ const ContentBody = () => {
           { id: "text", label: t("tab_text") },
           { id: "config", label: t("tab_config") },
         ] as const).map(tab => <TabBtn key={tab.id} active={topTab === tab.id}
-          focused={tabFocus === tab.id} onClick={() => setTopTab(tab.id as typeof topTab)}
+          focused={tabFocus === tab.id} rowFocused={TOP_TAB_IDS.includes(tabFocus as string)}
+          onClick={() => setTopTab(tab.id as typeof topTab)}
           onFocus={() => setTabFocus(tab.id)} onBlur={() => setTabFocus(null)}>
           {tab.label}
         </TabBtn>)}
@@ -1874,36 +1890,19 @@ const DeckyTitleAbove = () => {
 };
 
 // 1.1.5 (Gemini's Z35 spec): the Quick Access header. Decky (and Core, which shows it as the tab's own title) draws
-// titleView in place of the plain title: the Assemble mark in crimson, the name, and a pill with your Discord status
-// (Discord's green for Online). Nothing in it is focusable (a title row is not part of the panel's focus tree); the
-// status is changed from your name in the panel, and the expanded view opens from the button beside it.
+// titleView in place of the plain title: the Assemble mark in crimson and the name. Nothing in it is focusable (a title
+// row is not part of the panel's focus tree); the expanded view opens from the button beside your name in the panel.
 // It never grows (Core's tab column: see Awesome Mix's QAM_TITLE_STYLE) and shrinks with an ellipsis.
-const STATUS_PILL: Record<string, string> = { online: LIVE.color, idle: "#C98B4A", dnd: "#E0314A", invisible: "#D6DCE4" };
-const AssembleTitle = () => {
-  const state = useSteamcordState();
-  const [status, setStatus] = useState<string>(currentDiscordStatus);
-  useEffect(() => {
-    const fn = (s: string) => setStatus(s);
-    statusListeners.add(fn);
-    setStatus(currentDiscordStatus);
-    return () => { statusListeners.delete(fn); };
-  }, []);
-  const signedIn = !!(state?.loaded && state?.logged_in);
-  const c = STATUS_PILL[status] || STATUS_PILL.online;
-  return (
-    <div aria-label={PLUGIN_NAME} style={{ flex: "0 1 auto", minWidth: 0, maxWidth: "calc(100% - 64px)", alignSelf: "stretch", display: "flex",
-      alignItems: "center", gap: 9, paddingInline: 16, boxSizing: "border-box", fontSize: 22, fontWeight: "bold", lineHeight: 1.2,
-      whiteSpace: "nowrap", overflow: "hidden" }}>
-      <FaDiscord aria-hidden="true" style={{ color: "#E0314A", flexShrink: 0 }} />
-      <span style={{ color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{PLUGIN_NAME}</span>
-      {signedIn && <span data-assemble-status-pill={status} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5,
-        fontSize: 12, fontWeight: 700, lineHeight: 1.4, padding: "1px 8px", borderRadius: 9999, color: c, background: hexA(c, 0.18) }}>
-        <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: c }} />
-        {t("status_" + status)}
-      </span>}
-    </div>
-  );
-};
+// 1.1.6 (Core 3.4.23, Vonn's TV photo): no status pill. Beside the name it squeezed "Assemble" to "Assem..."; the
+// status dot on your name row just below already says it, and the picker is there.
+const AssembleTitle = () => (
+  <div aria-label={PLUGIN_NAME} style={{ flex: "0 1 auto", minWidth: 0, maxWidth: "calc(100% - 64px)", alignSelf: "stretch", display: "flex",
+    alignItems: "center", gap: 9, paddingInline: 16, boxSizing: "border-box", fontSize: 22, fontWeight: "bold", lineHeight: 1.2,
+    whiteSpace: "nowrap", overflow: "hidden" }}>
+    <FaDiscord aria-hidden="true" style={{ color: "#E0314A", flexShrink: 0 }} />
+    <span style={{ color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{PLUGIN_NAME}</span>
+  </div>
+);
 
 const ScreenCamSetting = () => {
   const { enabled } = useShowScreenCam();

@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.6
+
+Ships with Core 3.4.23. Quick Access, from the TV photo of 3.4.22: the title fits, and the last light blue-grey boxes
+are gone.
+
+- The Quick Access title is the Assemble mark and "Assemble" only, so it no longer shortens to "Assem...". The status
+  pill beside it is gone: the status dot on your name row just below shows it, and the status picker is there.
+- The tabs, Servers / DMs, the list tools, the server rows, the account row and the expanded-view button still showed
+  as light blue-grey boxes on the TV: another stylesheet painted Steam's buttons over Assemble's own look. Their look
+  now comes from Assemble's controls stylesheet, which outranks it, and is there from the first frame.
+- Voice / Text / Config are text only, at rest and focused: one short crimson line (28 x 3 px) under the open tab, or
+  under the focused tab while you move along the row. Never a box, never two lines.
+- Servers / DMs is a slim switch on a faint track; the chosen part is tinted crimson, the focused one takes Core's
+  grey plate with the short crimson line.
+- Sort and refresh are compact (32 px) gunmetal buttons; focused, the grey plate with the short crimson line. The same
+  for the reorder and hide buttons and the status picker.
+- Server, folder, channel and conversation rows sit straight on the starfield over thin lines; focused, the grey plate
+  #4B545D with Core's 3 px crimson bar in the left margin. An open server keeps the bar alone.
+- Your name row and the expanded-view button are compact (44 px). The name row has no box; focused, Core's grey
+  plate and crimson bar. The expanded-view button is compact gunmetal with Core's compact focus.
+
 ## 1.1.5
 
 Ships with Core 3.4.22. Core's Option B look in the expanded Discord view and in Quick Access: rows sit straight on

@@ -200,24 +200,22 @@ test('no opaque #1A1D21 / #2A2F36 slabs behind rows, cards, sections or buttons'
 
 // ---- Quick Access ----------------------------------------------------------------------------------------------------
 
-test('Quick Access header: the crimson mark, Assemble, a status pill (green for Online), never focusable', () => {
+// 1.1.6 replaced the header's status pill, the tabs' focus plate and the switch's tokens: test-core-look-116.cjs.
+test('Quick Access header: the crimson mark and Assemble, never focusable', () => {
   const index = read('src/index.tsx');
-  const title = between(index, 'const AssembleTitle = () => {', '\n};\n');
+  const title = between(index, 'const AssembleTitle = () => (', '\n);\n');
   assert.match(title, /<FaDiscord aria-hidden="true" style=\{\{ color: "#E0314A"/);
   assert.match(title, /\{PLUGIN_NAME\}/);
-  assert.match(title, /background: hexA\(c, 0\.18\)/);
-  assert.match(index, /const STATUS_PILL: Record<string, string> = \{ online: LIVE\.color,/);
   assert.doesNotMatch(title, /Focusable|BtnTab|DialogButton|onClick/, 'a title row is not in the focus tree');
   assert.match(index, /titleView: <AssembleTitle \/>,/);
   // The status picker and the expanded-view button stay in the panel, reachable with the D-pad.
   assert.match(index, /<UserStatusButton me=\{state\.me\} onExpand=\{openExpanded\} \/>/);
 });
 
-test('tabs: text only, uppercase, over one full-width hairline; one short line on the open or focused tab', () => {
+test('tabs: text only, uppercase, over one full-width hairline', () => {
   const index = read('src/index.tsx');
   const tab = between(index, 'const TabBtn', 'const TabRow');
   assert.match(tab, /textTransform: "uppercase"/);
-  assert.match(tab, /const halo = shortHalo\(focused, \{ marked: active, rest: "transparent" \}\);/);
   const row = between(index, 'const TAB_ROW_HAIRLINE', 'const WideBtn');
   assert.match(row, /50% 100% \/ 100% 1px no-repeat/);
   assert.match(row, /background: TAB_ROW_HAIRLINE/);
@@ -228,15 +226,12 @@ test('tabs: text only, uppercase, over one full-width hairline; one short line o
   assert.doesNotMatch(body, /L1|R1/, 'no shoulder glyphs on a tab row');
 });
 
-test('Servers | DMs: a two-part segmented strip (faint track, crimson 22 % on the chosen part), no drop-down', () => {
+test('Servers | DMs: a two-part segmented strip, no drop-down', () => {
   const index = read('src/index.tsx');
-  const sw = between(index, 'const SEGMENT_TRACK', 'const ContentBody');
-  assert.match(sw, /const SEGMENT_TRACK = "rgba\(255, 255, 255, 0\.05\)";/);
-  assert.match(sw, /const SEGMENT_ON = hexA\("#E0314A", 0\.22\);/);
+  const sw = between(index, 'const SEGMENT_TRACK', 'const TOP_TAB_IDS');
   assert.match(sw, /<Focusable flow-children="row" role="tablist"/);
-  assert.match(sw, /className=\{SHORT_CLASS\} role="tab" aria-selected=\{on\}/);
+  assert.match(sw, /role="tab" aria-selected=\{on\}/);
   assert.match(sw, /onGamepadFocus=\{\(\) => setFocus\(p\.id\)\}/);
-  assert.match(sw, /shortHalo\(focused, \{ rest: on \? SEGMENT_ON : "transparent", widthPx: 22 \}\)/);
   const body = between(index, 'const ContentBody = () => {', '// Panneau « Config »');
   assert.match(body, /<SourceSwitch value=\{srcTab\} onChange=\{setSrcTab\} \/>/);
   assert.doesNotMatch(body, /<Dropdown/);
@@ -340,7 +335,6 @@ test('every new label is in English (other languages fall back to it)', () => {
   }
 });
 
-test('version 1.1.5 with its changelog section first', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '1.1.5');
-  assert.match(read('CHANGELOG.md'), /^# Changelog\r?\n\r?\n## 1\.1\.5\r?\n/);
+test('version 1.1.5 has its changelog section (the current version: test-core-look-116.cjs)', () => {
+  assert.match(read('CHANGELOG.md'), /\r?\n## 1\.1\.5\r?\n\r?\nShips with Core 3\.4\.22\./);
 });

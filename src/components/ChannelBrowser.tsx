@@ -3,7 +3,7 @@ import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { t, errCode, errText } from "../i18n";
 import { guildRetryDelay, guildRetryStoppedKey, isTransientGuildError } from "../guildRetry";
-import { useFillHeight, shortHalo, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE, OPTION_B } from "./Styled";
+import { useFillHeight, shortHalo, Pill, Rail, RowBtn, Notice, MiniBtn, ONLINE, OPTION_B, QAM_TOOL, QAM_LOOK, SHORT_CLASS } from "./Styled";
 import { useQamUi } from "../qamUi";
 import { useBackHandler } from "../backNav";
 import { IcRefresh, IcSpeaker, IcChevronUp, IcChevronDown, IcEye, IcEyeSlash, IcReorder, IcFolder } from "./Icons";
@@ -47,17 +47,19 @@ export function MemberAvatars({ members }: { members: ChannelMember[] }) {
 // Core: a translucent gunmetal button (1.1.5 Option B, the 9 px control corners) the height of the
 // Browse menu's text line, its icon centred; focus is Core's line form (the
 // focus grey, the crimson line underneath). TOOL_BUTTON_PX / TOOL_ICON_PX.
-export const TOOL_BUTTON_PX = 36;
-export const TOOL_ICON_PX = 18;
+// 1.1.6 (Core 3.4.23): compact, 32 px with 16 px icons; QAM_TOOL lets the controls stylesheet draw the gunmetal and the
+// focus with !important (the TV showed these as light blue-grey slabs).
+export const TOOL_BUTTON_PX = 32;
+export const TOOL_ICON_PX = 16;
 export function TinyIconBtn({ onClick, disabled, title, tool, children }: { onClick: () => void; disabled?: boolean; title?: string; tool?: boolean; children: any }) {
   const { px } = useQamUi();
   const [focused, setFocused] = useState(false);
   const s = px(tool ? TOOL_BUTTON_PX : 28);
   // 1.1.3 (Core 3.4.15 queue, item 23): square icon buttons take the short line underneath, inside the box.
   // 1.1.5 (Option B): translucent gunmetal at rest.
-  const halo = shortHalo(focused, { rest: OPTION_B.button, widthPx: tool ? 20 : 14 });
+  const halo = shortHalo(focused, { rest: OPTION_B.button, widthPx: QAM_LOOK.toolLinePx });
   return (
-    <Btn noFocusRing
+    <Btn noFocusRing className={`${QAM_TOOL} ${SHORT_CLASS}`}
       onClick={(e: any) => { e?.stopPropagation?.(); if (!disabled) onClick(); }}
       disabled={disabled}
       title={title}

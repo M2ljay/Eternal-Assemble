@@ -149,3 +149,77 @@ export const CORE_SLIDER = { trackPx: 4, fill: "#E0314A", rest: "rgba(255, 255, 
 // in it has the focus.
 export const CORE_CONTROLS_CLASS = "assemble-core-controls";
 export const HAIRLINE_CLASS = "assemble-hairline";
+
+// Assemble 1.1.6 (Core 3.4.23, Vonn's TV photo of 3.4.22): the Quick Access controls still showed as light blue-grey
+// slabs. Their inline backgrounds are not !important, so a stylesheet that paints Steam's DialogButton with !important
+// (Core's Quick Access, Steam's own button classes) won over them: the tabs, Servers | DMs, the list tools, the server
+// rows, the account row and the expanded-view button. Each of them now carries one of these classes, and their look
+// at rest, chosen and focused is written by qamLookCss (inside the controls stylesheet, so it is there on the first
+// paint) with !important, at a specificity above Steam's and Core's button rules. The inline styles stay as the same
+// look, for a host without that stylesheet.
+//   QAM_TAB: VOICE | TEXT | CONFIG. Text only, no box at rest or focused; one crimson 28 x 3 line, on the open tab, or
+//     on the focused tab while the tab row has the focus (never two lines).
+//   QAM_SEGMENTS / QAM_SEGMENT: Servers | DMs. A subtle track, the chosen part tinted crimson, Core's compact focus
+//     (the grey plate and the short line).
+//   QAM_TOOL: sort, refresh, the reorder chips, the expanded-view button, the status picker. Compact translucent
+//     gunmetal at rest (a chosen status: the short line on it), Core's compact focus. QAM_BARE: the same with nothing at rest (the tiny chips inside a row).
+//   QAM_ROW: server, folder, channel and conversation rows and the account row. Straight on the starfield over a
+//     hairline (QAM_ROW_FLAT: none, for the account row and rows inside another row); focused, the grey plate #4B545D
+//     with the 3 px crimson bar in the left gutter; chosen (an open server), that bar alone.
+// QAM_ON (the attribute) marks the open tab, the chosen part and an open row.
+export const QAM_TAB = "assemble-qam-tab";
+export const QAM_TABS = "assemble-qam-tabs";
+export const QAM_SEGMENTS = "assemble-qam-segments";
+export const QAM_SEGMENT = "assemble-qam-segment";
+export const QAM_TOOL = "assemble-qam-tool";
+export const QAM_BARE = "assemble-qam-bare";
+export const QAM_ROW = "assemble-qam-row";
+export const QAM_ROW_FLAT = "assemble-qam-row-flat";
+export const QAM_ON = "data-assemble-on";
+export const QAM_LOOK = {
+  tabText: "#9AA4AE",
+  tabLinePx: SHORT_LINE.widthPx,
+  segmentTrack: "rgba(255, 255, 255, 0.04)",
+  segmentOn: "rgba(224, 49, 74, 0.16)",
+  segmentLinePx: 22,
+  toolLinePx: 18,
+  bareLinePx: 14,
+} as const;
+
+// The stylesheet text, under `scope` (the controls stylesheet's doubled, html-rooted scope). Every selector repeats
+// its class four times, so it outranks a rule written for Steam's DialogButton classes; focus rules come after the
+// resting ones and carry one class more, so focus always wins over rest.
+export function qamLookCss(scope: string): string {
+  const c = (name: string) => `.${name}`.repeat(4);
+  const focus = ":is(.gpfocus,:focus-visible)";
+  const notFocus = ":not(.gpfocus):not(:focus-visible)";
+  const on = `[${QAM_ON}="1"]`;
+  const imp = (d: Record<string, string>) => Object.entries(d).map(([k, v]) => `${k}:${v}!important`).join(";");
+  const clear = { "box-shadow": "none", outline: "none", filter: "none", transform: "none", border: "none" };
+  const L = QAM_LOOK, F = CORE_FOCUS;
+  const tab = `${scope} ${c(QAM_TAB)}`, seg = `${scope} ${c(QAM_SEGMENT)}`, tool = `${scope} ${c(QAM_TOOL)}`;
+  const bare = `${scope} ${c(QAM_BARE)}`, row = `${scope} ${c(QAM_ROW)}`;
+  return [
+    // Tabs: text only.
+    `${tab}{${imp({ ...clear, background: "transparent", color: L.tabText, "border-radius": `${CONTROL_RADIUS}px` })}}`,
+    `${tab}${on}{${imp({ background: shortBackground("transparent", F.bar, L.tabLinePx), color: F.text })}}`,
+    `${scope} ${c(QAM_TABS)}:has(${focus}) ${c(QAM_TAB)}${on}${notFocus}{${imp({ background: "transparent" })}}`,
+    `${tab}.${QAM_TAB}${focus}{${imp({ ...clear, background: shortBackground("transparent", F.bar, L.tabLinePx), color: F.text })}}`,
+    // Servers | DMs.
+    `${scope} ${c(QAM_SEGMENTS)}{${imp({ background: L.segmentTrack, "box-shadow": "none", border: "none" })}}`,
+    `${seg}{${imp({ ...clear, background: "transparent", color: L.tabText, "border-radius": `${CONTROL_RADIUS}px` })}}`,
+    `${seg}${on}{${imp({ background: L.segmentOn, color: F.text })}}`,
+    `${seg}.${QAM_SEGMENT}${focus}{${imp({ ...clear, background: shortBackground(F.fill, F.bar, L.segmentLinePx), color: F.text })}}`,
+    // List tools and the expanded-view button.
+    `${tool}{${imp({ ...clear, background: OPTION_B.button })}}`,
+    `${tool}${on}{${imp({ background: shortBackground(OPTION_B.button, F.bar, L.toolLinePx) })}}`,
+    `${tool}.${QAM_TOOL}${focus}{${imp({ ...clear, background: shortBackground(F.fill, F.bar, L.toolLinePx), color: F.text })}}`,
+    `${bare}{${imp({ ...clear, background: "transparent" })}}`,
+    `${bare}.${QAM_BARE}${focus}{${imp({ ...clear, background: shortBackground(F.fill, F.bar, L.bareLinePx), color: F.text })}}`,
+    // Rows.
+    `${row}{${imp({ ...clear, background: hairlineBackground(), color: F.text })}}`,
+    `${row}.${QAM_ROW_FLAT}{${imp({ background: "transparent" })}}`,
+    `${row}${on}{${imp({ background: selectedRowBackground("transparent") })}}`,
+    `${row}.${QAM_ROW}${focus}{${imp({ ...clear, background: focusBackground("row"), color: F.text })}}`,
+  ].join("");
+}

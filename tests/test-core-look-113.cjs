@@ -49,11 +49,13 @@ test('shortHalo: one line at most, whatever the state', () => {
 test('compact controls in Quick Access take the short line and carry the class that keeps it', () => {
   const index = read('src/index.tsx');
   const expand = index.slice(index.indexOf('const ExpandDiscordBtn'), index.indexOf('const UserStatusButton'));
-  assert.match(expand, /<BtnTab noFocusRing className=\{SHORT_CLASS\}/);
+  assert.match(expand, /<BtnTab noFocusRing className=\{`\$\{QAM_TOOL\} \$\{SHORT_CLASS\}`\}/);
   assert.match(expand, /onGamepadFocus=\{\(\) => setFocused\(true\)\}/);
   assert.doesNotMatch(expand, /focusHalo|listHalo/);
   const tab = index.slice(index.indexOf('const TabBtn'), index.indexOf('const TabRow'));
-  assert.match(tab, /className=\{SHORT_CLASS\}/);
+  // 1.1.6: a tab is text only, focused too: it carries QAM_TAB, never SHORT_CLASS (whose focus is the grey plate).
+  assert.match(tab, /className=\{QAM_TAB\}/);
+  assert.doesNotMatch(tab, /SHORT_CLASS/);
   assert.doesNotMatch(tab, /inset 0 -/, 'no second, full-width open-tab line');
   const tabRow = index.slice(index.indexOf('const TabRow'), index.indexOf('const WideBtn'));
   assert.doesNotMatch(tabRow, /borderBottom/);
