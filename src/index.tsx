@@ -19,7 +19,8 @@ import {
   showModal,
   useQuickAccessVisible,
 } from "@decky/ui";
-import { Component, Suspense, useState, useEffect, useRef } from "react";
+import { Component, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
+import { SETTINGS_CLASS, SETTINGS_GAPS, markSettingsRows } from "./settingsGaps";
 import { FaDiscord } from "react-icons/fa";
 import {
   IcBell, IcCameraVideo, IcChat, IcChevronDown, IcController, IcFolder, IcGear, IcGithub,
@@ -1980,17 +1981,22 @@ const VoiceDesktopModeSetting = () => {
   );
 };
 
-// #43 (moi952) : les rangées de réglages n'ont aucune marge propre — deux
-// contrôles se touchaient (menus déroulants à 1 px, interrupteurs collés au
-// champ de texte). On espace deux rangées interactives qui se suivent ; une note
-// sous son contrôle reste collée. Même écart après la note d'un contrôle
-// (contrôle, note en 11 px, contrôle suivant) ; un libellé posé au-dessus de son
-// menu (12 px) ne bouge pas. Posé ici et plus dans la vue agrandie seule : le
-// QAM montre les mêmes réglages et avait le même défaut (retour moi952 24/09).
-const CTL = ":has(button, input, .Focusable)";
-const NOTE = `:not(${CTL}):has(> div[style*="font-size: 11px"])`;
-const SETTINGS_GAPS = `.sc-settings > *${CTL} + *${CTL},
-.sc-settings > *${CTL} + *${NOTE} + *${CTL} { margin-top: 8px; }`;
+// #43 (moi952): the gaps between settings rows, and since 1.1.8 the marks they key off: settingsGaps.ts.
+// Marked before the first paint and again only when the rows themselves change.
+const SettingsRoot = ({ children }: { children: any }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    markSettingsRows(root as any);
+    const View = (root.ownerDocument?.defaultView as any)?.MutationObserver ?? (globalThis as any).MutationObserver;
+    if (!View) return;
+    const observer = new View(() => markSettingsRows(root as any));
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className={SETTINGS_CLASS}><style>{SETTINGS_GAPS}</style>{children}</div>;
+};
 
 // #86 : l'entrée « Steamcord » du menu principal Steam est facultative ;
 // le panneau d'accès rapide reste disponible quand elle est retirée.
@@ -2108,12 +2114,11 @@ const ConfigPanel = () => {
     </TabBtn>
   );
   return (
-    <div className="sc-settings">
-      <style>{SETTINGS_GAPS}</style>
+    <SettingsRoot>
       <TabRow>{CFG_CATS.slice(0, 3).map(btn)}</TabRow>
       <TabRow>{CFG_CATS.slice(3).map(btn)}</TabRow>
       <CfgCatContent key={cat} cat={cat} />
-    </div>
+    </SettingsRoot>
   );
 };
 

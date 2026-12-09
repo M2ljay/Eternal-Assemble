@@ -553,7 +553,10 @@ export function coreControlsCss(classNames: (name: string) => string[] = steamCl
     `${S} :is(${cls("WithBottomSeparatorStandard")},${cls("WithBottomSeparatorThick")})${focus}::after{${imp({ "background-color": "transparent", "border-color": "transparent" })}}`,
     // Rows of several controls.
     `${S} .${HAIRLINE_CLASS}{${imp({ background: hairlineBackground() })}}`,
-    `${S} .${HAIRLINE_CLASS}:has(.gpfocus,:focus-visible){${imp({ background: "transparent" })}}`,
+    // 1.1.8 (Core 3.4.25 AF1, no relational selectors): every hairline row is a Focusable, and Steam itself puts
+    // gpfocuswithin on a Focusable while the focus is inside it (the tour's DOM snapshots show it on each focused
+    // tile's Panel ancestors), so the row's own class says what the relational rule used to look for.
+    `${S} .${HAIRLINE_CLASS}:is(.gpfocuswithin,:focus-within){${imp({ background: "transparent" })}}`,
     // Focus animates only when the user moves it: until the first button press, key or pointer press inside the page,
     // nothing in it transitions (the focus Steam puts on the first control when the page or tab opens appears at once).
     `${S}:not([${NAV_ATTRIBUTE}]),${S}:not([${NAV_ATTRIBUTE}]) *{${imp({ transition: "none" })}}`,

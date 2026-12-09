@@ -133,7 +133,7 @@ test("Steam's field lines and rows of several controls take the hairline, hidden
   const line = rule(/ \.assemble-hairline$/);
   assert.equal(line.length, 1);
   assert.ok(line[0].includes(style.hairlineBackground()));
-  assert.match(rule(/ \.assemble-hairline:has\(\.gpfocus,:focus-visible\)$/)[0], /background:transparent!important/);
+  assert.match(rule(/ \.assemble-hairline:is\(\.gpfocuswithin,:focus-within\)$/)[0], /background:transparent!important/);
 });
 
 test('the stylesheet is in the tree from the first render: no JS pass, no interval, no measuring after mount', () => {

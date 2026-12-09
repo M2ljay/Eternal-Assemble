@@ -82,7 +82,7 @@ test('every rule is scoped, repeats its class four times and is !important; no r
 
 test('focus outranks rest and the chosen state for every control', () => {
   for (const name of ['assemble-qam-tab', 'assemble-qam-segment', 'assemble-qam-tool', 'assemble-qam-bare', 'assemble-qam-row']) {
-    const all = find(new RegExp(`(\\.${name}){4}(?![\\w-])`)).filter(r => !/:has\(/.test(selectorOf(r)));
+    const all = find(new RegExp(`(\\.${name}){4}(?![\\w-])`)).filter(r => !/:is\(\.gpfocuswithin,:focus-within\)/.test(selectorOf(r)));
     const focus = all.filter(r => /:is\(\.gpfocus,:focus-visible\)$/.test(selectorOf(r)));
     assert.equal(focus.length, 1, name);
     for (const r of all.filter(r => r !== focus[0])) {
@@ -104,7 +104,7 @@ test('tabs: text only at rest and focused; one crimson 28 x 3 line on the open o
   assert.doesNotMatch(focused, /#4B545D/);
   assert.match(line, /linear-gradient\(#E0314A, #E0314A\) 50% calc\(100% - 4px\) \/ 25px 3px no-repeat, transparent$/, '28 px with its round caps, 3 px tall');
   // While the row has the focus, the open tab gives its line to the focused one: never two lines.
-  const handOver = one(/^.* (\.assemble-qam-tabs){4}:has\(:is\(\.gpfocus,:focus-visible\)\) (\.assemble-qam-tab){4}\[data-assemble-on="1"\]:not\(\.gpfocus\):not\(:focus-visible\)$/);
+  const handOver = one(/^.* (\.assemble-qam-tabs){4}:is\(\.gpfocuswithin,:focus-within\) (\.assemble-qam-tab){4}\[data-assemble-on="1"\]:not\(\.gpfocus\):not\(:focus-visible\)$/);
   assert.match(handOver, /background:transparent!important/);
   for (const r of find(/assemble-qam-tab(?!s)/)) assert.doesNotMatch(r, /#4B545D|rgba\(35, 40, 46/, 'no slab on a tab');
 });

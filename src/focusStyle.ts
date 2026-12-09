@@ -203,7 +203,9 @@ export function qamLookCss(scope: string): string {
     // Tabs: text only.
     `${tab}{${imp({ ...clear, background: "transparent", color: L.tabText, "border-radius": `${CONTROL_RADIUS}px` })}}`,
     `${tab}${on}{${imp({ background: shortBackground("transparent", F.bar, L.tabLinePx), color: F.text })}}`,
-    `${scope} ${c(QAM_TABS)}:has(${focus}) ${c(QAM_TAB)}${on}${notFocus}{${imp({ background: "transparent" })}}`,
+    // 1.1.8 (Core 3.4.25 AF1): the tab row is a Focusable, so Steam marks it gpfocuswithin while a tab in it has the focus;
+    // no relational selector.
+    `${scope} ${c(QAM_TABS)}:is(.gpfocuswithin,:focus-within) ${c(QAM_TAB)}${on}${notFocus}{${imp({ background: "transparent" })}}`,
     `${tab}.${QAM_TAB}${focus}{${imp({ ...clear, background: shortBackground("transparent", F.bar, L.tabLinePx), color: F.text })}}`,
     // Servers | DMs.
     `${scope} ${c(QAM_SEGMENTS)}{${imp({ background: L.segmentTrack, "box-shadow": "none", border: "none" })}}`,
