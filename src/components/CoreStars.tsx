@@ -9,11 +9,42 @@ import { prepareSurface, sharedStarfield, STARFIELD_FPS } from "../coreStarfield
 // - Holds still while a game runs and under reduced motion (the stars stay, the drift stops); draws nothing while the
 //   page is hidden.
 // - Shows only when Core's own starfield is not already behind the page: `coreBehind` answers whether Core is drawing
-//   it (the page root marked data-core-ui-host="1"); the canvas is then hidden and stops drawing.
+//   it (1.1.8: Core's canvas shown in the page root, not merely the root's data-core-ui-host mark); the canvas is then
+//   hidden and stops drawing.
 const STILL_CHECK_MS = 500;
 
 export function gameRunning(): boolean {
   try { return Number((window as any).SteamUIStore?.MainRunningAppID ?? 0) > 0; } catch { return false; }
+}
+
+// 1.1.8 (Core 3.4.25 AF6): whether Core's own Starfield is drawn behind the page: the page root (the canvas's sibling
+// with `pageClass`) marked data-core-ui-host="1" AND Core's canvas (canvas[data-core-ui-stars], which Core inserts as the
+// root's first child) shown, with a size. The mark alone is not proof: on the 3.4.24 tour the page carried it with no
+// Core canvas drawn, and the frame stayed plain black.
+export function coreStarfieldLive(canvas: HTMLElement, pageClass: string): boolean {
+  const page = canvas.parentElement?.querySelector(`:scope > .${pageClass}`);
+  if (page?.getAttribute("data-core-ui-host") !== "1") return false;
+  const core = page.querySelector(":scope > canvas[data-core-ui-stars]") as HTMLElement | null;
+  const view = core?.ownerDocument?.defaultView;
+  if (!core || !view) return false;
+  try {
+    const style = view.getComputedStyle(core);
+    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
+    const box = core.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  } catch { return false; }
+}
+
+// CoreStars asks on every frame; the style and box reads behind the answer are kept to two a second.
+export const CORE_CHECK_MS = 500;
+export function coreStarfieldBehindOf(pageClass: string, clock: () => number = () => Date.now()) {
+  let last: { canvas: HTMLElement; at: number; live: boolean } | null = null;
+  return (canvas: HTMLElement): boolean => {
+    const now = clock();
+    if (last && last.canvas === canvas && now >= last.at && now - last.at < CORE_CHECK_MS) return last.live;
+    last = { canvas, at: now, live: coreStarfieldLive(canvas, pageClass) };
+    return last.live;
+  };
 }
 
 export function CoreStars({ coreBehind, className }: { coreBehind: (canvas: HTMLCanvasElement) => boolean; className?: string }) {
@@ -87,6 +118,8 @@ export function CoreStars({ coreBehind, className }: { coreBehind: (canvas: HTML
     };
   }, []);
 
-  return <canvas ref={canvas} aria-hidden="true" data-assemble-stars="1" className={className}
+  // data-core-stars: the mark Core's own CoreStars canvas carries, so Core's UI Tour counts this one as stars
+  // (coreUiChecks.ts isStarCanvas; 1.1.8, tour 3.4.24 capture 73).
+  return <canvas ref={canvas} aria-hidden="true" data-assemble-stars="1" data-core-stars="assemble-page" className={className}
     style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0, pointerEvents: "none", display: "block" }} />;
 }

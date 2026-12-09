@@ -161,9 +161,12 @@ test("CoreStars hides and stops when Core's starfield is behind the page", () =>
 test('the expanded view: the canvas replaces the still tiled dots, shown only without Core behind', () => {
   const source = read('src/components/DiscordExpanded.tsx');
   assert.doesNotMatch(source, /STILL_STARS|const STAR =|background-image|background-size/);
-  assert.match(source, /<style>\{CORE_PAGE_CSS\}<\/style>\r?\n\s*<CoreStars coreBehind=\{coreStarfieldBehind\} \/>\r?\n/);
-  assert.match(source, /const CORE_PAGE_CSS = `\.\$\{CORE_FRAME_CLASS\}:has\(> \.\$\{CORE_PAGE_CLASS\}\[data-core-ui-host="1"\]\) > \[data-assemble-stars\] \{\r?\n\s*display: none !important;\r?\n\}`;/);
-  assert.match(source, /getAttribute\("data-core-ui-host"\) === "1"/);
+  // 1.1.8 (Core 3.4.25 AF6): no stylesheet hides the canvas on Core's host mark alone (that rule left the frame black on
+  // the 3.4.24 tour, and it was a relational selector); the canvas asks whether Core's own canvas is really drawn.
+  assert.match(source, /\}\}>\r?\n\s*<CoreStars coreBehind=\{coreStarfieldBehind\} \/>\r?\n/);
+  assert.match(source, /export const coreStarfieldBehind = coreStarfieldBehindOf\(CORE_PAGE_CLASS\);/);
+  assert.doesNotMatch(source, /CORE_PAGE_CSS/);
+  assert.doesNotMatch(source, new RegExp(':' + 'has\\('));
   // 1.1.5: the page also carries the controls stylesheet's class (test-core-look-115.cjs).
   assert.match(source, /className=\{`\$\{CORE_PAGE_CLASS\} \$\{CORE_CONTROLS_CLASS\}`\} style=\{\{[^}]*position: "relative", zIndex: 1,/, 'the page sits above the canvas');
   const stars = read('src/components/CoreStars.tsx');
@@ -225,4 +228,50 @@ test('every crimson primary button rests like the others and takes the primary f
 test('the 1.1.4 changelog section stays', () => {
   // 1.1.5 is the current version (test-core-look-115.cjs); 1.1.4's notes keep their section.
   assert.match(read('CHANGELOG.md'), /\r?\n## 1\.1\.4\r?\n/);
+});
+
+// ---- 1.1.8: Core's Starfield counts only when it is drawn (Core 3.4.25 AF6, tour 3.4.24 capture 73) ----------------
+
+function starDom({host = '1', canvas = true, display = 'block', visibility = 'visible', opacity = '1', width = 1294, height = 606} = {}) {
+  const view = {getComputedStyle: () => ({display, visibility, opacity})};
+  const doc = {defaultView: view};
+  const coreCanvas = canvas ? {ownerDocument: doc, getBoundingClientRect: () => ({width, height})} : null;
+  const page = {
+    getAttribute: name => (name === 'data-core-ui-host' ? host : null),
+    querySelector: sel => (sel === ':scope > canvas[data-core-ui-stars]' ? coreCanvas : null),
+  };
+  const frame = {querySelector: sel => (sel === ':scope > .assemble-core-page' ? page : null)};
+  return {parentElement: frame};
+}
+
+test("Core's Starfield counts only when its canvas is drawn in the page, not on the host mark alone", () => {
+  const mod = load('src/components/CoreStars.tsx', {react: {useRef: () => ({}), useEffect: () => {}}, '../coreStarfield': {}}, {h: () => null}, true);
+  const live = el => mod.coreStarfieldLive(el, 'assemble-core-page');
+  assert.equal(live(starDom()), true, 'marked and drawn');
+  // The 3.4.24 tour: marked data-core-ui-host="1", no Core canvas drawn: the frame was plain black.
+  assert.equal(live(starDom({canvas: false})), false, 'marked, no canvas');
+  assert.equal(live(starDom({display: 'none'})), false, 'marked, canvas hidden');
+  assert.equal(live(starDom({visibility: 'hidden'})), false);
+  assert.equal(live(starDom({opacity: '0'})), false);
+  assert.equal(live(starDom({width: 0, height: 0})), false, 'marked, canvas without a size');
+  assert.equal(live(starDom({host: 'nested'})), false, 'nested hosts are cleared by Core');
+  assert.equal(live({parentElement: null}), false);
+});
+
+test('the check behind the answer runs at most twice a second per canvas', () => {
+  const mod = load('src/components/CoreStars.tsx', {react: {useRef: () => ({}), useEffect: () => {}}, '../coreStarfield': {}}, {h: () => null}, true);
+  let now = 0, reads = 0;
+  const dom = starDom();
+  const counted = {parentElement: {querySelector: sel => { reads++; return dom.parentElement.querySelector(sel); }}};
+  const behind = mod.coreStarfieldBehindOf('assemble-core-page', () => now);
+  assert.equal(behind(counted), true);
+  now = 499; behind(counted);
+  assert.equal(reads, 1);
+  now = 500; behind(counted);
+  assert.equal(reads, 2);
+});
+
+test('the frame canvas carries the mark Core\'s UI Tour counts as stars', () => {
+  const stars = read('src/components/CoreStars.tsx');
+  assert.match(stars, /data-assemble-stars="1" data-core-stars="assemble-page"/);
 });

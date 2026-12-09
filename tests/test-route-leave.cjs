@@ -90,7 +90,7 @@ test('openExpandedView wires the watch to modal.Close and stops it when the view
   assert.match(open, /onClosed=\{\(\) => \{ unwatch\(\); stopRouteWatch\(\);/);
 });
 
-test('version 1.1.7 with its changelog section first, shipping with Core 3.4.24', () => {
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '1.1.7');
-  assert.match(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), /^# Changelog\r?\n\r?\n## 1\.1\.7\r?\n\r?\nShips with Core 3\.4\.24\./);
+test('version 1.1.8 with its changelog section first, shipping with Core 3.4.25', () => {
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '1.1.8');
+  assert.match(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), /^# Changelog\r?\n\r?\n## 1\.1\.8\r?\n\r?\nShips with Core 3\.4\.25\./);
 });

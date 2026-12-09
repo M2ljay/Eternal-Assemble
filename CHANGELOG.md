@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.8
+
+Ships with Core 3.4.25.
+
+- The expanded view (Direct messages, servers, the call) shows Core's slowly drifting starfield behind it again. On the
+  TV it had gone plain black: Assemble hid its own stars as soon as Core said it would draw them, even when Core's
+  stars never appeared. Assemble now steps aside only while Core's stars are really on screen.
+
 ## 1.1.7
 
 Ships with Core 3.4.24.

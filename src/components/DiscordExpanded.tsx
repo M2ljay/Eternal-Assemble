@@ -4,7 +4,7 @@ import { Focusable, ModalRoot, NavEntryPositionPreferences, showModal } from "@d
 import { call } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { ChatView } from "./ChatFullscreen";
-import { CoreStars } from "./CoreStars";
+import { CoreStars, coreStarfieldBehindOf } from "./CoreStars";
 import { ExpandedNavContext } from "./ExpandedNav";
 import { useSteamcordState } from "../hooks/useSteamcordState";
 import { EVENT_ACTIVE, EventDetail, SCEvent, whenLabel } from "./EventsPanel";
@@ -72,15 +72,17 @@ const SIDEBAR_FIT = `.sc-xv-side::-webkit-scrollbar { display: none; }
 // 1.1.4 (owner rule: every black background has Core's high-resolution starfield): when Core is not drawing its
 // Starfield in the root, the frame draws Core's own generator (CoreStars: ../coreStarfield.ts, a verbatim copy of
 // Core's) on a canvas at devicePixelRatio, drifting slowly, under the page. It replaces the still, tiled image of six
-// radial-gradient dots. The canvas hides itself when Core's Starfield is behind the page (coreStarfieldBehind), and
-// CORE_PAGE_CSS hides it too, so the two fields never stack.
+// radial-gradient dots. The canvas hides itself when Core's Starfield is behind the page (coreStarfieldBehind), so the
+// two fields never stack.
+// 1.1.8 (Core 3.4.25 AF6, tour 3.4.24 capture 73: "a black background with no stars at 50%,30%
+// (div.assemble-core-frame)"): Core had marked the page data-core-ui-host="1", yet no Core canvas showed in it, and a
+// stylesheet rule keyed on that mark alone hid this canvas with !important, so the frame was plain black. The mark is
+// no longer enough: this canvas stands down only while Core's own canvas (canvas[data-core-ui-stars], the first child
+// Core puts in the page) is actually drawn over the page: shown and with a size. The rule is gone with it (it was also
+// a relational selector, which Core 3.4.25 keeps out of every injected stylesheet).
 export const CORE_PAGE_CLASS = "assemble-core-page";
 const CORE_FRAME_CLASS = "assemble-core-frame";
-const CORE_PAGE_CSS = `.${CORE_FRAME_CLASS}:has(> .${CORE_PAGE_CLASS}[data-core-ui-host="1"]) > [data-assemble-stars] {
-  display: none !important;
-}`;
-export const coreStarfieldBehind = (canvas: HTMLElement) =>
-  canvas.parentElement?.querySelector(`:scope > .${CORE_PAGE_CLASS}`)?.getAttribute("data-core-ui-host") === "1";
+export const coreStarfieldBehind = coreStarfieldBehindOf(CORE_PAGE_CLASS);
 
 // #98 (nawavon) : par-dessus les menus Steam, la fenêtre modale de Steam
 // commence SOUS la barre du haut (mesuré BC-250 : position absolute, top 40 px)
@@ -453,7 +455,6 @@ export function DiscordExpandedModal({ closeModal, serverContent, callContent, s
     {/* Opaque frame: black, no outline (Core: the floating window keeps its 10 px radius). */}
     <div className={CORE_FRAME_CLASS} style={{ ...FULL_BLEED, height: fitHeight ?? "80vh", position: "relative", overflow: "hidden",
       borderRadius: RADIUS_FLOAT, backgroundColor: BLACK, boxShadow: "0 22px 60px rgba(0,0,0,.55)" }}>
-    <style>{CORE_PAGE_CSS}</style>
     <CoreStars coreBehind={coreStarfieldBehind} />
     <Focusable flow-children="row" onScroll={pinTop}
       // L1 = 5, R1 = 6 (GamepadButton de @decky/ui) ; même mécanisme que B dans backNav.
