@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.9
+
+Ships with Core 3.5.5 (Mark V).
+
+- Settings follow Core's design: with Core 3.5.1 or newer, every switch in Assemble's settings (Status, Sound,
+  Notifications, Video, General) is drawn with Core's own plugin kit, so it looks and moves exactly like Core's
+  settings: a row straight on the starfield, Core's grey plate and crimson bar when selected, Core's crimson switch.
+  Without Core, Assemble keeps its own switches in the same colours.
+- The game/voice balance under the call shows the Steam icon in Core's grey instead of Steam's blue.
+
 ## 1.1.8
 
 Ships with Core 3.4.25.

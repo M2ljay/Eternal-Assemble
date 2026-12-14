@@ -18,6 +18,7 @@ import {
   useSliderClipFix, shortHalo, CONTROL_RADIUS, OPTION_B,
 } from "./Styled";
 import { useQamUi } from "../qamUi";
+import { STEEL } from "../palette";
 import { VideoGridModal } from "./VideoGridFullscreen";
 
 // Réagit à l'arrivée du flux vidéo relayé (Vesktop→QAM) pour cet utilisateur.
@@ -977,7 +978,7 @@ function ChatMixPanelContent() {
   // Icônes SVG (manette, Discord) plutôt que des emojis, comme le reste du panneau.
   const levels = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
-      <span style={{ color: "#1a9fff", display: "inline-flex" }}><FaSteam /></span> {game}%
+      <span style={{ color: STEEL, display: "inline-flex" }}><FaSteam /></span> {game}%
       <span style={{ opacity: 0.5 }}>·</span>
       <span style={{ color: "#5865F2", display: "inline-flex" }}><FaDiscord /></span> {discord}%
     </span>

@@ -12,7 +12,6 @@ import {
   Focusable,
   DialogButton,
   Toggle,
-  ToggleField,
   SliderField,
   Dropdown,
   TextField,
@@ -47,6 +46,7 @@ import { menuEntryEnabled, patchMenu, setMenuEntryEnabled } from "./patches/menu
 import { notify, disposeNotifications, installClickHook, uninstallClickHook, getNativeToasts, setNativeToasts, getStreamerMode, setStreamerMode, setLiveSource, StreamerMode, NotifSound, getNotifSound, setNotifSoundCache } from "./notify";
 import { ACCENT, CONTROL_RADIUS, CORE_CONTROLS_CLASS, CoreControlsStyle, QAM_LOOK, QAM_ROW, QAM_ROW_FLAT, QAM_SEGMENT, QAM_SEGMENTS, QAM_TAB, QAM_TABS, QAM_TOOL, SectionCaps, Notice, OPTION_B, PRIMARY, PRIMARY_CLASS, PrimaryLine, SHORT_CLASS, focusHalo, listHalo, primaryLook, setVeilAlpha, shortHalo, useCoreFieldLook } from "./components/Styled";
 import { CRIMSON_TEXT, HINT, STEEL } from "./palette";
+import { KitStyle, KitToggleRow } from "./KitParts";
 import { VoicePanel } from "./components/VoicePanel";
 import { VoiceBalance } from "./components/VoiceBalance";
 
@@ -723,7 +723,7 @@ const StatusAutoToggle = () => {
   };
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("follow_steam_status")}
         checked={auto}
         onChange={toggleAuto}
@@ -744,7 +744,7 @@ const RpcToggle = () => {
   if (on === null) return null;
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("rpc_show_game")}
         description={t("rpc_show_game_desc")}
         checked={on}
@@ -765,7 +765,7 @@ const RpcCollectorToggle = () => {
   if (on === null) return null;
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("rpc_collector")}
         description={t("rpc_collector_desc")}
         checked={on}
@@ -788,7 +788,7 @@ const RpcDetectToggle = () => {
   if (on === null) return null;
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("rpc_detect")}
         description={t("rpc_detect_desc")}
         checked={on}
@@ -828,7 +828,7 @@ const NotifStyleToggle = () => {
   const [nat, setNat] = useState(getNativeToasts());
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("native_toasts")}
         description={t("native_toasts_desc")}
         checked={nat}
@@ -1462,7 +1462,7 @@ const MicProcessingConfig = () => {
           }} />
       </SR>
       <SR>
-        <ToggleField
+        <KitToggleRow
           label={t("mic_echo_cancellation")}
           checked={!!cfg.echoCancellation}
           onChange={(v: boolean) => {
@@ -1475,7 +1475,7 @@ const MicProcessingConfig = () => {
         />
       </SR>
       <SR>
-        <ToggleField
+        <KitToggleRow
           label={t("mic_auto_gain")}
           checked={!!cfg.automaticGainControl}
           onChange={(v: boolean) => {
@@ -1655,7 +1655,7 @@ const VoiceShortcutConfig = () => {
   return (
     <>
       <SR>
-        <ToggleField label={t("shortcut_enable")} checked={cfg.enabled}
+        <KitToggleRow label={t("shortcut_enable")} checked={cfg.enabled}
           onChange={(v: boolean) => save({ ...cfg, enabled: v })} bottomSeparator="none" />
       </SR>
       {cfg.enabled && (
@@ -1883,7 +1883,7 @@ const KeepAwakeSetting = () => {
   if (on === null) return null;
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("keep_awake")}
         description={t("keep_awake_desc")}
         checked={on}
@@ -1933,7 +1933,7 @@ const ScreenCamSetting = () => {
   const { enabled } = useShowScreenCam();
   return (
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("screen_cam_setting")}
         description={t("screen_cam_setting_desc")}
         checked={enabled}
@@ -1955,7 +1955,7 @@ const VoiceDesktopModeSetting = () => {
   return (
     <>
       <SR>
-        <ToggleField
+        <KitToggleRow
           label={t("voice_gamescope_only")}
           description={t("voice_gamescope_only_desc")}
           checked={gamescopeOnly}
@@ -1965,7 +1965,7 @@ const VoiceDesktopModeSetting = () => {
       </SR>
       {desktopOff !== null && (
         <SR>
-          <ToggleField
+          <KitToggleRow
             label={t("vesktop_desktop_off")}
             description={t("vesktop_desktop_off_desc")}
             checked={desktopOff}
@@ -1995,7 +1995,7 @@ const SettingsRoot = ({ children }: { children: any }) => {
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref} className={SETTINGS_CLASS}><style>{SETTINGS_GAPS}</style>{children}</div>;
+  return <div ref={ref} className={SETTINGS_CLASS}><style>{SETTINGS_GAPS}</style><KitStyle />{children}</div>;
 };
 
 // #86 : l'entrée « Steamcord » du menu principal Steam est facultative ;
@@ -2009,7 +2009,7 @@ const MenuEntryToggle = () => {
   }, []);
   return <>
     <SR>
-      <ToggleField
+      <KitToggleRow
         label={t("menu_entry")}
         description={t("menu_entry_desc")}
         checked={on}
